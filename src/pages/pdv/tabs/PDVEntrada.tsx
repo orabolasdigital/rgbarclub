@@ -1207,6 +1207,25 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             : 'bg-amber-600 text-white font-black' 
         };
       }
+
+      // Identificação visual de VIP Melhores Clientes (Halloween 31/10)
+      const isMelhorClienteVip = !!(
+        arm.isTop30Vip ||
+        arm.subTipoVip === 'melhor_cliente' ||
+        arm.subTipoIngresso === 'melhor_cliente' ||
+        (arm.codigoSite && String(arm.codigoSite).startsWith('VIPENTRADA-')) ||
+        (arm.eventoNome && String(arm.eventoNome).includes('Entrada VIP Cortesia'))
+      );
+
+      if (isMelhorClienteVip) {
+        return { 
+          label: '⭐ VIP MELHOR CLIENTE', 
+          bgClass: isLight 
+            ? 'bg-purple-900 text-amber-300 font-bold shadow-sm border border-amber-400/50' 
+            : 'bg-purple-950 text-amber-300 font-black shadow-md border border-amber-400/50' 
+        };
+      }
+
       const hasConsumo = Number(arm.voucherConsumacao || arm.creditoVoucher || 0) > 0 || arm.primeiroCadastro;
       return { 
         label: hasConsumo ? 'ANTECIPADO • $30' : 'ANTECIPADO', 
@@ -1634,7 +1653,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                       </div>
                     ) : primeiroNome ? (
                       <span className={`text-xs sm:text-sm font-barlow font-bold uppercase tracking-normal truncate max-w-full px-1 text-center leading-tight ${isLight ? (arm.status === "ocupado" ? "text-white font-black" : "text-slate-900") : "text-white"}`}>
-                        {primeiroNome}
+                        {(arm.isTop30Vip || arm.subTipoVip === 'melhor_cliente' || (arm.codigoSite && String(arm.codigoSite).startsWith('VIPENTRADA-'))) ? `⭐ ${primeiroNome}` : primeiroNome}
                       </span>
                     ) : arm.status === 'reservado' ? (
                       <span className={`text-[11px] font-barlow font-bold uppercase tracking-wider truncate max-w-full px-1 text-center leading-tight ${isLight ? "text-white font-bold" : "text-purple-300"}`}>

@@ -159,6 +159,40 @@ async function getReportData(relatorio: any, isFinalizing = false) {
     }))
   ];
 
+  // Index all online purchases to cross-reference ticket values and attendance
+  const onlineByCode = new Map<string, any>();
+  const onlineByCpf = new Map<string, any>();
+  const onlineByEmail = new Map<string, any>();
+  const onlineByName = new Map<string, any>();
+
+  allOnlinePurchases.forEach((p) => {
+    const cod = String(p.codigoIngresso || p.id || "").trim();
+    if (cod) {
+      onlineByCode.set(cod, p);
+      onlineByCode.set(cod.toUpperCase(), p);
+    }
+
+    const cpfClean = String(p.clienteCpf || p.customerDetails?.document || "").replace(/\D/g, "");
+    if (cpfClean.length >= 11) {
+      onlineByCpf.set(cpfClean, p);
+    }
+
+    const emailClean = String(p.email || p.customerEmail || p.clienteEmail || "").toLowerCase().trim();
+    if (emailClean && emailClean.includes("@")) {
+      onlineByEmail.set(emailClean, p);
+    }
+
+    const nameClean = String(p.clienteNome || p.nome || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (nameClean && nameClean.length > 5 && !nameClean.includes("cliente")) {
+      onlineByName.set(nameClean, p);
+    }
+  });
+
   // Calculate Blocks
   let totaisGlobais = {
      entradas: 0, // value
@@ -197,12 +231,139 @@ async function getReportData(relatorio: any, isFinalizing = false) {
 
   for (const c of comandas) {
     const desc = Number(c.desconto || 0);
-    const vEntrada = c.ingresso?.tipo === 'site' ? 0 : Number(c.ingresso?.valor || 0);
+
+    const norm = (s: any) =>
+      String(s || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+
+    const cTipoIngresso = norm(c.tipoIngresso);
+    const cSubTipoIngresso = norm(c.subTipoIngresso);
+    const cIngTipo = norm(c.ingresso?.tipo);
+    const cIngSubTipo = norm(c.ingresso?.subTipo);
+
+    // Find match in online purchases
+    const codSite = String(c.codigoSite || c.ingresso?.codigoSite || "").trim();
+    const cCpfClean = String(c.clienteCpf || c.clienteDocumento || "").replace(/\D/g, "");
+    const cEmailClean = String(c.clienteEmail || "").toLowerCase().trim();
+    const cNameClean = norm(c.clienteNome).replace(/\s+/g, " ");
+
+    let matchedPurchase: any = null;
+    if (codSite && (onlineByCode.has(codSite) || onlineByCode.has(codSite.toUpperCase()))) {
+      matchedPurchase = onlineByCode.get(codSite) || onlineByCode.get(codSite.toUpperCase());
+    } else if (cCpfClean && cCpfClean.length >= 11 && onlineByCpf.has(cCpfClean)) {
+      matchedPurchase = onlineByCpf.get(cCpfClean);
+    } else if (cEmailClean && cEmailClean.includes("@") && onlineByEmail.has(cEmailClean)) {
+      matchedPurchase = onlineByEmail.get(cEmailClean);
+    } else if (cNameClean && cNameClean.length > 5 && onlineByName.has(cNameClean)) {
+      matchedPurchase = onlineByName.get(cNameClean);
+    }
+
+    // Classification of ticket type
+    const isAniversariante = Boolean(
+      c.isAniversariante ||
+      cSubTipoIngresso.includes("aniver") ||
+      cTipoIngresso.includes("aniver") ||
+      cIngSubTipo.includes("aniver") ||
+      cIngTipo.includes("aniver")
+    );
+
+    const isVip = Boolean(
+      !isAniversariante && (
+        c.isVipCortesia ||
+        c.isVipVitalicio ||
+        cTipoIngresso.includes("vip") ||
+        cTipoIngresso.includes("cortesia") ||
+        cSubTipoIngresso.includes("vip") ||
+        cSubTipoIngresso.includes("cortesia") ||
+        cSubTipoIngresso.includes("vitalicio") ||
+        cIngTipo.includes("vip") ||
+        cIngTipo.includes("cortesia") ||
+        cIngSubTipo.includes("vip") ||
+        cIngSubTipo.includes("cortesia") ||
+        cIngSubTipo.includes("vitalicio")
+      )
+    );
+
+    const isPromo = Boolean(
+      !isAniversariante && !isVip && (
+        c.isPromo ||
+        cTipoIngresso.includes("promo") ||
+        cSubTipoIngresso.includes("promo") ||
+        cSubTipoIngresso.includes("desafio") ||
+        cSubTipoIngresso.includes("fist") ||
+        cSubTipoIngresso.includes("leather") ||
+        cSubTipoIngresso.includes("hora") ||
+        cSubTipoIngresso.includes("interativo") ||
+        cSubTipoIngresso.includes("fidelidade") ||
+        cIngTipo.includes("promo") ||
+        cIngSubTipo.includes("promo") ||
+        cIngSubTipo.includes("desafio") ||
+        cIngSubTipo.includes("fist") ||
+        cIngSubTipo.includes("leather") ||
+        cIngSubTipo.includes("hora")
+      )
+    );
+
+    const isSite = Boolean(
+      !isAniversariante && !isVip && !isPromo && (
+        matchedPurchase ||
+        c.isAntecipado ||
+        Boolean(codSite) ||
+        cTipoIngresso.includes("site") ||
+        cTipoIngresso.includes("antecipado") ||
+        cIngTipo.includes("site") ||
+        cIngTipo.includes("antecipado")
+      )
+    );
+
+    let tipoEntradaFormatada = "Balcão";
+    let vEntrada = 0;
+
+    if (isAniversariante) {
+      tipoEntradaFormatada = "Aniversariante";
+      vEntrada = 0;
+      entradasVIP++;
+    } else if (isVip) {
+      tipoEntradaFormatada = "VIP Cortesia";
+      vEntrada = 0;
+      entradasVIP++;
+    } else if (isPromo) {
+      tipoEntradaFormatada = "Promocional";
+      const rawVal = Number(c.ingresso?.valor !== undefined ? c.ingresso.valor : (c.valorEntrada || 0));
+      vEntrada = isNaN(rawVal) ? 0 : rawVal;
+      entradasPromo++;
+    } else if (isSite) {
+      tipoEntradaFormatada = "Site Antecipado";
+      if (matchedPurchase) {
+        vEntrada = Number(matchedPurchase.valorTotal || matchedPurchase.valor || matchedPurchase.total || matchedPurchase.price || 0);
+      }
+      if (!vEntrada && Number(c.ingresso?.valor || 0) > 0) {
+        vEntrada = Number(c.ingresso.valor);
+      }
+      if (!vEntrada && Number(c.valorEntrada || 0) > 0) {
+        vEntrada = Number(c.valorEntrada);
+      }
+      if (!vEntrada) {
+        const configuredAdvance = relatorio.eventoPriceAdvance ? Number(relatorio.eventoPriceAdvance) : 60;
+        vEntrada = configuredAdvance;
+      }
+      entradasSite++;
+    } else {
+      tipoEntradaFormatada = "Balcão";
+      const rawVal = Number(c.ingresso?.valor !== undefined ? c.ingresso.valor : (c.valorEntrada || 0));
+      vEntrada = isNaN(rawVal) ? 0 : rawVal;
+      entradasBalcao++;
+    }
+
     const vConsumo = c.itens ? c.itens.reduce((acc: number, it: any) => acc + (Number(it.preco)*Number(it.qtd)), 0) : 0;
     const vTotal = vEntrada + vConsumo - desc;
     
     // Store back on object so table generation uses the correct values
     c.valorEntrada = vEntrada;
+    c.tipoEntrada = tipoEntradaFormatada;
     c.valorConsumo = vConsumo;
     c.valorTotal = vTotal;
     
@@ -219,12 +380,6 @@ async function getReportData(relatorio: any, isFinalizing = false) {
         c.itens.forEach((i: any) => { comandasQtdItens += Number(i.qtd || 1); });
     }
     totaisGlobais.qtdItensConsumidos += comandasQtdItens;
-    
-    const tEntrada = String(c.tipoEntrada || "Balcão").toLowerCase();
-    if (tEntrada.includes("site") || tEntrada.includes("antecipado")) entradasSite++;
-    else if (tEntrada.includes("promo")) entradasPromo++;
-    else if (tEntrada.includes("vip")) entradasVIP++;
-    else entradasBalcao++;
 
     // Calculate permanencia
     let durMins = 0;
@@ -235,28 +390,28 @@ async function getReportData(relatorio: any, isFinalizing = false) {
        somaPermanenciaMins += durMins;
     }
 
+    const normalizePgForm = (val: string) => {
+      const p = (val || "").toLowerCase();
+      if (p.includes("debito") || p.includes("débito")) return "Débito";
+      if (p.includes("credito") || p.includes("crédito")) return "Crédito";
+      if (p.includes("pix")) return "PIX";
+      if (p.includes("dinheiro")) return "Dinheiro";
+      return "Dinheiro";
+    };
+
     // Process payment forms (supports single and divided payments)
     const isDividido = c.formaPagamento === "Dividido" && Array.isArray(c.divisaoPagamento) && c.divisaoPagamento.length > 0;
     
     if (isDividido) {
       c.divisaoPagamento.forEach((dp: any) => {
-        let partForm = dp.forma || "Dinheiro";
-        if (partForm.toLowerCase().includes("dinheiro")) partForm = "Dinheiro";
-        else if (partForm.toLowerCase().includes("pix")) partForm = "PIX";
-        else if (partForm.toLowerCase().includes("débito") || partForm.toLowerCase().includes("debito")) partForm = "Débito";
-        else if (partForm.toLowerCase().includes("crédito") || partForm.toLowerCase().includes("credito")) partForm = "Crédito";
-        else partForm = "Dinheiro";
+        const partForm = normalizePgForm(dp.forma);
 
         if (!blocosPagamento[partForm]) blocosPagamento[partForm] = { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] };
         blocosPagamento[partForm].total += Number(dp.valor || 0);
       });
 
       // Add to primary block's list of comandas for the detail breakdown table
-      let primaryForm = "Dinheiro";
-      const p1 = c.divisaoPagamento[0]?.forma?.toLowerCase() || "";
-      if (p1.includes("pix")) primaryForm = "PIX";
-      else if (p1.includes("débito") || p1.includes("debito")) primaryForm = "Débito";
-      else if (p1.includes("crédito") || p1.includes("credito")) primaryForm = "Crédito";
+      const primaryForm = normalizePgForm(c.divisaoPagamento[0]?.forma);
 
       if (!blocosPagamento[primaryForm]) blocosPagamento[primaryForm] = { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] };
       if (vEntrada > 0) blocosPagamento[primaryForm].qtdEntradas++;
@@ -270,21 +425,16 @@ async function getReportData(relatorio: any, isFinalizing = false) {
         permanencia: perm,
         clienteNome: c.clienteNome || "Não informado",
         numeroComanda: c.id.slice(-4).toUpperCase(),
-        armario: c.armarioNumero || "-",
+        armario: c.armarioNumero ? String(c.armarioNumero).padStart(3, '0') : "-",
         valorEntrada: vEntrada,
-        tipoEntrada: c.tipoEntrada || "Balcão",
+        tipoEntrada: tipoEntradaFormatada,
         qtdItens: comandasQtdItens,
         valorConsumo: vConsumo,
         valorTotal: vTotal,
         formaPagamento: `Dividido (${c.divisaoPagamento.map((d: any) => `${d.forma}: R$${Number(d.valor || 0).toFixed(2).replace('.', ',')}`).join(" + ")})`
       });
     } else {
-      let pgForm = c.formaPagamento || "Dinheiro";
-      if (pgForm.toLowerCase().includes("dinheiro")) pgForm = "Dinheiro";
-      else if (pgForm.toLowerCase().includes("pix")) pgForm = "PIX";
-      else if (pgForm.toLowerCase().includes("débito") || pgForm.toLowerCase().includes("debito")) pgForm = "Débito";
-      else if (pgForm.toLowerCase().includes("crédito") || pgForm.toLowerCase().includes("credito")) pgForm = "Crédito";
-      else pgForm = "Dinheiro";
+      const pgForm = normalizePgForm(c.formaPagamento);
 
       if (!blocosPagamento[pgForm]) blocosPagamento[pgForm] = { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] };
       
@@ -300,9 +450,9 @@ async function getReportData(relatorio: any, isFinalizing = false) {
         permanencia: perm,
         clienteNome: c.clienteNome || "Não informado",
         numeroComanda: c.id.slice(-4).toUpperCase(),
-        armario: c.armarioNumero || "-",
+        armario: c.armarioNumero ? String(c.armarioNumero).padStart(3, '0') : "-",
         valorEntrada: vEntrada,
-        tipoEntrada: c.tipoEntrada || "Balcão",
+        tipoEntrada: tipoEntradaFormatada,
         qtdItens: comandasQtdItens,
         valorConsumo: vConsumo,
         valorTotal: vTotal,
@@ -360,38 +510,6 @@ async function getReportData(relatorio: any, isFinalizing = false) {
       });
     }
   }
-
-  // Process ingressos antecipados online (compras e orders)
-  allOnlinePurchases.forEach(c => {
-    entradasSite++;
-    totaisGlobais.qtdClientes += 1;
-    const vEntrada = Number(c.valorTotal || c.valor || 0);
-    totaisGlobais.entradas += vEntrada;
-    totaisGlobais.vendido += vEntrada;
-    totaisGlobais.qtdEntradas++;
-    
-    if (!blocosPagamento["Site"]) blocosPagamento["Site"] = { qtdEntradas: 0, valorEntradas: 0, qtdItens: 0, valorConsumo: 0, total: 0, qtdComandas: 0, comandas: [] };
-    const pgForm = "Site";
-    
-    blocosPagamento[pgForm].qtdEntradas++;
-    blocosPagamento[pgForm].valorEntradas += vEntrada;
-    blocosPagamento[pgForm].total += vEntrada;
-    blocosPagamento[pgForm].qtdComandas++;
-    blocosPagamento[pgForm].comandas.push({
-      horaEntrada: (c.dataHora || c.createdAt || c.data) ? new Date(c.dataHora || c.createdAt || c.data).toLocaleTimeString("pt-BR", {hour: "2-digit", minute:"2-digit"}) : "-",
-      horaSaida: "-",
-      permanencia: "-",
-      clienteNome: c.nome || c.clienteNome || "Não informado",
-      numeroComanda: c.codigoIngresso ? String(c.codigoIngresso).slice(-4) : "-",
-      armario: "-",
-      valorEntrada: vEntrada,
-      tipoEntrada: "Site",
-      qtdItens: 0,
-      valorConsumo: 0,
-      valorTotal: vEntrada,
-      formaPagamento: "Mercado Pago"
-    });
-  });
 
   const numComandas = totaisGlobais.qtdComandas || 1;
   const numClientes = totaisGlobais.qtdClientes || 1;
@@ -476,6 +594,57 @@ async function getReportData(relatorio: any, isFinalizing = false) {
          impostoEstimado: catImposto
        });
      }
+  });
+
+  // Ordenação oficial solicitada das categorias de produtos:
+  // 1. cervejas, 2. refrigerante, 3. drinks, 4. coquetéis, 5. sucos e águas, 6. energéticos, 7. autorais, 8. combos, 9. serviços, 10. doses, 11. toys, 12. loja
+  const getCategoryPriority = (rawCat: string): number => {
+    const c = String(rawCat || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim();
+
+    // 1. cervejas
+    if (c.includes("cervej")) return 1;
+    // 2. refrigerante
+    if (c.includes("refrigeran")) return 2;
+    // 3. drinks (não autorais)
+    if (c.includes("drink") && !c.includes("autorai")) return 3;
+    // 4. coquetéis / drinques
+    if (c.includes("coquetel") || c.includes("coquetei") || c.includes("drinque")) return 4;
+    // 5. sucos e águas
+    if (c.includes("suco") || c.includes("agua")) return 5;
+    // 6. energéticos
+    if (c.includes("energetic")) return 6;
+    // 7. autorais
+    if (c.includes("autorai") || c.includes("autoral")) return 7;
+    // 8. combos
+    if (c.includes("combo")) return 8;
+    // 9. serviços
+    if (c.includes("servic")) return 9;
+    // 10. doses (por último doses)
+    if (c.includes("dose")) return 10;
+    // 11. toys (depois de doses, toys)
+    if (c.includes("toy")) return 11;
+    // 12. loja (por último loja)
+    if (c.includes("loja")) return 12;
+
+    return 99;
+  };
+
+  resCategorias.sort((a, b) => {
+    const pa = getCategoryPriority(a.categoria);
+    const pb = getCategoryPriority(b.categoria);
+    if (pa !== pb) return pa - pb;
+    return a.categoria.localeCompare(b.categoria, "pt-BR");
+  });
+
+  taxSimul.sort((a, b) => {
+    const pa = getCategoryPriority(a.categoria);
+    const pb = getCategoryPriority(b.categoria);
+    if (pa !== pb) return pa - pb;
+    return a.categoria.localeCompare(b.categoria, "pt-BR");
   });
 
   // Indicadores
@@ -696,7 +865,7 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
 
     // VENDAS
     addSubTitle("VENDAS");
-    const order = ["Débito", "Crédito", "PIX", "Dinheiro", "Site"];
+    const order = ["Débito", "Crédito", "PIX", "Dinheiro"];
     
     order.forEach(pg => {
        const info = data.blocosPagamento[pg];
@@ -726,7 +895,9 @@ export async function generateFechamentoPDF(relatorio: any, isFinalizing = false
               styles: { fontSize: 7, textColor: [0,0,0], lineColor: [240, 240, 240], lineWidth: 0.1, halign: 'center' },
               headStyles: { fillColor: [245, 245, 245], textColor: [0,0,0], fontStyle: 'bold', halign: 'center', fontSize: 7 },
               columnStyles: { 
+                 3: { halign: 'left' },
                  5: { halign: 'right' },
+                 6: { halign: 'center' },
                  8: { halign: 'right' },
                  9: { halign: 'right' }
               }
@@ -1172,7 +1343,7 @@ export async function generateFechamentoHTML(relatorio: any, isFinalizing = fals
           <div class="section-title">BLOCO 1 — VENDAS POR FORMA DE PAGAMENTO</div>
           `;
 
-    const order = ["Débito", "Crédito", "PIX", "Dinheiro", "Site"];
+    const order = ["Débito", "Crédito", "PIX", "Dinheiro"];
     order.forEach(pg => {
        const info = data.blocosPagamento[pg];
        if (info && info.qtdComandas > 0) {

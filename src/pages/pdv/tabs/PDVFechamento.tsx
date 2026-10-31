@@ -458,6 +458,33 @@ export function PDVFechamento({
         }
       }
 
+      // 1.5 Baixa compulsória em todos os ingressos VIP de 31/10 (Top 30 Melhores Clientes) mesmo em no-show
+      try {
+        const snapVipHalloween = await getDocs(query(
+          collection(db, "compras"),
+          where("eventDate", "==", "2026-10-31")
+        ));
+        for (const docComp of snapVipHalloween.docs) {
+          const compData = docComp.data();
+          const isTop30VipDoc = (compData.codigo || compData.codigoIngresso || '').startsWith('VIPENTRADA-') || 
+                                (compData.eventoNome || '').includes('Entrada VIP Cortesia') || 
+                                compData.isTop30Vip || 
+                                compData.subTipoVip === 'melhor_cliente';
+          if (isTop30VipDoc && !compData.usado) {
+            await updateDoc(docComp.ref, {
+              usado: true,
+              status: 'usado',
+              dataUso: dataFechamentoIso,
+              motivoBaixa: "Baixa no encerramento do evento Halloween 31/10 (no-show VIP)",
+              armarioAlocado: null
+            });
+            console.log(`[FECHAMENTO] Baixa compulsória efetuada no VIP 31/10 de ${compData.clienteNome} (${compData.codigoIngresso || docComp.id})`);
+          }
+        }
+      } catch (errVipBaixa) {
+        console.error("Erro ao dar baixa em ingressos VIP 31/10 no fechamento:", errVipBaixa);
+      }
+
       // 2. Liberar armários do turno (NUNCA liberar armários com reservas de eventos futuros)
       const snapTodosArmarios = await getDocs(collection(db, "pdv_armarios"));
       for (const aDoc of snapTodosArmarios.docs) {

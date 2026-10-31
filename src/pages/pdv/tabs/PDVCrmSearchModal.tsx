@@ -572,14 +572,30 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       const whatsappRes = armario.clienteWhatsapp || '';
       const clientName = cleanClientName(armario.clienteNome) || 'Cliente Reservado';
 
+      const isMelhorClienteVip = !!(
+        armario.isTop30Vip ||
+        armario.subTipoVip === 'melhor_cliente' ||
+        armario.subTipoIngresso === 'melhor_cliente' ||
+        (armario.codigoSite && String(armario.codigoSite).startsWith('VIPENTRADA-')) ||
+        (armario.eventoNome && String(armario.eventoNome).includes('Entrada VIP Cortesia'))
+      );
+
       setSelectedClient({
         id: armario.clienteId || 'reservado_temp',
         name: clientName,
         whatsapp: whatsappRes,
         email: emailRes,
-        cpf: armario.clienteCpf || ''
+        cpf: armario.clienteCpf || '',
+        isTop30Vip: isMelhorClienteVip,
+        subTipoVip: isMelhorClienteVip ? 'melhor_cliente' : undefined
       });
-      setTipoIngresso('site');
+
+      if (isMelhorClienteVip) {
+        setTipoIngresso('vip');
+        setSubTipoVip('melhor_cliente');
+      } else {
+        setTipoIngresso('site');
+      }
       const code = armario.codigoSite || armario.codigoVoucher || '';
       setCodigoSite(code);
       setView('ingresso');
@@ -1467,7 +1483,13 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const isVitalicio = isVipVitalicio(selectedClient) || isVipVitalicio({ nome: clienteNome, email: clienteEmail, whatsapp: clienteWhatsapp, cpf: clienteCpf });
     const valorEntrada = isVitalicio ? 0 : getValorIngresso();
     const finalTipoIngresso = isVitalicio ? 'vip' : (isLocacao ? 'Locação' : tipoIngresso);
-    const finalSubTipoVip = isVitalicio ? 'VIP VITALÍCIO' : (tipoIngresso === 'vip' ? (subTipoVip === 'vitalicio' ? 'VIP VITALÍCIO' : subTipoVip) : (tipoIngresso === 'promo' ? subTipoPromo : null));
+    const finalSubTipoVip = isVitalicio 
+      ? 'VIP VITALÍCIO' 
+      : (tipoIngresso === 'vip' 
+          ? (subTipoVip === 'vitalicio' 
+              ? 'VIP VITALÍCIO' 
+              : (subTipoVip === 'melhor_cliente' ? 'Entrada VIP - Melhor Cliente' : subTipoVip)) 
+          : (tipoIngresso === 'promo' ? subTipoPromo : null));
     
     let targetArmarioId = armario.id;
     let targetArmarioNumero = armario.numero;
@@ -2320,19 +2342,44 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                         <div className="bg-gradient-to-r from-purple-950/60 to-purple-900/40 border border-purple-500/40 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg">
                            <div className="flex-1">
                               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                 <span className="bg-purple-600 text-white font-oswald text-[10px] uppercase font-bold px-2.5 py-0.5 rounded tracking-wider shadow-sm">
-                                    RESERVA DO SITE
-                                 </span>
                                  {(() => {
+                                    const isMelhorClienteVip = !!(
+                                       armario?.isTop30Vip ||
+                                       armario?.subTipoVip === 'melhor_cliente' ||
+                                       armario?.subTipoIngresso === 'melhor_cliente' ||
+                                       (armario?.codigoSite && String(armario?.codigoSite).startsWith('VIPENTRADA-')) ||
+                                       (armario?.eventoNome && String(armario?.eventoNome).includes('Entrada VIP Cortesia')) ||
+                                       selectedClient?.isTop30 ||
+                                       selectedClient?.top30Ranking
+                                    );
+
+                                    if (isMelhorClienteVip) {
+                                       return (
+                                          <>
+                                             <span className="bg-purple-600 text-amber-300 border border-amber-400/50 font-oswald text-[11px] uppercase font-bold px-2.5 py-0.5 rounded tracking-wider shadow-sm flex items-center gap-1">
+                                                ★ Entrada VIP - Melhor Cliente
+                                             </span>
+                                             <span className="bg-purple-900/80 text-purple-200 font-oswald text-xs uppercase px-2.5 py-0.5 rounded border border-purple-400/40 font-bold tracking-wider">
+                                                31/10 • Festa de Sábado (Pig Rush)
+                                             </span>
+                                          </>
+                                       );
+                                    }
+
                                     const rawNome = reservaInfo?.eventoNome || armario?.eventoNome || 'Hot Men';
                                     const semEvento = rawNome.replace(/^evento\s*:\s*/i, '').trim();
                                     const formatado = semEvento.toLowerCase().startsWith('antecipado') 
                                        ? semEvento 
                                        : `ANTECIPADO: ${semEvento}`;
                                     return (
-                                       <span className="bg-purple-900/80 text-purple-200 font-oswald text-xs uppercase px-2.5 py-0.5 rounded border border-purple-400/40 font-bold tracking-wider">
-                                          {formatado}
-                                       </span>
+                                       <>
+                                          <span className="bg-purple-600 text-white font-oswald text-[10px] uppercase font-bold px-2.5 py-0.5 rounded tracking-wider shadow-sm">
+                                             RESERVA DO SITE
+                                          </span>
+                                          <span className="bg-purple-900/80 text-purple-200 font-oswald text-xs uppercase px-2.5 py-0.5 rounded border border-purple-400/40 font-bold tracking-wider">
+                                             {formatado}
+                                          </span>
+                                       </>
                                     );
                                  })()}
                               </div>
