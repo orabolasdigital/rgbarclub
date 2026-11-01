@@ -1074,12 +1074,12 @@ export const PDVProdutosConsolidado = forwardRef(({
 
                          {/* 5. Imagem (URL) */}
                          <td className="p-2">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 relative">
                               {imgUrl && (
                                 <img 
                                   src={imgUrl} 
                                   alt="" 
-                                  className="w-7 h-7 object-cover rounded border border-white/20 bg-zinc-900 shrink-0" 
+                                  className="w-7 h-7 object-contain rounded border border-white/20 bg-zinc-900/60 shrink-0 p-0.5" 
                                   onError={(e) => { (e.target as any).style.display = 'none'; }} 
                                 />
                               )}
@@ -1093,8 +1093,51 @@ export const PDVProdutosConsolidado = forwardRef(({
                                   handleChangeRow(p.id, 'imagemPDV', val);
                                   handleChangeRow(p.id, 'images', val ? [val] : []);
                                 }} 
+                                onBlur={async (e) => {
+                                  const val = e.target.value.trim();
+                                  if (val && !val.startsWith('/products/')) {
+                                    setProcessingBgId(p.id);
+                                    try {
+                                      const res = await processProductImageAutoTransparent(val, p.nome || p.name);
+                                      if (res.success && res.url) {
+                                        handleChangeRow(p.id, 'imagem', res.url);
+                                        handleChangeRow(p.id, 'image', res.url);
+                                        handleChangeRow(p.id, 'imagemPDV', res.url);
+                                        handleChangeRow(p.id, 'images', [res.url]);
+                                      }
+                                    } finally {
+                                      setProcessingBgId(null);
+                                    }
+                                  }
+                                }}
                                 className="w-full min-w-[90px] bg-transparent border-b border-white/10 p-1 outline-none focus:border-[#ff4d00] text-xs" 
                                 placeholder="URL Imagem..." 
+                              />
+                              <label htmlFor={`file-img-${p.id}`} className="cursor-pointer text-[11px] p-1 text-gray-400 hover:text-[#ff4d00] shrink-0" title="Upload de imagem (fundo removido automaticamente)">
+                                {processingBgId === p.id ? '⏳' : '✨'}
+                              </label>
+                              <input 
+                                type="file" 
+                                id={`file-img-${p.id}`} 
+                                accept="image/*" 
+                                className="hidden" 
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    setProcessingBgId(p.id);
+                                    try {
+                                      const res = await processProductImageAutoTransparent(file, p.nome || p.name);
+                                      if (res.success && res.url) {
+                                        handleChangeRow(p.id, 'imagem', res.url);
+                                        handleChangeRow(p.id, 'image', res.url);
+                                        handleChangeRow(p.id, 'imagemPDV', res.url);
+                                        handleChangeRow(p.id, 'images', [res.url]);
+                                      }
+                                    } finally {
+                                      setProcessingBgId(null);
+                                    }
+                                  }
+                                }}
                               />
                             </div>
                          </td>

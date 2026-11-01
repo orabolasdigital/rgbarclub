@@ -545,6 +545,7 @@ export function PDVConsumo({
   const [newProductName, setNewProductName] = useState("");
   const [newProductEmbalagem, setNewProductEmbalagem] = useState("");
   const [newProductImage, setNewProductImage] = useState("");
+  const [isProcessingImgBg, setIsProcessingImgBg] = useState(false);
   const [newProductPrice, setNewProductPrice] = useState("");
   const [newProductStock, setNewProductStock] = useState("0");
   const [newProductGarrafas, setNewProductGarrafas] = useState("1");
@@ -2820,7 +2821,7 @@ export function PDVConsumo({
                   </div>
 
                   <div>
-                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Link da Imagem (URL ou caminho)</label>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Link da Imagem (URL ou Upload)</label>
                      <div className="flex items-center gap-2">
                         {editProductImage && (
                            <div className="w-11 h-11 rounded-lg border border-white/20 overflow-hidden shrink-0 bg-white/5 flex items-center justify-center p-0.5">
@@ -2831,10 +2832,48 @@ export function PDVConsumo({
                            type="text" 
                            value={editProductImage} 
                            onChange={e=>setEditProductImage(e.target.value)} 
+                           onBlur={async (e) => {
+                             const val = e.target.value.trim();
+                             if (val && !val.startsWith('/products/')) {
+                               setIsProcessingImgBg(true);
+                               try {
+                                 const res = await processProductImageAutoTransparent(val, editProductName);
+                                 if (res.success && res.url) setEditProductImage(res.url);
+                               } finally {
+                                 setIsProcessingImgBg(false);
+                               }
+                             }
+                           }}
                            placeholder="https://exemplo.com/imagem.png ou /products/..."
                            className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
                         />
+                        <label htmlFor="modal-edit-img-upload" className="px-3 py-3 bg-[#ff4d00] hover:bg-black text-white rounded cursor-pointer transition-colors flex items-center gap-1 font-oswald uppercase text-xs font-bold tracking-wider shrink-0" title="Upload de Imagem (fundo removido automaticamente)">
+                          <span>✨ Foto</span>
+                        </label>
+                        <input 
+                          type="file" 
+                          id="modal-edit-img-upload" 
+                          accept="image/*" 
+                          className="hidden" 
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              setIsProcessingImgBg(true);
+                              try {
+                                const res = await processProductImageAutoTransparent(file, editProductName);
+                                if (res.success && res.url) setEditProductImage(res.url);
+                              } finally {
+                                setIsProcessingImgBg(false);
+                              }
+                            }
+                          }}
+                        />
                      </div>
+                     {isProcessingImgBg ? (
+                       <p className="text-[11px] text-[#ff4d00] font-barlow mt-1 animate-pulse">✨ Removendo fundo e aplicando transparência automaticamente...</p>
+                     ) : (
+                       <p className="text-[10px] text-gray-500 mt-0.5">✨ Fundo removido automaticamente em qualquer link ou imagem enviada.</p>
+                     )}
                   </div>
 
                   {/* SE FOR COMBO: RENDERIZA O CONSTRUTOR DE COMBO COM BUSCA, SUBITENS E SOMA */}
@@ -3309,7 +3348,7 @@ export function PDVConsumo({
                   </div>
 
                   <div>
-                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Link da Imagem (URL ou caminho)</label>
+                     <label className={`block font-oswald uppercase tracking-widest text-xs mb-1 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Link da Imagem (URL ou Upload)</label>
                      <div className="flex items-center gap-2">
                         {newProductImage && (
                            <div className="w-11 h-11 rounded-lg border border-white/20 overflow-hidden shrink-0 bg-white/5 flex items-center justify-center p-0.5">
@@ -3320,10 +3359,48 @@ export function PDVConsumo({
                            type="text" 
                            value={newProductImage} 
                            onChange={e=>setNewProductImage(e.target.value)} 
+                           onBlur={async (e) => {
+                             const val = e.target.value.trim();
+                             if (val && !val.startsWith('/products/')) {
+                               setIsProcessingImgBg(true);
+                               try {
+                                 const res = await processProductImageAutoTransparent(val, newProductName || 'produto');
+                                 if (res.success && res.url) setNewProductImage(res.url);
+                               } finally {
+                                 setIsProcessingImgBg(false);
+                               }
+                             }
+                           }}
                            placeholder="https://exemplo.com/imagem.png ou /products/..." 
                            className={`w-full p-3 font-barlow focus:border-[#ff4d00] outline-none rounded border text-sm ${isLight ? "bg-slate-50 border-slate-300 text-slate-900" : "bg-black border-white/20 text-white"}`} 
                         />
+                        <label htmlFor="modal-add-img-upload" className="px-3 py-3 bg-[#ff4d00] hover:bg-black text-white rounded cursor-pointer transition-colors flex items-center gap-1 font-oswald uppercase text-xs font-bold tracking-wider shrink-0" title="Upload de Imagem (fundo removido automaticamente)">
+                          <span>✨ Foto</span>
+                        </label>
+                        <input 
+                          type="file" 
+                          id="modal-add-img-upload" 
+                          accept="image/*" 
+                          className="hidden" 
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              setIsProcessingImgBg(true);
+                              try {
+                                const res = await processProductImageAutoTransparent(file, newProductName || 'produto');
+                                if (res.success && res.url) setNewProductImage(res.url);
+                              } finally {
+                                setIsProcessingImgBg(false);
+                              }
+                            }
+                          }}
+                        />
                      </div>
+                     {isProcessingImgBg ? (
+                       <p className="text-[11px] text-[#ff4d00] font-barlow mt-1 animate-pulse">✨ Removendo fundo e aplicando transparência automaticamente...</p>
+                     ) : (
+                       <p className="text-[10px] text-gray-500 mt-0.5">✨ Fundo removido automaticamente em qualquer link ou imagem enviada.</p>
+                     )}
                   </div>
 
                   {/* SE FOR COMBO: RENDERIZA O CONSTRUTOR DE COMBO COM BUSCA, SUBITENS E SOMA */}
