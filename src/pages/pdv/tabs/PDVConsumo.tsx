@@ -2564,24 +2564,22 @@ export function PDVConsumo({
                         </span>
                       );
                     })()}
+                    {/* Botão Sólido 1: Editar Cliente (Lápis - Âmbar Dourado) */}
                     <button
                       onClick={openEditClientModal}
-                      className="text-gray-400 hover:text-[#ff4d00] transition p-1 rounded hover:bg-white/10 shrink-0"
+                      className="w-7 h-7 md:w-8 md:h-8 rounded-lg flex items-center justify-center shrink-0 shadow-md cursor-pointer transition-all active:scale-95 bg-amber-500 hover:bg-amber-400 text-black border border-amber-400"
                       title="Editar dados cadastrais do cliente"
                     >
-                      <PencilSimple size={14} />
+                      <PencilSimple size={18} weight="bold" />
                     </button>
+
+                    {/* Botão Sólido 2: Trocar Cliente (Duas Flechinhas - Laranja Oficial RG) */}
                     <button
                       onClick={openSwitchClientModal}
-                      className={`flex items-center gap-1 px-2 py-0.5 rounded border transition-all font-oswald text-[10px] md:text-xs uppercase font-bold tracking-wider shrink-0 shadow-sm cursor-pointer ${
-                        isLight
-                          ? "bg-orange-50 hover:bg-orange-100 text-[#ff4d00] border-[#ff4d00]/30"
-                          : "bg-[#ff4d00]/15 hover:bg-[#ff4d00] text-[#ff4d00] hover:text-white border-[#ff4d00]/40"
-                      }`}
-                      title="Trocar por um cliente já cadastrado no banco de dados"
+                      className="w-7 h-7 md:w-8 md:h-8 rounded-lg flex items-center justify-center shrink-0 shadow-md cursor-pointer transition-all active:scale-95 bg-[#ff4d00] hover:bg-[#e04500] text-black border border-[#ff4d00] shadow-[0_0_8px_rgba(255,77,0,0.35)]"
+                      title="Trocar cliente da comanda por cadastro do banco"
                     >
-                      <UserSwitch size={14} weight="bold" />
-                      <span>Trocar Cliente</span>
+                      <ArrowsClockwise size={18} weight="bold" />
                     </button>
                   </>
                 )}
@@ -3007,7 +3005,7 @@ export function PDVConsumo({
                   }}
                   className="w-full sm:w-auto px-3 py-1.5 bg-[#ff4d00] hover:bg-[#e04500] text-white font-oswald text-xs uppercase font-bold tracking-wider rounded transition-colors shrink-0 shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <UserSwitch size={14} weight="bold" />
+                  <ArrowsClockwise size={14} weight="bold" />
                   <span>Trocar por Cadastrado</span>
                 </button>
               </div>
