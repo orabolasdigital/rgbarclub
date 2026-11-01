@@ -2329,32 +2329,41 @@ app.post("/api/admin/login", async (req, res) => {
   }
 });
 
-app.post("/api/admin/list-public-users", async (req, res) => {
+app.all(["/api/admin/list-public-users", "/api/admin/public-users"], async (req, res) => {
   let users: any[] = [];
   try {
-    const admin = await getFirebaseAdmin();
-    const db = await getFirestoreDB(admin);
-    const snap = await db.collection("admin_users").get();
-    snap.forEach((doc: any) => {
-      const data = doc.data();
-      let name = data.name || '';
-      let email = data.email || '';
-      
-      const normalName = name.toLowerCase();
-      if (normalName.includes('hora bola') || normalName.includes('orabolas') || normalName.includes('suporte')) {
-         name = 'SUPORTE'; email = 'orabolasdigital';
-      } else if (normalName.includes('anderson')) {
-         name = 'Anderson'; email = 'Anderson';
-      } else if (normalName.includes('marcelo')) {
-         name = 'Marcelo'; email = 'Marcelo';
-      } else if (normalName.includes('freela')) {
-         name = 'Freela'; email = 'Freela';
-      }
-      
-      users.push({ id: doc.id, name, email });
-    });
+    const fetchDbUsers = async () => {
+      const admin = await getFirebaseAdmin();
+      const db = await getFirestoreDB(admin);
+      const snap = await db.collection("admin_users").get();
+      const dbUsers: any[] = [];
+      snap.forEach((doc: any) => {
+        const data = doc.data();
+        let name = data.name || '';
+        let email = data.email || '';
+        
+        const normalName = name.toLowerCase();
+        if (normalName.includes('hora bola') || normalName.includes('orabolas') || normalName.includes('suporte')) {
+           name = 'SUPORTE'; email = 'orabolasdigital';
+        } else if (normalName.includes('anderson')) {
+           name = 'Anderson'; email = 'Anderson';
+        } else if (normalName.includes('marcelo')) {
+           name = 'Marcelo'; email = 'Marcelo';
+        } else if (normalName.includes('freela')) {
+           name = 'Freela'; email = 'Freela';
+        }
+        dbUsers.push({ id: doc.id, name, email });
+      });
+      return dbUsers;
+    };
+
+    // Timeout seguro de 2.5s para nunca travar o carregamento do login
+    users = await Promise.race([
+      fetchDbUsers(),
+      new Promise<any[]>((_, reject) => setTimeout(() => reject(new Error("Timeout Firestore")), 2500))
+    ]);
   } catch (e: any) {
-    console.error("Erro listando public users, usando fallback:", e);
+    console.error("Erro listando public users, usando fallback imediato:", e?.message || e);
     users = [
       { id: "suporte", name: "SUPORTE", email: "orabolasdigital" },
       { id: "anderson", name: "Anderson", email: "Anderson" },
@@ -2364,7 +2373,7 @@ app.post("/api/admin/list-public-users", async (req, res) => {
   }
   
   // De-duplicate just in case
-  const uniqueUsers = [];
+  const uniqueUsers: any[] = [];
   const seenEmails = new Set();
   for (const u of users) {
      if (!seenEmails.has(u.email)) {
@@ -2376,7 +2385,7 @@ app.post("/api/admin/list-public-users", async (req, res) => {
 
   // Add default suporte if not in db
   if (!users.find(u => u.email === "orabolasdigital")) {
-    users.push({ id: "suporte", name: "SUPORTE", email: "orabolasdigital" });
+    users.unshift({ id: "suporte", name: "SUPORTE", email: "orabolasdigital" });
   }
   if (!users.find(u => u.email === "Anderson")) {
     users.push({ id: "anderson", name: "Anderson", email: "Anderson" });

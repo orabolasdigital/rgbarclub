@@ -277,9 +277,35 @@ const ITEM_MODULES: Record<string, { module: 'presenca' | 'operacoes' | 'retenca
   shippingConfig: { module: 'expansao', label: 'Expansão' },
 };
 
+
+export const DEFAULT_PUBLIC_USERS = [
+  { id: "suporte", name: "SUPORTE", email: "orabolasdigital" },
+  { id: "anderson", name: "Anderson", email: "Anderson" },
+  { id: "marcelo", name: "Marcelo", email: "Marcelo" },
+  { id: "freela", name: "Freela", email: "Freela" }
+];
+
+const getInitialPublicUsers = (): any[] => {
+  try {
+    const cached = localStorage.getItem('rg_admin_public_users');
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {
+    // fallback
+  }
+  return DEFAULT_PUBLIC_USERS;
+};
+
 export function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(() => {
+    const lastUser = sessionStorage.getItem("adminUsername");
+    if (lastUser) return lastUser;
+    const initialList = getInitialPublicUsers();
+    return initialList[0]?.email || initialList[0]?.name || "orabolasdigital";
+  });
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -295,7 +321,7 @@ export function AdminDashboard() {
 
   const [currentAdminUser, setCurrentAdminUser] = useState<any>(null);
 
-  const [publicUsers, setPublicUsers] = useState<any[]>([]);
+  const [publicUsers, setPublicUsers] = useState<any[]>(getInitialPublicUsers);
 
   useEffect(() => {
     document.title = "Painel de Controle | RG Bar Club";
@@ -324,18 +350,34 @@ export function AdminDashboard() {
       };
       fetchUser();
     } else {
-      // Fetch public users for the login dropdown
-      fetch('/api/admin/list-public-users', { method: 'POST' })
+      // Fetch public users for the login dropdown (non-blocking com timeout e cache)
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+      fetch('/api/admin/list-public-users', { 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal
+      })
         .then(res => res.json())
         .then(data => {
-            if (data.success && data.users) {
+            clearTimeout(timeoutId);
+            if (data?.success && Array.isArray(data.users) && data.users.length > 0) {
                setPublicUsers(data.users);
-               if (data.users.length > 0) {
-                  setUsername(data.users[0].email || data.users[0].name);
-               }
+               try {
+                 localStorage.setItem('rg_admin_public_users', JSON.stringify(data.users));
+               } catch (err) {}
+               setUsername(prev => {
+                  if (prev && data.users.some((u: any) => u.email === prev || u.name === prev)) {
+                     return prev;
+                  }
+                  return data.users[0]?.email || data.users[0]?.name || prev;
+               });
             }
         })
-        .catch(e => console.error(e));
+        .catch(e => {
+            console.warn("Fetch public users falhou ou timeout, mantendo lista padrão ativa:", e);
+        });
     }
     fetch('/api/public/checkout-config')
       .then(res => res.json())
@@ -459,8 +501,8 @@ export function AdminDashboard() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="w-full bg-black border border-white/20 p-4 text-white focus:border-rg-orange outline-none transition-colors"
-                  placeholder="Carregando usuários..."
-                  disabled
+                  placeholder="Digite seu usuário..."
+                  required
                 />
               )}
             </div>
