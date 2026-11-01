@@ -119,8 +119,8 @@ export function Layout({ children }: LayoutProps) {
 
     return (
     <div 
-      className={`flex flex-col min-h-screen relative ${(isPDV || isPainelSubdomain) ? 'bg-[#050505]' : 'pt-20'}`}
-      style={(!isPDV && bgType === 'color' && bgValue) ? { backgroundColor: bgValue } : undefined}
+      className={`flex flex-col min-h-screen relative ${(isPDV || isPainelSubdomain) ? 'bg-[var(--theme-bg-primary,#000000)]' : 'pt-20 bg-[var(--theme-bg-primary,#000000)]'}`}
+      style={(bgType === 'color' && bgValue) ? { backgroundColor: bgValue } : { backgroundColor: 'var(--theme-bg-primary, #000000)' }}
     >
       <ContentProtection />
 

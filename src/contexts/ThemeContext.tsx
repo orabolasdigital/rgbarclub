@@ -178,6 +178,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.style.setProperty('--theme-font-body', bodyFont);
     root.style.setProperty('--font-oswald', headingFont);
     root.style.setProperty('--font-barlow', bodyFont);
+    root.style.setProperty('--theme-font-h1', theme.fonts?.h1?.family || headingFont);
+    root.style.setProperty('--theme-font-h2', theme.fonts?.h2?.family || headingFont);
+    root.style.setProperty('--theme-font-h3', theme.fonts?.h3?.family || headingFont);
 
     // Load Google Fonts dynamically
     try {

@@ -1001,11 +1001,11 @@ export function PDV() {
 
   return (
     <div className={`flex flex-col h-screen w-full overflow-hidden relative z-[99999] fixed top-0 left-0 right-0 bottom-0 painel-controle ${
-      theme === 'light' ? "font-['Arial',sans-serif] bg-[#f4f5f7] text-slate-900" : 'font-roboto bg-black text-white'
+      theme === 'light' ? "font-['Arial',sans-serif] bg-[#f4f5f7] text-slate-900 pdv-light-mode" : 'font-roboto bg-[var(--theme-bg-primary,#000000)] text-[var(--theme-text-primary,#ffffff)]'
     }`}>
       {/* HEADER PADRÃO CADASTROS */}
       <div className={`flex-none p-4 md:p-6 lg:p-7 border-b w-full animate-in fade-in slide-in-from-top-2 ${
-        theme === 'light' ? 'bg-white border-b-2 border-[#ff4d00]/30 text-slate-900 shadow-sm' : 'bg-[#050505] border-white/10 text-white'
+        theme === 'light' ? 'bg-white border-b-2 border-[#ff4d00]/30 text-slate-900 shadow-sm' : 'bg-[var(--theme-bg-secondary,#050505)] border-[var(--theme-color-lines,#333333)] text-white'
       }`}>
         <div className="flex justify-between items-center mb-4 md:mb-5">
           <div className="flex items-center gap-4">
@@ -1179,7 +1179,7 @@ export function PDV() {
 
       {/* ÁREA PRINCIPAL */}
       <main className={`flex-1 flex flex-col overflow-hidden ${
-        theme === 'light' ? 'bg-[#f0f2f5]' : 'bg-[#0A0A0A]'
+        theme === 'light' ? 'bg-[#f0f2f5]' : 'bg-[var(--theme-bg-primary,#000000)]'
       }`}>
         {/* Dynamic content rendering based on active tab */}
         <div className={`flex-1 custom-scrollbar ${activeTab === 'consumo' ? 'overflow-hidden p-2 md:p-4 flex flex-col min-h-0' : 'overflow-y-auto p-4 md:p-8'}`}>
