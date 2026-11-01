@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Door, Package, LockKey, Backpack, Wind, Plus, Trash, MagnifyingGlass, X, Gear, IdentificationCard, WhatsappLogo, EnvelopeSimple, Warning, CheckCircle, ClockCountdown } from '@phosphor-icons/react';
+import { Door, Package, LockKey, Backpack, Wind, Plus, Trash, MagnifyingGlass, X, Gear, IdentificationCard, WhatsappLogo, EnvelopeSimple, Warning, CheckCircle, ClockCountdown, Receipt, ArrowsLeftRight } from '@phosphor-icons/react';
 import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, writeBatch, onSnapshot, addDoc } from 'firebase/firestore';
 import { db } from '../../../lib/firebase';
 import { PDVCrmSearchModal } from './PDVCrmSearchModal';
@@ -1748,25 +1748,30 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                   </div>
                   <button onClick={() => setShowOccupiedActionModal(null)} className="text-gray-400 hover:text-white"><X size={24} /></button>
                </div>
-               <div className="flex flex-col gap-3">
+               <div className="grid grid-cols-2 gap-4">
+                  {/* Botão Sólido 1: Abrir / Acessar Comanda (Laranja Oficial) */}
                   <button 
                      onClick={() => {
                         setActiveComandaId(showOccupiedActionModal.comandaAtualId);
                         setActiveTab('consumo');
                         setShowOccupiedActionModal(null);
                      }}
-                     className="bg-[#ff4d00] text-black font-oswald font-bold py-3 uppercase tracking-widest rounded hover:bg-[#ff5a1f] transition"
+                     className="h-28 rounded-2xl flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-lg bg-[#ff4d00] hover:bg-[#e04500] text-black border border-[#ff4d00] shadow-[0_0_15px_rgba(255,77,0,0.35)]"
+                     title="Acessar / Abrir Comanda"
                   >
-                     Acessar Comanda
+                     <Receipt size={44} weight="bold" />
                   </button>
+
+                  {/* Botão Sólido 2: Trocar / Transferir Armário (Azul Royal) */}
                   <button 
                      onClick={() => {
                         setTransferLockerMode(showOccupiedActionModal);
                         setShowOccupiedActionModal(null);
                      }}
-                     className={`font-oswald font-bold py-3 uppercase tracking-widest rounded transition border ${isLight ? "bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200" : "bg-[#222] text-white border-white/10 hover:bg-[#333]"}`}
+                     className="h-28 rounded-2xl flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-lg bg-blue-600 hover:bg-blue-500 text-white border border-blue-500 shadow-[0_0_15px_rgba(37,99,235,0.35)]"
+                     title="Trocar / Transferir Armário"
                   >
-                     Transferir Comanda
+                     <ArrowsLeftRight size={44} weight="bold" />
                   </button>
                </div>
             </div>
