@@ -49,11 +49,13 @@ export function isBlacklistedOrStaff(contact: { nome?: string; email?: string; w
     'marcelo',
     'suporte',
     'admin',
-    'administrador'
+    'administrador',
+    'victor la motta',
+    'victor lamotta'
   ];
 
   for (const bn of blockedNames) {
-    if (nomeLower === bn || nomeLower.includes('anderson gomes') || nomeLower.includes('marcelo dogao')) {
+    if (nomeLower === bn || nomeLower.includes('anderson gomes') || nomeLower.includes('marcelo dogao') || (nomeLower.includes('victor') && nomeLower.includes('motta'))) {
       return true;
     }
   }
@@ -64,7 +66,8 @@ export function isBlacklistedOrStaff(contact: { nome?: string; email?: string; w
     'rgbarclub@gmail.com',
     'rgbarclub33@gmail.com',
     'rgbarclubleathers@gmail.com',
-    'vip@rgbarclub.com.br'
+    'vip@rgbarclub.com.br',
+    'victorlamotta@hotmail.com'
   ];
 
   if (emailLower && blockedEmails.some(be => emailLower.includes(be))) {
@@ -72,6 +75,9 @@ export function isBlacklistedOrStaff(contact: { nome?: string; email?: string; w
   }
 
   const blockedPhones = [
+    '11933145051',
+    '5511933145051',
+    '933145051',
     '11983353793',
     '13992000505',
     '5511983353793',

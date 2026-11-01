@@ -259,7 +259,8 @@ export const BLOCKED_EMAILS = [
   'vitor.neri93@icloud.com.br',
   'yousaf@gamil.com',
   'jornalistarogeraugusto@hotmail.com',
-  'jornalisstarogeraugusto@hotmail.com'
+  'jornalisstarogeraugusto@hotmail.com',
+  'victorlamotta@hotmail.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {
@@ -268,7 +269,7 @@ export function isBlockedEmail(email: string): boolean {
   if (BLOCKED_EMAILS.includes(clean)) return true;
   if (clean.startsWith('andergomessp@') || clean.startsWith('andergomes.sp@') || clean.startsWith('andersogmesx@') || clean.startsWith('andergomesx@')) return true;
   if (clean.startsWith('rgbarclub') && clean.includes('@')) return true;
-  if (clean.includes('jornalistarogeraugusto') || clean.includes('jornalisstarogeraugusto')) return true;
+  if (clean.includes('jornalistarogeraugusto') || clean.includes('jornalisstarogeraugusto') || clean.includes('victorlamotta')) return true;
   return false;
 }
 
@@ -281,7 +282,10 @@ export const BLOCKED_PHONES = [
   '992000505',
   '19996806912',
   '5519996806912',
-  '996806912'
+  '996806912',
+  '11933145051',
+  '5511933145051',
+  '933145051'
 ];
 
 export function isBlockedPhone(phone: string): boolean {
@@ -294,13 +298,14 @@ export function isBlockedPhone(phone: string): boolean {
 
 export const BLOCKED_CPFS = [
   '10213960877',
-  '29597096838'
+  '29597096838',
+  '37626480856'
 ];
 
 export function isBlockedCPF(cpf: string): boolean {
   if (!cpf) return false;
   const digits = cpf.replace(/\D/g, '');
-  if (BLOCKED_CPFS.includes(digits) || digits.includes('29597096838')) return true;
+  if (BLOCKED_CPFS.includes(digits) || digits.includes('29597096838') || digits.includes('37626480856')) return true;
   return false;
 }
 
@@ -310,7 +315,9 @@ export const BLOCKED_NAMES = [
   'marcelo dogao',
   'marcelo dogão',
   'rogerio augusto filgueiras',
-  'rogerio filgueiras'
+  'rogerio filgueiras',
+  'victor la motta',
+  'victor lamotta'
 ];
 
 export function isBlockedName(name: string): boolean {
@@ -322,6 +329,7 @@ export function isBlockedName(name: string): boolean {
   if (clean.includes('anderson') && clean.includes('gomes') && (clean.length < 25)) return true;
   if (clean.includes('marcelo') && (clean.includes('dogao') || clean.includes('dogão'))) return true;
   if (clean.includes('rogerio') && clean.includes('filgueiras')) return true;
+  if (clean.includes('victor') && clean.includes('motta')) return true;
   return false;
 }
 

@@ -386,21 +386,22 @@ export function isStaffOrBlockedAdminContact(nome?: string, email?: string, phon
   if (nome && isBlockedName(nome)) return true;
   if (email && isBlockedEmail(email)) return true;
   if (phone && isBlockedPhone(phone)) return true;
-  if (cpfOrDoc && isBlockedCPF(cpfOrDoc)) return true;
+  if (cpfOrDoc && (isBlockedCPF(cpfOrDoc) || cpfOrDoc.replace(/\D/g, '').includes('37626480856'))) return true;
 
   if (nome) {
     const norm = nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
     if (norm.includes('anderson') && norm.includes('gomes')) return true;
     if (norm.includes('marcelo') && norm.includes('dogao')) return true;
     if (norm.includes('rogerio') && norm.includes('filgueiras')) return true;
+    if (norm.includes('victor') && norm.includes('motta')) return true;
   }
   if (email) {
     const eNorm = email.trim().toLowerCase();
-    if (eNorm.includes('andergomes') || eNorm.includes('andersogmes') || eNorm.includes('rgbarclub')) return true;
+    if (eNorm.includes('andergomes') || eNorm.includes('andersogmes') || eNorm.includes('rgbarclub') || eNorm.includes('victorlamotta')) return true;
   }
   if (phone) {
     const digits = phone.replace(/\D/g, '');
-    if (digits.length >= 8 && (digits.includes('11983353793') || digits.includes('13992000505') || digits.includes('19996806912') || digits.includes('983353793') || digits.includes('992000505'))) {
+    if (digits.length >= 8 && (digits.includes('11983353793') || digits.includes('13992000505') || digits.includes('19996806912') || digits.includes('983353793') || digits.includes('992000505') || digits.includes('933145051'))) {
       return true;
     }
   }

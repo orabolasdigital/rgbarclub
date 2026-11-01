@@ -5779,7 +5779,8 @@ const SERVER_BLOCKED_EMAILS = [
   'andergomesx@gmail.com',
   'jornalistarogeraugusto@hotmail.com',
   'jornalisstarogeraugusto@hotmail.com',
-  'naouestrada@gmail.com'
+  'naouestrada@gmail.com',
+  'victorlamotta@hotmail.com'
 ];
 
 const SERVER_BLOCKED_PHONES = [
@@ -5787,12 +5788,16 @@ const SERVER_BLOCKED_PHONES = [
   '5511983353793',
   '19996806912',
   '5519996806912',
-  '996806912'
+  '996806912',
+  '11933145051',
+  '5511933145051',
+  '933145051'
 ];
 
 const SERVER_BLOCKED_CPFS = [
   '10213960877',
-  '29597096838'
+  '29597096838',
+  '37626480856'
 ];
 
 function isBlockedCustomer(data: { email?: string; phone?: string; whatsapp?: string; document?: string; cpf?: string; name?: string; firstName?: string; lastName?: string }): { blocked: boolean; reason?: string } {
@@ -5823,6 +5828,10 @@ function isBlockedCustomer(data: { email?: string; phone?: string; whatsapp?: st
     if (SERVER_BLOCKED_CPFS.includes(cpf) || cpf.includes('29597096838')) {
       return { blocked: true, reason: "CPF/Documento bloqueado para operações no sistema." };
     }
+  }
+
+  if (fullName.includes('victor') && fullName.includes('motta')) {
+    return { blocked: true, reason: "Cadastro/Compra não autorizada no sistema (Blacklist)." };
   }
 
   if (fullName.includes('rogerio') && fullName.includes('filgueiras')) {
