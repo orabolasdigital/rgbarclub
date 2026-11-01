@@ -351,7 +351,7 @@ export async function generateDREPDF(data: any, options: DREExportOptions) {
   autoTable(doc, {
     startY: y,
     head: [["DEMONSTRATIVO DE RESULTADO (DRE)", "VALOR (R$)", "% DA RECEITA"]],
-    body: dreTableRows,
+    body: dreTableRows as any,
     theme: "grid",
     headStyles: {
       fillColor: [255, 77, 0],
@@ -434,7 +434,7 @@ export async function generateDREPDF(data: any, options: DREExportOptions) {
   }
 
   // Rodapé em todas as páginas
-  const pageCount = doc.internal.getNumberOfPages();
+  const pageCount = typeof (doc.internal as any)?.getNumberOfPages === "function" ? (doc.internal as any).getNumberOfPages() : (typeof (doc as any).getNumberOfPages === "function" ? (doc as any).getNumberOfPages() : 1);
   for (let p = 1; p <= pageCount; p++) {
     doc.setPage(p);
     doc.setFontSize(7);

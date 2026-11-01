@@ -1,3 +1,4 @@
+import { processProductImageAutoTransparent } from '../../../utils/imageTransparency';
 import React, { useState, useEffect, useRef, forwardRef, useImperativeHandle } from 'react';
 import { Plus, Trash, MagnifyingGlass, Warning, FloppyDisk, DownloadSimple, UploadSimple, LockKeyOpen, CheckCircle, Pencil, Copy } from '@phosphor-icons/react';
 import { collection, query, getDocs, getDoc, doc, setDoc, deleteDoc, updateDoc } from 'firebase/firestore';
@@ -207,6 +208,7 @@ export const PDVProdutosConsolidado = forwardRef(({
   const resolvedTitle = title || (resolvedGroup ? (resolvedGroup === "/cardápio" ? "Produtos Bar" : resolvedGroup === "/loja" ? "Produtos Loja" : resolvedGroup.replace('/', '')) : "Produtos");
 
   const [produtos, setProdutos] = useState<any[]>([]);
+  const [processingBgId, setProcessingBgId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busca, setBusca] = useState('');
   const [saving, setSaving] = useState(false);

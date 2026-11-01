@@ -22,13 +22,14 @@ export interface RelatoriosData {
   // Dados consolidados históricos (2022, 2023, 2024 e projeções)
   historicoMeses?: any[];
   composicaoAnual?: any[];
-  ticketsMedios5Anos?: any[];
+  ticketsMedios5Anos?: any;
   metasMensaisSazonais?: any;
   top5EventosOficiais?: any[];
   historicoProdutosBar?: any[];
   historicoMeiosPagamento?: any;
   rankingMeiosPagamento?: any[];
   resumoMeiosPagamento5Anos?: any[];
+  onNavigateToBar?: () => void;
 }
 
 export interface TabProps {

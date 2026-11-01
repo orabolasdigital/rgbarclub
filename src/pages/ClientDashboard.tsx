@@ -1230,7 +1230,7 @@ export function ClientDashboard() {
       }, { merge: true });
 
       // Atualiza estado de pontos na tela
-      setPoints(newPoints);
+      setCrmContact((prev: any) => ({ ...prev, points: newPoints }));
 
       // 4. Montar mensagem de WhatsApp oficial do ingresso para validação com o clube
       const wppNum = (wppConfig?.centralNumber || "5511926596659").replace(/\D/g, "");

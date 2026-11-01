@@ -623,7 +623,7 @@ export function EventDetails() {
       <section className="w-full max-w-[1000px] mx-auto px-4 py-6 md:py-16 flex flex-col gap-6 md:gap-12 relative z-20 mt-6 md:mt-[-180px]">
         
 {/* DETALHES DO EVENTO (Ficha Técnica & Conteúdo do Evento Cadastrado) */}
-        {(event.description || event.highlight || event.challenge || event.promotion || (event as any).audience) && (
+        {(event.description || event.highlight || (event as any).challenge || (event as any).promotion || (event as any).audience) && (
           <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden group hover:border-rg-orange/30 transition-colors shadow-2xl">
             <div className="flex items-center justify-between mb-6 border-b border-white/10 pb-4">
               <div className="flex items-center gap-3">
@@ -692,22 +692,22 @@ export function EventDetails() {
 
             {/* Desafio da Noite & Promoção */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {event.challenge && (
+              {(event as any).challenge && (
                 <div className="bg-black/40 border border-white/10 p-4 rounded-lg flex items-start gap-3">
                   <i className="ph ph-fire text-2xl text-rg-orange shrink-0 mt-0.5"></i>
                   <div>
                     <h4 className="text-xs font-oswald uppercase tracking-widest text-rg-orange mb-1">Desafio da Noite</h4>
-                    <p className="text-white/80 text-xs md:text-sm">{event.challenge}</p>
+                    <p className="text-white/80 text-xs md:text-sm">{(event as any).challenge}</p>
                   </div>
                 </div>
               )}
 
-              {event.promotion && (
+              {(event as any).promotion && (
                 <div className="bg-black/40 border border-white/10 p-4 rounded-lg flex items-start gap-3">
                   <i className="ph ph-tag text-2xl text-[#39b54a] shrink-0 mt-0.5"></i>
                   <div>
                     <h4 className="text-xs font-oswald uppercase tracking-widest text-[#39b54a] mb-1">Promoção Especial</h4>
-                    <p className="text-white/80 text-xs md:text-sm">{event.promotion}</p>
+                    <p className="text-white/80 text-xs md:text-sm">{(event as any).promotion}</p>
                   </div>
                 </div>
               )}

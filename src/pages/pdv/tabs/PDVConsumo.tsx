@@ -1,3 +1,4 @@
+import { processProductImageAutoTransparent } from '../../../utils/imageTransparency';
 import React, { useState, useEffect, useMemo } from "react";
 import {
   Wine,

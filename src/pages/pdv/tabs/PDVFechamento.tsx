@@ -1094,7 +1094,7 @@ export function PDVFechamento({
   const handleRemoveItem = async (idx: number) => {
     if (!comanda) return;
     const novas = [...comanda.itens];
-    novas.splice(idx, 1);
+    const removedItem = novas.splice(idx, 1)[0];
     const updated = { ...comanda, itens: novas };
     setComanda(updated);
 
