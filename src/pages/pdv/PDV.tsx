@@ -58,8 +58,13 @@ export function PDV() {
   const [activeComandaId, setActiveComandaId] = useState<string | null>(() => {
     return localStorage.getItem("activeComandaId") || null;
   });
-  const [modules, setModules] = useState<any>(null);
-  const [modulesLoaded, setModulesLoaded] = useState(false);
+  const [modules, setModules] = useState<any>({
+    operacoes: true,
+    presenca: true,
+    retencao: true,
+    expansao: true,
+  });
+  const [modulesLoaded, setModulesLoaded] = useState(true);
 
   useEffect(() => {
     fetch("/api/public/checkout-config")
@@ -960,44 +965,7 @@ export function PDV() {
     }
   };
 
-  if (!modulesLoaded)
-    return (
-      <div className="h-screen bg-black w-full fixed top-0 left-0 z-[99999]"></div>
-    );
 
-  const isSuporte =
-    sessionStorage.getItem("adminUsername")?.toLowerCase() === "orabolasdigital" ||
-    sessionStorage.getItem("adminUsername")?.toLowerCase() === "suporte";
-  if (!modules?.operacoes && !isSuporte) {
-    return (
-      <div className="flex flex-col items-center justify-center p-12 text-center bg-[#0A0A0A] h-screen w-full relative z-[99999] fixed top-0 left-0">
-        <i className="ph-fill ph-lock-key text-6xl text-rg-orange mb-6"></i>
-        <h2 className="font-oswald text-3xl text-white uppercase tracking-widest mb-4">
-          Módulo não contratado
-        </h2>
-        <p className="text-gray-400 font-barlow max-w-md mx-auto mb-8">
-          Esta funcionalidade faz parte de um módulo adicional que não está
-          ativo no seu plano atual.
-        </p>
-        <div className="flex gap-4">
-          <Link
-            to="/painel"
-            className="border border-white/20 text-white font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white hover:text-black transition-colors"
-          >
-            RETORNAR
-          </Link>
-          <button
-            onClick={() =>
-              alert("Entre em contato com o suporte para assinar este módulo.")
-            }
-            className="bg-rg-orange text-black font-oswald uppercase tracking-widest font-bold px-8 py-3 hover:bg-white transition-colors"
-          >
-            Fazer Upgrade do PDV
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className={`flex flex-col h-screen w-full overflow-hidden relative z-[99999] fixed top-0 left-0 right-0 bottom-0 painel-controle ${

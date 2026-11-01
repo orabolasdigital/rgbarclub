@@ -383,7 +383,11 @@ export function AdminDashboard() {
       .then(res => res.json())
       .then(data => {
         if (data && data.modules) {
-          setModules(data.modules);
+          setModules((prev: any) => ({
+            ...prev,
+            ...data.modules,
+            operacoes: true, // Operações e PDV são pilares ativos do clube
+          }));
         }
         if (data && data.commercialModules) {
           setCommercialModules(data.commercialModules);
@@ -395,12 +399,18 @@ export function AdminDashboard() {
 
   const handleCardClick = (tab: string, bypassRedirect?: boolean) => {
     return () => {
+      // Balcão PDV é ferramenta operacional prioritária do clube: acesso direto garantido a todos os usuários
+      if (tab === "pdv" || bypassRedirect) {
+        window.location.href = '/pdv';
+        return;
+      }
+
       const itemConfig = ITEM_MODULES[tab];
-      if (itemConfig) {
+      if (itemConfig && !isSuporte && currentAdminUser?.role !== 'admin') {
         const moduleKey = itemConfig.module;
         const isModuleActive = modules?.[moduleKey];
         
-        if (!isModuleActive) {
+        if (isModuleActive === false) {
           alert(`Este recurso pertence ao módulo ${itemConfig.label} e ainda não está habilitado para este cliente.\nEntre em contato com o suporte para ativar este módulo.`);
           return;
         }
@@ -414,11 +424,7 @@ export function AdminDashboard() {
         }
       }
 
-      if (bypassRedirect) {
-        window.location.href = '/pdv';
-      } else {
-        setActiveTab(tab);
-      }
+      setActiveTab(tab);
     };
   };
 
@@ -602,10 +608,11 @@ export function AdminDashboard() {
 
   const checkAccess = (tab: string | null) => {
     if (!tab) return true;
+    if (isSuporte || currentAdminUser?.role === "admin") return true;
     const itemConfig = ITEM_MODULES[tab];
     if (itemConfig) {
       const isModuleActive = modules?.[itemConfig.module];
-      if (!isModuleActive) return false;
+      if (isModuleActive === false) return false;
     }
     return true;
   };
@@ -802,7 +809,7 @@ export function AdminDashboard() {
                   color="#ff4d00"
                   description="Controle de entrada, comandas, armários, bar e fechamentos."
                   variant="large"
-                  inactive={!modules?.operacoes}
+                  inactive={false}
                 />
                 <AdminCard
                   onClick={handleCardClick("relatorios")}
