@@ -29,6 +29,10 @@ import {
   Cheers,
   Coffee,
   Fire,
+  ArrowsClockwise,
+  Users,
+  UserSwitch,
+  UserCheck,
 } from "@phosphor-icons/react";
 import { CupSoda } from "lucide-react";
 import {
@@ -48,7 +52,7 @@ import { registrarAuditoria } from '../utils/auditoria';
 
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validatePhone, validateEmail, formatPhone, formatName } from '../../../lib/validations';
-import { arePhonesEquivalent, areEmailsEquivalent, checkStrictContactDuplicate, isVipVitalicio } from '../../../utils/crm';
+import { arePhonesEquivalent, areEmailsEquivalent, checkStrictContactDuplicate, isVipVitalicio, isStaffOrBlockedAdminContact } from '../../../utils/crm';
 // Controle Inteligente de Fracionamento de Estoque por Embalagem:
 // - Lata, Caixinha, Pet, Long Neck, Garrafa, Unidade: Venda 1:1, sem fracionamento.
 // - Copo: Fracionamento por 4 (1 garrafa = 4 copos).
@@ -288,6 +292,19 @@ export function PDVConsumo({
   const [editClientWhatsapp, setEditClientWhatsapp] = useState("");
   const [editClientEmail, setEditClientEmail] = useState("");
   const [editClientErrors, setEditClientErrors] = useState<any>({});
+
+  // Trocar Cliente por Contato Cadastrado (CRM)
+  const [showSwitchClientModal, setShowSwitchClientModal] = useState(false);
+  const [switchSearchTerm, setSwitchSearchTerm] = useState("");
+  const [switchSearchResults, setSwitchSearchResults] = useState<any[]>([]);
+  const [switchIsSearching, setSwitchIsSearching] = useState(false);
+  const [switchingClient, setSwitchingClient] = useState(false);
+
+  const openSwitchClientModal = () => {
+    setSwitchSearchTerm("");
+    setSwitchSearchResults([]);
+    setShowSwitchClientModal(true);
+  };
 
   const [showEditProductModal, setShowEditProductModal] = useState<any>(null);
   const [editProductName, setEditProductName] = useState("");
@@ -737,6 +754,258 @@ export function PDVConsumo({
     }
   };
 
+  // Busca em tempo real para Trocar Cliente da Comanda Aberta por cadastro existente (CRM)
+  useEffect(() => {
+    if (!showSwitchClientModal) return;
+    const term = switchSearchTerm.trim().toLowerCase();
+    if (term.length < 2) {
+      setSwitchSearchResults([]);
+      setSwitchIsSearching(false);
+      return;
+    }
+
+    setSwitchIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const [snapCrm, snapLeads] = await Promise.all([
+          getDocs(collection(db, 'crm_contatos')),
+          getDocs(collection(db, 'leads'))
+        ]);
+
+        const termDigits = term.replace(/\D/g, '');
+        const results: any[] = [];
+        const seen = new Set<string>();
+
+        // 1. Processar crm_contatos
+        snapCrm.forEach((d) => {
+          const data = d.data();
+          const fullName = `${data.nome || ''} ${data.sobrenome || ''}`.trim() || data.name || '';
+          const phone = data.whatsapp || data.telefone || '';
+          const email = data.email || '';
+          const docNum = data.documento || data.cpf || '';
+          const phoneDigits = phone.replace(/\D/g, '');
+          const docDigits = docNum.replace(/\D/g, '');
+
+          const matches =
+            fullName.toLowerCase().includes(term) ||
+            (email && email.toLowerCase().includes(term)) ||
+            (termDigits && phoneDigits.includes(termDigits)) ||
+            (termDigits && docDigits.includes(termDigits));
+
+          if (matches) {
+            const key = (phoneDigits || email || fullName).toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({
+                id: d.id,
+                name: fullName || 'Sem Nome',
+                nome: data.nome || '',
+                sobrenome: data.sobrenome || '',
+                whatsapp: phone,
+                email: email,
+                cpf: docNum,
+                documento: docNum,
+                tags: data.tags || [],
+                isVip: isVipVitalicio({ nome: fullName, email, whatsapp: phone, cpf: docNum }) || (data.tags && data.tags.includes('VIP')),
+                source: 'crm_contatos'
+              });
+            }
+          }
+        });
+
+        // 2. Processar leads
+        snapLeads.forEach((d) => {
+          const data = d.data();
+          const fullName = data.name || data.nome || '';
+          const phone = data.whatsapp || data.phone || '';
+          const email = data.email || '';
+          const docNum = data.cpf || data.documento || '';
+          const phoneDigits = phone.replace(/\D/g, '');
+          const docDigits = docNum.replace(/\D/g, '');
+
+          const matches =
+            fullName.toLowerCase().includes(term) ||
+            (email && email.toLowerCase().includes(term)) ||
+            (termDigits && phoneDigits.includes(termDigits)) ||
+            (termDigits && docDigits.includes(termDigits));
+
+          if (matches) {
+            const key = (phoneDigits || email || fullName).toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({
+                id: d.id,
+                name: fullName || 'Lead Sem Nome',
+                nome: data.nome || data.name || '',
+                sobrenome: data.sobrenome || '',
+                whatsapp: phone,
+                email: email,
+                cpf: docNum,
+                documento: docNum,
+                tags: data.tags || [],
+                isVip: isVipVitalicio({ nome: fullName, email, whatsapp: phone, cpf: docNum }),
+                source: 'leads'
+              });
+            }
+          }
+        });
+
+        // Ordenação inteligente
+        results.sort((a, b) => {
+          const aStarts = a.name.toLowerCase().startsWith(term);
+          const bStarts = b.name.toLowerCase().startsWith(term);
+          if (aStarts && !bStarts) return -1;
+          if (!aStarts && bStarts) return 1;
+          return a.name.localeCompare(b.name);
+        });
+
+        setSwitchSearchResults(results.slice(0, 30));
+      } catch (err) {
+        console.error("Erro na busca de contatos para troca:", err);
+      } finally {
+        setSwitchIsSearching(false);
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [switchSearchTerm, showSwitchClientModal]);
+
+  const executeSwitchClient = async (targetClient: any) => {
+    if (!comanda) return;
+
+    const targetName = (targetClient.name || `${targetClient.nome || ''} ${targetClient.sobrenome || ''}`).trim();
+    const targetWhatsapp = targetClient.whatsapp || targetClient.phone || '';
+    const targetEmail = targetClient.email || '';
+    const targetCpf = targetClient.cpf || targetClient.documento || '';
+
+    // Checagem de segurança (proprietário ou blacklist)
+    if (isStaffOrBlockedAdminContact(targetName, targetEmail, targetWhatsapp, targetCpf)) {
+      alert(`⚠️ Ação não permitida para "${targetName}": Este cadastro está bloqueado ou é reservado para a administração.`);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setSwitchingClient(true);
+
+      const cleanPhone = targetWhatsapp.replace(/\D/g, '');
+      const cleanEmail = targetEmail.toLowerCase().trim();
+
+      // Verificar se o cliente selecionado JÁ possui outra comanda aberta
+      const openSnap = await getDocs(query(collection(db, 'comandas'), where('status', '==', 'aberta')));
+      for (const docSnap of openSnap.docs) {
+        if (docSnap.id === comanda.id) continue;
+        const other = docSnap.data();
+        const otherPhone = (other.clienteWhatsapp || '').replace(/\D/g, '');
+        const otherEmail = (other.clienteEmail || '').toLowerCase().trim();
+        const otherId = other.clienteId;
+
+        if (targetClient.id && otherId && otherId === targetClient.id) {
+          alert(`⚠️ Não é possível vincular: O cliente "${targetName}" já possui a comanda aberta no armário #${other.armarioNumero}.`);
+          setLoading(false);
+          setSwitchingClient(false);
+          return;
+        }
+
+        if (cleanPhone && otherPhone && arePhonesEquivalent(cleanPhone, otherPhone)) {
+          alert(`⚠️ Não é possível vincular: Já existe outra comanda aberta no armário #${other.armarioNumero} para "${other.clienteNome}" com este mesmo WhatsApp (${targetWhatsapp}).`);
+          setLoading(false);
+          setSwitchingClient(false);
+          return;
+        }
+
+        if (cleanEmail && otherEmail && areEmailsEquivalent(cleanEmail, otherEmail)) {
+          alert(`⚠️ Não é possível vincular: Já existe outra comanda aberta no armário #${other.armarioNumero} para "${other.clienteNome}" com este mesmo E-mail (${targetEmail}).`);
+          setLoading(false);
+          setSwitchingClient(false);
+          return;
+        }
+      }
+
+      const isVip = isVipVitalicio({ nome: targetName, email: targetEmail, whatsapp: targetWhatsapp, cpf: targetCpf });
+
+      const batch = writeBatch(db);
+      const comandaRef = doc(db, "comandas", comanda.id);
+
+      const updateData: any = {
+        clienteId: targetClient.id || null,
+        clienteNome: targetName,
+        clienteWhatsapp: targetWhatsapp,
+        clienteEmail: targetEmail,
+        clienteCpf: targetCpf
+      };
+      if (isVip) {
+        updateData.isVipVitalicio = true;
+      }
+
+      batch.update(comandaRef, updateData);
+
+      // Atualizar armário vinculado
+      if (comanda.armarioNumero) {
+        const armQuery = query(collection(db, 'pdv_armarios'), where('numero', '==', comanda.armarioNumero));
+        const armSnap = await getDocs(armQuery);
+        if (!armSnap.empty) {
+          const armUpdateData: any = {
+            clienteId: targetClient.id || null,
+            clienteNome: targetName,
+            clienteWhatsapp: targetWhatsapp,
+            clienteEmail: targetEmail,
+            clienteCpf: targetCpf
+          };
+          if (isVip) {
+            armUpdateData.isVipVitalicio = true;
+          }
+          batch.update(doc(db, 'pdv_armarios', armSnap.docs[0].id), armUpdateData);
+        }
+      }
+
+      await batch.commit();
+
+      // Auditoria
+      await registrarAuditoria('transfer_comanda', {
+        acao: 'troca_cliente_comanda',
+        comandaId: comanda.id,
+        armarioNumero: comanda.armarioNumero,
+        clienteAnteriorNome: comanda.clienteNome,
+        clienteAnteriorId: comanda.clienteId || null,
+        novoClienteNome: targetName,
+        novoClienteId: targetClient.id || null,
+        novoClienteWhatsapp: targetWhatsapp,
+        novoClienteEmail: targetEmail
+      }).catch(() => {});
+
+      // Atualizar estado local
+      setComanda((prev: any) => ({
+        ...prev,
+        clienteId: targetClient.id || null,
+        clienteNome: targetName,
+        clienteWhatsapp: targetWhatsapp,
+        clienteEmail: targetEmail,
+        clienteCpf: targetCpf,
+        ...(isVip ? { isVipVitalicio: true } : {})
+      }));
+
+      setComandasAbertas((prev: any[]) => prev.map(c => c.id === comanda.id ? {
+        ...c,
+        clienteId: targetClient.id || null,
+        clienteNome: targetName,
+        clienteWhatsapp: targetWhatsapp,
+        clienteEmail: targetEmail,
+        clienteCpf: targetCpf
+      } : c));
+
+      setShowEditClientModal(false);
+      setShowSwitchClientModal(false);
+      alert(`✅ Comanda #${comanda.armarioNumero} vinculada com sucesso ao cliente "${targetName}"!`);
+    } catch (err: any) {
+      console.error("Erro ao trocar cliente da comanda:", err);
+      alert("Erro ao trocar cliente da comanda: " + (err.message || 'Tente novamente.'));
+    } finally {
+      setLoading(false);
+      setSwitchingClient(false);
+    }
+  };
+
   const handleEditClientSubmit = async (e: any) => {
      e.preventDefault();
      
@@ -810,7 +1079,31 @@ export function PDVConsumo({
           comanda.clienteId
         );
         if (dupResult.hasDuplicate) {
-          alert(`⚠️ Não é possível alterar: ${dupResult.reason || 'Este dado já pertence a outro cliente cadastrado no sistema.'}`);
+          const existing = dupResult.existingContact;
+          if (existing) {
+            const existingFullName = `${existing.nome || ''} ${existing.sobrenome || ''}`.trim() || existing.name || 'Cliente Cadastrado';
+            const shouldSwitch = window.confirm(
+              `⚠️ ${dupResult.reason || 'Este dado já pertence a outro cliente cadastrado no sistema.'}\n\n` +
+              `👤 Cadastro encontrado no banco: ${existingFullName}\n` +
+              `📞 WhatsApp: ${existing.whatsapp || '-'}\n` +
+              `✉️ E-mail: ${existing.email || '-'}\n\n` +
+              `Deseja VINCULAR a Comanda #${comanda.armarioNumero} diretamente ao cadastro existente de "${existingFullName}"?`
+            );
+            if (shouldSwitch) {
+              await executeSwitchClient({
+                id: existing.id,
+                name: existingFullName,
+                whatsapp: existing.whatsapp || '',
+                email: existing.email || '',
+                cpf: existing.documento || existing.cpf || '',
+                documento: existing.documento || existing.cpf || '',
+                tags: existing.tags || []
+              });
+              return;
+            }
+          } else {
+            alert(`⚠️ Não é possível alterar: ${dupResult.reason || 'Este dado já pertence a outro cliente cadastrado no sistema.'}`);
+          }
           setLoading(false);
           return;
         }
@@ -2274,9 +2567,21 @@ export function PDVConsumo({
                     <button
                       onClick={openEditClientModal}
                       className="text-gray-400 hover:text-[#ff4d00] transition p-1 rounded hover:bg-white/10 shrink-0"
-                      title="Editar dados do cliente"
+                      title="Editar dados cadastrais do cliente"
                     >
                       <PencilSimple size={14} />
+                    </button>
+                    <button
+                      onClick={openSwitchClientModal}
+                      className={`flex items-center gap-1 px-2 py-0.5 rounded border transition-all font-oswald text-[10px] md:text-xs uppercase font-bold tracking-wider shrink-0 shadow-sm cursor-pointer ${
+                        isLight
+                          ? "bg-orange-50 hover:bg-orange-100 text-[#ff4d00] border-[#ff4d00]/30"
+                          : "bg-[#ff4d00]/15 hover:bg-[#ff4d00] text-[#ff4d00] hover:text-white border-[#ff4d00]/40"
+                      }`}
+                      title="Trocar por um cliente já cadastrado no banco de dados"
+                    >
+                      <UserSwitch size={14} weight="bold" />
+                      <span>Trocar Cliente</span>
                     </button>
                   </>
                 )}
@@ -2677,7 +2982,35 @@ export function PDVConsumo({
              isLight ? "bg-white border-slate-300 text-slate-800" : "bg-[#111] border-white/10 text-white"
            }`}>
               <h3 className={`font-oswald font-bold text-2xl uppercase mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Editar Cliente</h3>
-              <p className={`font-barlow text-sm mb-6 ${isLight ? "text-slate-500" : "text-gray-400"}`}>Atualize os dados do cliente da comanda. Isso também atualizará no armário.</p>
+              <p className={`font-barlow text-sm mb-4 ${isLight ? "text-slate-500" : "text-gray-400"}`}>Atualize os dados do cliente da comanda. Isso também atualizará no armário.</p>
+              
+              {/* Opção Rápida de Trocar Cliente por Cadastrado no CRM */}
+              <div className={`p-3 rounded-lg border mb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+                isLight ? "bg-orange-50/70 border-orange-200" : "bg-[#ff4d00]/10 border-[#ff4d00]/30"
+              }`}>
+                <div className="flex items-center gap-2">
+                  <Users size={20} className="text-[#ff4d00] shrink-0" />
+                  <div>
+                    <p className={`font-oswald text-xs uppercase font-bold tracking-wider leading-none ${isLight ? "text-slate-800" : "text-white"}`}>
+                      Cliente errado na comanda?
+                    </p>
+                    <p className={`font-barlow text-xs ${isLight ? "text-slate-600" : "text-gray-400"}`}>
+                      Vincule a um cliente já cadastrado no banco de dados.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEditClientModal(false);
+                    openSwitchClientModal();
+                  }}
+                  className="w-full sm:w-auto px-3 py-1.5 bg-[#ff4d00] hover:bg-[#e04500] text-white font-oswald text-xs uppercase font-bold tracking-wider rounded transition-colors shrink-0 shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <UserSwitch size={14} weight="bold" />
+                  <span>Trocar por Cadastrado</span>
+                </button>
+              </div>
               
               <form onSubmit={handleEditClientSubmit} className="space-y-4">
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2725,6 +3058,146 @@ export function PDVConsumo({
                  </div>
               </form>
            </div>
+        </div>
+      )}
+
+      {showSwitchClientModal && (
+        <div className="fixed inset-0 bg-black/85 backdrop-blur z-[85] flex items-center justify-center p-4">
+          <div className={`p-6 rounded-xl border w-full max-w-lg shadow-2xl transition-all ${
+            isLight ? "bg-white border-slate-300 text-slate-800" : "bg-[#111] border-white/10 text-white"
+          }`}>
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="bg-[#ff4d00] text-white text-xs font-oswald font-black px-2 py-0.5 rounded uppercase">
+                    Armário #{comanda?.armarioNumero}
+                  </span>
+                  <h3 className={`font-oswald font-bold text-2xl uppercase ${isLight ? "text-slate-900" : "text-white"}`}>
+                    Trocar Cliente da Comanda
+                  </h3>
+                </div>
+                <p className={`font-barlow text-xs mt-1 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                  Cliente atual na comanda: <strong className="text-[#ff4d00] font-bold">{comanda?.clienteNome || "Sem Nome"}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSwitchClientModal(false)}
+                className="text-gray-400 hover:text-white p-1 rounded hover:bg-white/10 transition cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Input de Busca */}
+            <div className="relative mb-4">
+              <MagnifyingGlass size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                autoFocus
+                value={switchSearchTerm}
+                onChange={(e) => setSwitchSearchTerm(e.target.value)}
+                placeholder="Buscar por nome, WhatsApp, e-mail ou CPF..."
+                className={`w-full pl-10 pr-10 py-3 rounded-lg border font-barlow text-sm outline-none transition-all ${
+                  isLight
+                    ? "bg-slate-50 border-slate-300 text-slate-900 focus:border-[#ff4d00] focus:bg-white"
+                    : "bg-black/50 border-white/10 text-white focus:border-[#ff4d00]"
+                }`}
+              />
+              {switchSearchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSwitchSearchTerm("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white p-1 cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            {/* Lista de Resultados */}
+            <div className="max-h-[340px] overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+              {switchIsSearching && (
+                <div className="py-8 text-center text-gray-400 font-barlow text-sm flex items-center justify-center gap-2">
+                  <ArrowsClockwise size={18} className="animate-spin text-[#ff4d00]" />
+                  <span>Buscando na base de contatos...</span>
+                </div>
+              )}
+
+              {!switchIsSearching && switchSearchTerm.trim().length >= 2 && switchSearchResults.length === 0 && (
+                <div className="py-8 text-center text-gray-400 font-barlow text-sm">
+                  Nenhum cliente encontrado com "<strong className={isLight ? "text-slate-800" : "text-white"}>{switchSearchTerm}</strong>".
+                </div>
+              )}
+
+              {!switchIsSearching && switchSearchTerm.trim().length < 2 && (
+                <div className="py-8 text-center text-gray-500 font-barlow text-xs">
+                  Digite ao menos 2 caracteres para pesquisar na base de contatos.
+                </div>
+              )}
+
+              {!switchIsSearching && switchSearchResults.map((client) => (
+                <div
+                  key={client.id}
+                  className={`p-3 rounded-lg border flex items-center justify-between gap-3 transition-colors ${
+                    isLight
+                      ? "bg-slate-50 hover:bg-orange-50/50 border-slate-200"
+                      : "bg-white/5 hover:bg-white/10 border-white/5"
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`font-oswald font-bold text-sm uppercase truncate ${isLight ? "text-slate-900" : "text-white"}`}>
+                        {client.name}
+                      </span>
+                      {client.isVip && (
+                        <span className="text-[10px] uppercase font-black px-1.5 py-0.2 rounded bg-amber-400 text-black">
+                          VIP
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 mt-1 text-xs font-mono text-gray-400 flex-wrap">
+                      {client.whatsapp && (
+                        <span>📞 {formatPhone(client.whatsapp)}</span>
+                      )}
+                      {client.email && (
+                        <span className="truncate max-w-[180px]">✉️ {client.email}</span>
+                      )}
+                      {client.cpf && (
+                        <span>🆔 {client.cpf}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={switchingClient}
+                    onClick={() => {
+                      if (window.confirm(`Deseja vincular a Comanda #${comanda?.armarioNumero} ao cliente "${client.name}"?`)) {
+                        executeSwitchClient(client);
+                      }
+                    }}
+                    className="px-3 py-2 bg-[#ff4d00] hover:bg-[#e04500] text-white font-oswald text-xs uppercase font-bold tracking-wider rounded transition-colors shrink-0 shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Check size={14} weight="bold" />
+                    <span>{switchingClient ? "Vinculando..." : "Vincular"}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className={`pt-4 border-t mt-4 flex justify-end ${isLight ? "border-slate-200" : "border-white/10"}`}>
+              <button
+                type="button"
+                onClick={() => setShowSwitchClientModal(false)}
+                className={`px-5 py-2.5 font-oswald uppercase tracking-widest text-xs rounded transition-colors cursor-pointer ${
+                  isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-white hover:bg-white/10"
+                }`}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
