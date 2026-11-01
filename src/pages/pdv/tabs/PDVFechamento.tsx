@@ -635,13 +635,7 @@ export function PDVFechamento({
       });
       await setDoc(doc(db, "caixas_fechados", deterministicCaixaId), cleanRelatorio);
 
-      // Recalcular dinamicamente as médias horárias do Radar da Home cruzando os fechamentos
-      try {
-        const { recalcularRadarMovimento } = await import("../../../lib/radarMovementService");
-        recalcularRadarMovimento(db).catch(err => console.error("[Fechamento] Erro ao recalcular radar da Home:", err));
-      } catch (err) {
-        console.error("[Fechamento] Erro importando radarMovementService:", err);
-      }
+      // Radar da Home mantido com dados fixos oficiais proporcionais fornecidos pelo cliente
 
       // Finalizar reservas de HOJE ou anteriores não utilizadas (no-show) no fechamento de caixa
       // NUNCA adiar para o dia seguinte e NUNCA tocar em eventos futuros

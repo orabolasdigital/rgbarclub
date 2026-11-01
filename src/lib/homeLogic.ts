@@ -216,21 +216,75 @@ export function initHomeLogic() {
       const targetDow = (day === 1 || day === 2) ? 3 : day;
       const isTargetDayToday = (day === targetDow);
 
-      const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      // TABELA OFICIAL FIXA DE PROPORÇÕES DO RADAR (ENVIADA PELO CLIENTE)
+      const RADAR_FIXO_CLIENTE: Record<number, any[]> = {
+        // Domingo (0): 17h a 00h (Pico: 30% às 20h)
+        0: [
+          { time: "17h", val: 17.0, lotacao: 2,  pct: 9,  vibe: "✨ Aquecimento & Preparação" },
+          { time: "18h", val: 18.0, lotacao: 8,  pct: 26, vibe: "🔥 Começou a animação" },
+          { time: "19h", val: 19.0, lotacao: 20, pct: 64, vibe: "🥵 Tá esquentando" },
+          { time: "20h", val: 20.0, lotacao: 30, pct: 95, vibe: "🌋 Tá fervendo" },
+          { time: "21h", val: 21.0, lotacao: 20, pct: 64, vibe: "💥 Clima super quente" },
+          { time: "22h", val: 22.0, lotacao: 12, pct: 38, vibe: "🌡️ Movimento constante" },
+          { time: "23h", val: 23.0, lotacao: 5,  pct: 17, vibe: "✨ Clima agradável" },
+          { time: "00h", val: 0.0,  lotacao: 3,  pct: 10, vibe: "👋 Despedidas" }
+        ],
+        // Segunda (1): Fechado
+        1: [],
+        // Terça (2): Fechado
+        2: [],
+        // Quarta (3): 17h a 00h (Pico: 30% às 20h)
+        3: [
+          { time: "17h", val: 17.0, lotacao: 1,  pct: 8,  vibe: "✨ Aquecimento & Preparação" },
+          { time: "18h", val: 18.0, lotacao: 5,  pct: 17, vibe: "🔥 Começou a animação" },
+          { time: "19h", val: 19.0, lotacao: 18, pct: 60, vibe: "🥵 Tá esquentando" },
+          { time: "20h", val: 20.0, lotacao: 30, pct: 95, vibe: "🌋 Tá fervendo" },
+          { time: "21h", val: 21.0, lotacao: 25, pct: 80, vibe: "💥 Pegando fogo" },
+          { time: "22h", val: 22.0, lotacao: 13, pct: 42, vibe: "🌡️ Clima segue quente" },
+          { time: "23h", val: 23.0, lotacao: 5,  pct: 17, vibe: "✨ Movimento constante" },
+          { time: "00h", val: 0.0,  lotacao: 2,  pct: 9,  vibe: "👋 Despedidas" }
+        ],
+        // Quinta (4): 17h a 00h (Pico: 30% às 21h)
+        4: [
+          { time: "17h", val: 17.0, lotacao: 1,  pct: 8,  vibe: "✨ Aquecimento & Preparação" },
+          { time: "18h", val: 18.0, lotacao: 10, pct: 32, vibe: "🔥 Começou a animação" },
+          { time: "19h", val: 19.0, lotacao: 14, pct: 45, vibe: "🌡️ Temperatura aumentou" },
+          { time: "20h", val: 20.0, lotacao: 25, pct: 80, vibe: "🥵 Tá quente o negócio" },
+          { time: "21h", val: 21.0, lotacao: 30, pct: 95, vibe: "🌋 Tá fervendo" },
+          { time: "22h", val: 22.0, lotacao: 14, pct: 45, vibe: "💥 Clima segue quente" },
+          { time: "23h", val: 23.0, lotacao: 5,  pct: 17, vibe: "✨ Movimento constante" },
+          { time: "00h", val: 0.0,  lotacao: 1,  pct: 8,  vibe: "👋 Despedidas" }
+        ],
+        // Sexta (5): 17h a 00h (Pico: 28% às 21h)
+        5: [
+          { time: "17h", val: 17.0, lotacao: 1,  pct: 8,  vibe: "✨ Aquecimento & Preparação" },
+          { time: "18h", val: 18.0, lotacao: 5,  pct: 18, vibe: "🔥 Começou a animação" },
+          { time: "19h", val: 19.0, lotacao: 10, pct: 34, vibe: "🌡️ Temperatura aumentou" },
+          { time: "20h", val: 20.0, lotacao: 19, pct: 65, vibe: "🥵 Tá quente o negócio" },
+          { time: "21h", val: 21.0, lotacao: 28, pct: 95, vibe: "🌋 Tá fervendo" },
+          { time: "22h", val: 22.0, lotacao: 20, pct: 68, vibe: "💥 Pegando fogo" },
+          { time: "23h", val: 23.0, lotacao: 15, pct: 51, vibe: "✨ Clima segue quente" },
+          { time: "00h", val: 0.0,  lotacao: 2,  pct: 9,  vibe: "👋 Despedidas" }
+        ],
+        // Sábado (6): 18h a 02h (Pico: 27% às 22h)
+        6: [
+          { time: "18h", val: 18.0, lotacao: 3,  pct: 12, vibe: "✨ Início da noite" },
+          { time: "19h", val: 19.0, lotacao: 5,  pct: 18, vibe: "🔥 Começou a animação" },
+          { time: "20h", val: 20.0, lotacao: 10, pct: 35, vibe: "🌡️ Temperatura aumentou" },
+          { time: "21h", val: 21.0, lotacao: 20, pct: 70, vibe: "🥵 Tá quente o negócio" },
+          { time: "22h", val: 22.0, lotacao: 27, pct: 95, vibe: "🌋 Tá fervendo" },
+          { time: "23h", val: 23.0, lotacao: 18, pct: 64, vibe: "💥 Pegando fogo" },
+          { time: "00h", val: 0.0,  lotacao: 10, pct: 35, vibe: "✨ Pista a mil" },
+          { time: "01h", val: 1.0,  lotacao: 5,  pct: 18, vibe: "🔥 Madrugada quente" },
+          { time: "02h", val: 2.0,  lotacao: 2,  pct: 9,  vibe: "👋 Saideira & Despedidas" }
+        ]
+      };
+
       const targetDowStr = targetDow.toString();
-      let customRadarParamsRaw = (w.HOME_CONFIG?.radarMonthlySchedule && w.HOME_CONFIG.radarMonthlySchedule[currentMonthKey] && (w.HOME_CONFIG.radarMonthlySchedule[currentMonthKey][targetDowStr] || w.HOME_CONFIG.radarMonthlySchedule[currentMonthKey][targetDow])) ||
-          (w.HOME_CONFIG?.radarWeeklySchedule && (w.HOME_CONFIG.radarWeeklySchedule[targetDowStr] || w.HOME_CONFIG.radarWeeklySchedule[targetDow])) || 
-          (w.HOME_CONFIG?.radarScheduleData) || 
-          [
-           { time: "17h", val: 17.0, pct: 15, vibe: "✨ Aquecimento & Preparação" },
-           { time: "18h", val: 18.0, pct: 20, vibe: "🔥 Começou a animação" },
-           { time: "19h", val: 19.0, pct: 60, vibe: "🥵 Tá quente o negócio" },
-           { time: "20h", val: 20.0, pct: 95, vibe: "🌋 Tá fervendo" },
-           { time: "21h", val: 21.0, pct: 85, vibe: "💥 Pegando fogo" },
-           { time: "22h", val: 22.0, pct: 50, vibe: "🌡️ Clima segue quente" },
-           { time: "23h", val: 23.0, pct: 30, vibe: "✨ Movimento constante" },
-           { time: "00h", val: 0.0, pct: 15, vibe: "👋 Despedidas" }
-          ];
+      // Prioridade absoluta para a tabela fixa de dados oficiais
+      let customRadarParamsRaw = (w.HOME_CONFIG?.radarWeeklySchedule && (w.HOME_CONFIG.radarWeeklySchedule[targetDowStr] || w.HOME_CONFIG.radarWeeklySchedule[targetDow])) ||
+          RADAR_FIXO_CLIENTE[targetDow] ||
+          RADAR_FIXO_CLIENTE[3];
 
       const customRadarParams = customRadarParamsRaw.map((p: any) => {
           let val = p.val;
@@ -267,7 +321,7 @@ export function initHomeLogic() {
               customRadarParams.forEach((p: any, index: number) => {
                   const web = document.createElement('div');
                   web.className = 'radar-bar-wrapper'; web.id = `radar-wrap-${index}`;
-                  web.innerHTML = `<div class="radar-bar-group" style="height:${parseFloat(p.pct) || 20}%"><div class="radar-tooltip"><div class="tooltip-text">${p.vibe || 'Sem info'}</div></div><div class="radar-bar" style="min-height: 10px;"></div></div><div class="radar-time-label">${p.time}</div>`;
+                  web.innerHTML = `<div class="radar-bar-group" style="height:${parseFloat(p.pct) || 20}%"><div class="radar-tooltip"><div class="tooltip-text">${p.lotacao !== undefined ? p.lotacao + '% • ' : ''}${p.vibe || 'Sem info'}</div></div><div class="radar-bar" style="min-height: 10px;"></div></div><div class="radar-time-label">${p.time}</div>`;
                   area.appendChild(web);
               });
           }
