@@ -98,6 +98,7 @@ export function PDV() {
     }
   };
   const [isMenuOpen, setIsMenuOpen] = useState(true);
+  const [isBateVoltaMode, setIsBateVoltaMode] = useState(false);
 
   // Caixa Details
   const [funcionarioCaixa, setFuncionarioCaixa] = useState("");
@@ -921,6 +922,8 @@ export function PDV() {
             eventoCaixa={eventoCaixa}
             caixaAberto={caixaAberto}
             theme={theme}
+            isBateVoltaMode={isBateVoltaMode}
+            setIsBateVoltaMode={setIsBateVoltaMode}
           />
         );
       case "fechamento":
@@ -936,6 +939,8 @@ export function PDV() {
             valorInicialCaixa={valorInicialCaixa}
             onFecharCaixa={handleFecharCaixa}
             theme={theme}
+            isBateVoltaMode={isBateVoltaMode}
+            setIsBateVoltaMode={setIsBateVoltaMode}
           />
         );
       case "custos":

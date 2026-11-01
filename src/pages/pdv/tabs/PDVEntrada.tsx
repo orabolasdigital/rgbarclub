@@ -1212,6 +1212,16 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       };
     }
 
+    // 1.5 Bate e Volta Ativo
+    if (arm.isBateVolta || comanda?.isBateVolta || arm.bateVoltaReservada || comanda?.bateVoltaReservada) {
+      return { 
+        label: 'BATE E VOLTA', 
+        bgClass: isLight 
+          ? 'bg-cyan-700 text-white font-bold shadow-sm' 
+          : 'bg-cyan-500 text-black font-black shadow-[0_0_8px_rgba(6,182,212,0.4)]' 
+      };
+    }
+
     // 2. TAG antecipado enquanto NÃO ATIVADO (status === 'reservado')
     if (arm.status === 'reservado') {
       if (isEventPast(arm.eventDate)) {
@@ -1581,6 +1591,10 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                    colorClass = isLight
                      ? 'border border-rose-800 bg-rose-700 hover:bg-rose-800 text-white shadow-md'
                      : 'border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.5)] bg-red-600/20 text-red-100';
+                } else if (arm.isBateVolta || arm.bateVoltaReservada || comandaVinculada?.isBateVolta) {
+                   colorClass = isLight
+                     ? 'border border-cyan-700 bg-cyan-600 hover:bg-cyan-700 text-white shadow-md'
+                     : 'border-cyan-500 bg-cyan-500/10 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.3)]';
                 } else {
                    colorClass = isLight
                      ? 'border border-emerald-700 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'

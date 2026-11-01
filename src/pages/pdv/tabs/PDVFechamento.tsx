@@ -18,6 +18,7 @@ import {
   ArrowLeft,
   ArrowRight,
   EnvelopeSimple,
+  ArrowUUpLeft,
 } from "@phosphor-icons/react";
 import {
   doc,
@@ -29,6 +30,8 @@ import {
   updateDoc,
   deleteDoc,
   setDoc,
+  addDoc,
+  arrayUnion,
   writeBatch,
   onSnapshot,
 } from "firebase/firestore";
@@ -64,9 +67,13 @@ export function PDVFechamento({
   valorInicialCaixa,
   onFecharCaixa,
   theme = "light",
+  isBateVoltaMode = false,
+  setIsBateVoltaMode,
 }: any) {
   const isLight = theme === "light";
   const [comanda, setComanda] = useState<any>(null);
+  const [localBateVolta, setLocalBateVolta] = useState<boolean | null>(null);
+  const isBateVoltaActive = localBateVolta !== null ? localBateVolta : Boolean(isBateVoltaMode || comanda?.isBateVoltaMode);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [comandasAbertas, setComandasAbertas] = useState<any[]>([]);
@@ -1219,81 +1226,186 @@ export function PDVFechamento({
         { forma: splitForma2, valor: Number(splitValor2) }
       ] : null;
 
-      const batch = writeBatch(db);
+      const agoraIso = new Date().toISOString();
 
-      const comandaRef = doc(db, "comandas", comanda.id);
-      batch.set(
-        comandaRef,
-        {
+      if (isBateVoltaActive) {
+        // === MODO BATE E VOLTA ===
+        // 1. Gera registro histórico da comanda paga no Firestore para computar no Caixa, Faturamento, DRE e Extratos
+        const historicPayload = {
+          ...sanitizeForFirestore(comanda),
+          idOriginalComanda: comanda.id,
           status: "paga",
+          tipoFechamento: "bate_volta",
+          isBateVolta: true,
           formaPagamento: isDiv ? "Dividido" : formaPgto,
           ...(divisaoPayload ? { divisaoPagamento: divisaoPayload } : {}),
           desconto: descSafe,
           totalPago: finalLiquido,
-          horaSaida: new Date().toISOString(),
-          clienteWhatsapp: whatsappMsg || comanda.clienteWhatsapp, // ensure comanda itself is synced too
-        },
-        { merge: true },
-      );
+          itens: (comanda.itens || []).filter((_: any, idx: number) => checkedItems[idx] !== false),
+          valorEntrada: vEntrada,
+          horaSaida: agoraIso,
+          dataPagamento: agoraIso,
+          observacaoFechamento: `Acerto Bate e Volta - Armário ${comanda.armarioNumero || comanda.armarioId || ''}`,
+          createdAt: comanda.createdAt || agoraIso
+        };
+        delete (historicPayload as any).id;
+        const comandaPagaDoc = await addDoc(collection(db, "comandas"), historicPayload);
 
-      // Rule: Se whatsappMsg foi alterado e atualizar o consumo
-      if (comanda.clienteId && comanda.clienteId.length > 5) {
-        try {
-          const { increment } = await import("firebase/firestore");
-          const updates: any = {};
-          if (cSubtotal > 0) updates.valorTotalConsumo = increment(cSubtotal);
-          if (whatsappMsg && whatsappMsg !== comanda.clienteWhatsapp)
-            updates.whatsapp = whatsappMsg;
-          if (Object.keys(updates).length > 0) {
-            const crmRef = doc(db, "crm_contatos", comanda.clienteId);
-            batch.set(crmRef, updates, { merge: true });
-            console.log("Cadastro do cliente atualizado:", updates);
-          }
-        } catch (eOnCRM) {
-          console.error(
-            "Erro ao tentar atualizar cadastro do cliente no CRM:",
-            eOnCRM,
+        // 2. Atualiza a comanda ATIVA: permanece aberta, zerada de itens e valor de entrada, mantida para o mesmo cliente
+        const batchBateVolta = writeBatch(db);
+        const comandaRef = doc(db, "comandas", comanda.id);
+        batchBateVolta.set(
+          comandaRef,
+          {
+            status: "aberta",
+            isBateVolta: true,
+            bateVoltaReservada: true,
+            isBateVoltaMode: false,
+            itens: [], // Zerado!
+            desconto: 0,
+            creditoVoucher: 0,
+            totalPago: 0,
+            subtotal: 0,
+            totalGeral: 0,
+            ingresso: {
+              ...(comanda.ingresso || {}),
+              valor: 0 // Zerado! Entrada já foi paga no bate-volta
+            },
+            valorEntrada: 0,
+            ultimaBaixaBateVolta: agoraIso,
+            clienteWhatsapp: whatsappMsg || comanda.clienteWhatsapp,
+            historicoBateVolta: arrayUnion({
+              data: agoraIso,
+              valorPago: finalLiquido,
+              formaPagamento: isDiv ? "Dividido" : formaPgto,
+              comandaPagaId: comandaPagaDoc.id,
+              itensBaixados: comanda.itens?.length || 0
+            })
+          },
+          { merge: true }
+        );
+
+        // 3. Atualiza o Armário: NÃO LIBERA! Mantém ocupado/reservado para o cliente
+        if (comanda.armarioId || comanda.armarioNumero) {
+          const targetArmarioStr = String(
+            comanda.armarioNumero || comanda.armarioId,
+          ).padStart(3, "0");
+          const armRef = doc(db, "pdv_armarios", targetArmarioStr);
+          batchBateVolta.set(
+            armRef,
+            {
+              status: "ocupado",
+              isBateVolta: true,
+              bateVoltaReservada: true,
+              comandaAtualId: comanda.id,
+              clienteNome: comanda.clienteNome || "",
+              ultimaBaixaBateVolta: agoraIso
+            },
+            { merge: true }
           );
         }
-      }
 
-      if (comanda.armarioId || comanda.armarioNumero) {
-        const targetArmarioStr = String(
-          comanda.armarioNumero || comanda.armarioId,
-        ).padStart(3, "0");
-        const armRef = doc(db, "pdv_armarios", targetArmarioStr);
+        // 4. Se whatsappMsg alterado ou CRM acumulado
+        if (comanda.clienteId && comanda.clienteId.length > 5) {
+          try {
+            const { increment } = await import("firebase/firestore");
+            const updates: any = {};
+            if (cSubtotal > 0) updates.valorTotalConsumo = increment(cSubtotal);
+            if (whatsappMsg && whatsappMsg !== comanda.clienteWhatsapp)
+              updates.whatsapp = whatsappMsg;
+            if (Object.keys(updates).length > 0) {
+              const crmRef = doc(db, "crm_contatos", comanda.clienteId);
+              batchBateVolta.set(crmRef, updates, { merge: true });
+            }
+          } catch (eOnCRM) {
+            console.error("Erro ao atualizar CRM no Bate e Volta:", eOnCRM);
+          }
+        }
+
+        await batchBateVolta.commit();
+
+        if (setIsBateVoltaMode) setIsBateVoltaMode(false);
+        setFinished(true);
+      } else {
+        // === FLUXO NORMAL (FECHAMENTO DEFINITIVO) ===
+        const batch = writeBatch(db);
+
+        const comandaRef = doc(db, "comandas", comanda.id);
         batch.set(
-          armRef,
+          comandaRef,
           {
-            status: "livre",
-            clienteNome: "",
-            clienteWhatsapp: "",
-            clienteEmail: "",
-            clienteCpf: "",
-            comandaAtualId: "",
-            horaEntrada: null,
-            eventDate: null,
-            eventoNome: null,
-            tipoIngresso: null,
-            subTipoIngresso: null,
-            codigoSite: null,
-            isNovoCliente: false,
-            temEstrelaVisitas: false,
-            visitas90Dias: 0,
-            totalVisitas: 0,
-            isAniversariante: false,
-            isVipCortesia: false,
-            isVipVitalicio: false,
-            isAntecipado: false,
-            isPromo: false,
+            status: "paga",
+            formaPagamento: isDiv ? "Dividido" : formaPgto,
+            ...(divisaoPayload ? { divisaoPagamento: divisaoPayload } : {}),
+            desconto: descSafe,
+            totalPago: finalLiquido,
+            horaSaida: agoraIso,
+            clienteWhatsapp: whatsappMsg || comanda.clienteWhatsapp,
           },
           { merge: true },
         );
+
+        // Rule: Se whatsappMsg foi alterado e atualizar o consumo
+        if (comanda.clienteId && comanda.clienteId.length > 5) {
+          try {
+            const { increment } = await import("firebase/firestore");
+            const updates: any = {};
+            if (cSubtotal > 0) updates.valorTotalConsumo = increment(cSubtotal);
+            if (whatsappMsg && whatsappMsg !== comanda.clienteWhatsapp)
+              updates.whatsapp = whatsappMsg;
+            if (Object.keys(updates).length > 0) {
+              const crmRef = doc(db, "crm_contatos", comanda.clienteId);
+              batch.set(crmRef, updates, { merge: true });
+              console.log("Cadastro do cliente atualizado:", updates);
+            }
+          } catch (eOnCRM) {
+            console.error(
+              "Erro ao tentar atualizar cadastro do cliente no CRM:",
+              eOnCRM,
+            );
+          }
+        }
+
+        if (comanda.armarioId || comanda.armarioNumero) {
+          const targetArmarioStr = String(
+            comanda.armarioNumero || comanda.armarioId,
+          ).padStart(3, "0");
+          const armRef = doc(db, "pdv_armarios", targetArmarioStr);
+          batch.set(
+            armRef,
+            {
+              status: "livre",
+              clienteNome: "",
+              clienteWhatsapp: "",
+              clienteEmail: "",
+              clienteCpf: "",
+              comandaAtualId: "",
+              horaEntrada: null,
+              eventDate: null,
+              eventoNome: null,
+              tipoIngresso: null,
+              subTipoIngresso: null,
+              codigoSite: null,
+              isNovoCliente: false,
+              temEstrelaVisitas: false,
+              visitas90Dias: 0,
+              totalVisitas: 0,
+              isAniversariante: false,
+              isVipCortesia: false,
+              isVipVitalicio: false,
+              isAntecipado: false,
+              isPromo: false,
+              isBateVolta: false,
+              bateVoltaReservada: false,
+            },
+            { merge: true },
+          );
+        }
+
+        await batch.commit();
+        setFinished(true);
       }
 
-      await batch.commit();
-
-      // Disparar automação de e-mail de encerramento da comanda (pdv_fechamento)
       if (comanda?.clienteEmail) {
         fetch('/api/admin/automations/trigger-flow', {
           method: 'POST',
@@ -2173,6 +2285,48 @@ export function PDVFechamento({
                 Voltar para o caixa
               </button>
             </div>
+          </div>
+
+          {/* Banner / Toggle de Modo Bate e Volta */}
+          <div className={`p-3.5 rounded-lg mb-4 flex items-center justify-between border transition-all ${
+            isBateVoltaActive 
+              ? "bg-cyan-500/10 border-cyan-500/40 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.15)]"
+              : isLight ? "bg-slate-100 border-slate-300 text-slate-700" : "bg-white/5 border-white/10 text-gray-400"
+          }`}>
+            <div className="flex items-center gap-2.5">
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold shrink-0 ${
+                isBateVoltaActive ? "bg-cyan-500 text-black shadow-sm" : isLight ? "bg-slate-300 text-slate-700" : "bg-white/10 text-gray-300"
+              }`}>
+                <ArrowUUpLeft size={18} weight="bold" />
+              </div>
+              <div className="text-left leading-tight">
+                <span className={`font-oswald uppercase font-bold tracking-wider text-xs block ${isBateVoltaActive ? "text-cyan-400" : isLight ? "text-slate-800" : "text-gray-200"}`}>
+                  {isBateVoltaActive ? "MODO BATE E VOLTA ATIVO" : "MODO FECHAMENTO DEFINITIVO"}
+                </span>
+                <span className="font-barlow text-[11px] opacity-80">
+                  {isBateVoltaActive 
+                    ? "Após o pagamento, o valor de entrada e itens serão zerados, mantendo comanda e armário reservados." 
+                    : "Após o pagamento, a comanda será encerrada e o armário liberado."}
+                </span>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                const nextState = !isBateVoltaActive;
+                setLocalBateVolta(nextState);
+                if (setIsBateVoltaMode) setIsBateVoltaMode(nextState);
+                if (comanda?.id) {
+                  updateDoc(doc(db, "comandas", comanda.id), { isBateVoltaMode: nextState }).catch(() => {});
+                }
+              }}
+              className={`font-oswald text-[11px] uppercase tracking-wider px-3 py-1.5 rounded transition cursor-pointer font-bold ${
+                isBateVoltaActive 
+                  ? "bg-cyan-500/20 hover:bg-cyan-500 hover:text-black text-cyan-300 border border-cyan-500/40"
+                  : "bg-white/10 hover:bg-cyan-500 hover:text-black text-gray-300 border border-white/20"
+              }`}
+            >
+              {isBateVoltaActive ? "Mudar p/ Normal" : "Ativar Bate-Volta"}
+            </button>
           </div>
 
           <div className={`flex flex-wrap justify-between items-center p-3 rounded border mb-6 gap-2 text-xs font-barlow ${
@@ -3383,10 +3537,18 @@ export function PDVFechamento({
                 </button>
                 <button
                   onClick={handleFinalizar}
-                  className="flex-1 bg-[#ff4d00] hover:bg-black text-white font-oswald font-bold text-xl uppercase py-5 rounded transition-colors shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className={`flex-1 font-oswald font-bold text-xl uppercase py-5 rounded transition-colors shadow-lg disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+                    isBateVoltaActive
+                      ? "bg-cyan-500 hover:bg-cyan-400 text-black shadow-[0_0_20px_rgba(6,182,212,0.4)]"
+                      : "bg-[#ff4d00] hover:bg-black text-white"
+                  }`}
                   disabled={loading || !formaPgto}
                 >
-                  {loading ? "Processando..." : (desconto > 0 ? `FECHAR COMANDA (R$ ${totalLiquido.toFixed(2).replace(".", ",")})` : "FECHAR COMANDA")}
+                  {loading
+                    ? "Processando..."
+                    : isBateVoltaActive
+                    ? `FECHAR BATE E VOLTA (R$ ${totalLiquido.toFixed(2).replace(".", ",")})`
+                    : (desconto > 0 ? `FECHAR COMANDA (R$ ${totalLiquido.toFixed(2).replace(".", ",")})` : "FECHAR COMANDA")}
                 </button>
               </div>
             </div>
@@ -3471,16 +3633,40 @@ export function PDVFechamento({
               </button>
             </div>
 
-            <button
-              onClick={() => {
-                setActiveComandaId(null);
-                setFinished(false);
-                setActiveTab("entrada");
-              }}
-              className="w-full bg-[#ff4d00] text-black font-oswald font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors cursor-pointer"
-            >
-              Concluir
-            </button>
+            {isBateVoltaActive ? (
+              <div className="w-full flex flex-col gap-3">
+                <div className="bg-cyan-500/10 border border-cyan-500/40 p-4 rounded-lg text-center">
+                  <span className="font-oswald text-cyan-400 font-bold uppercase tracking-wider text-base block mb-1">
+                    Comanda e Armário Mantidos Reservados!
+                  </span>
+                  <p className="font-barlow text-xs text-gray-300">
+                    O acerto de bate e volta foi registrado. Entrada e consumo foram baixados e zerados para <strong>{comanda?.clienteNome}</strong>, sem duplicar o cadastro.
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setFinished(false);
+                    if (setIsBateVoltaMode) setIsBateVoltaMode(false);
+                    setLocalBateVolta(false);
+                    setActiveTab("consumo");
+                  }}
+                  className="w-full bg-cyan-500 hover:bg-cyan-400 text-black font-oswald font-bold text-xl uppercase py-4 rounded transition-colors cursor-pointer shadow-lg shadow-[0_0_15px_rgba(6,182,212,0.35)]"
+                >
+                  Voltar para Comanda Reservada
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => {
+                  setActiveComandaId(null);
+                  setFinished(false);
+                  setActiveTab("entrada");
+                }}
+                className="w-full bg-[#ff4d00] text-black font-oswald font-bold text-xl uppercase py-4 rounded hover:bg-white transition-colors cursor-pointer"
+              >
+                Concluir
+              </button>
+            )}
           </div>
         </div>
       )}

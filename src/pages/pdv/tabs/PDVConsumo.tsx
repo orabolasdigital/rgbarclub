@@ -33,6 +33,7 @@ import {
   Users,
   UserSwitch,
   UserCheck,
+  ArrowUUpLeft,
 } from "@phosphor-icons/react";
 import { CupSoda } from "lucide-react";
 import {
@@ -275,6 +276,8 @@ export function PDVConsumo({
   eventoCaixa,
   caixaAberto,
   theme = "light",
+  isBateVoltaMode,
+  setIsBateVoltaMode,
 }: any) {
   const [comanda, setComanda] = useState<any>(null);
   const [comandasAbertas, setComandasAbertas] = useState<any[]>([]);
@@ -304,6 +307,19 @@ export function PDVConsumo({
     setSwitchSearchTerm("");
     setSwitchSearchResults([]);
     setShowSwitchClientModal(true);
+  };
+
+  const handleIniciarBateVolta = async () => {
+    if (!comanda) return;
+    try {
+      if (setIsBateVoltaMode) setIsBateVoltaMode(true);
+      await updateDoc(doc(db, "comandas", comanda.id), {
+        isBateVoltaMode: true
+      });
+    } catch (err) {
+      console.error("Erro ao ativar modo Bate e Volta na comanda:", err);
+    }
+    setActiveTab("fechamento");
   };
 
   const [showEditProductModal, setShowEditProductModal] = useState<any>(null);
@@ -2581,6 +2597,23 @@ export function PDVConsumo({
                     >
                       <ArrowsClockwise size={18} weight="bold" />
                     </button>
+
+                    {/* Botão Sólido 3: Bate e Volta (Curva de Retorno - Ciano Elétrico) */}
+                    <button
+                      onClick={handleIniciarBateVolta}
+                      className="w-7 h-7 md:w-8 md:h-8 rounded-lg flex items-center justify-center shrink-0 shadow-md cursor-pointer transition-all active:scale-95 bg-cyan-500 hover:bg-cyan-400 text-black border border-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.35)]"
+                      title="Bate e Volta (Acertar conta mantendo armário e comanda reservados)"
+                    >
+                      <ArrowUUpLeft size={18} weight="bold" />
+                    </button>
+
+                    {/* Tag visual caso a comanda já esteja em status Bate e Volta */}
+                    {(comanda?.isBateVolta || comanda?.bateVoltaReservada) && (
+                      <span className="text-[10px] md:text-xs uppercase font-black px-2 py-0.5 rounded shadow-sm shrink-0 tracking-wider inline-flex items-center gap-1 bg-cyan-500 text-black border border-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.4)]">
+                        <ArrowUUpLeft size={12} weight="bold" />
+                        BATE E VOLTA
+                      </span>
+                    )}
                   </>
                 )}
               </div>
