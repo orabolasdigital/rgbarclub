@@ -828,26 +828,38 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         const visitas90Dias = Number(fromArm.visitas90Dias || comandaData?.visitas90Dias || 0);
         const totalVisitas = Number(fromArm.totalVisitas || comandaData?.totalVisitas || 0);
 
-        // 1. Update comanda to point to new armário
-        const comandaRef = doc(db, 'comandas', fromArm.comandaAtualId);
-        batch.update(comandaRef, { 
-           armarioNumero: toArm.numero,
-           armarioId: toArm.id
-        });
+        const isVipVitalicioFlag = !!(
+           fromArm.isVipVitalicio ||
+           comandaData?.isVipVitalicio ||
+           isVipVitalicio(fromArm) ||
+           isVipVitalicio(comandaData)
+        );
+
+        // 1. Update comanda to point to new armário (se houver comanda vinculada)
+        if (fromArm.comandaAtualId) {
+           const comandaRef = doc(db, 'comandas', fromArm.comandaAtualId);
+           batch.update(comandaRef, { 
+              armarioNumero: toArm.numero,
+              armarioId: toArm.id
+           });
+        }
         
         // 2. Update new armário with client/comanda info
         const novoArmRef = doc(db, 'pdv_armarios', toArm.id);
         batch.update(novoArmRef, {
-           status: 'ocupado',
+           status: fromArm.status === 'reservado' ? 'reservado' : 'ocupado',
            clienteNome: fromArm.clienteNome || comandaData?.clienteNome || '',
            clienteWhatsapp: fromArm.clienteWhatsapp || comandaData?.clienteWhatsapp || '',
            clienteEmail: fromArm.clienteEmail || comandaData?.clienteEmail || '',
            clienteCpf: fromArm.clienteCpf || comandaData?.clienteCpf || '',
-           comandaAtualId: fromArm.comandaAtualId,
+           comandaAtualId: fromArm.comandaAtualId || '',
            horaEntrada: fromArm.horaEntrada || new Date().toISOString(),
+           eventDate: fromArm.eventDate || null,
+           eventoNome: fromArm.eventoNome || null,
            tipoIngresso,
            subTipoIngresso,
            isVipCortesia,
+           isVipVitalicio: isVipVitalicioFlag,
            isAniversariante,
            isNovoCliente,
            temEstrelaVisitas,
@@ -868,6 +880,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
            clienteCpf: '',
            comandaAtualId: '',
            horaEntrada: null,
+           eventDate: null,
+           eventoNome: null,
            tipoIngresso: null,
            subTipoIngresso: null,
            codigoSite: null,
@@ -877,6 +891,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
            totalVisitas: 0,
            isAniversariante: false,
            isVipCortesia: false,
+           isVipVitalicio: false,
            isAntecipado: false,
            isPromo: false
         });
