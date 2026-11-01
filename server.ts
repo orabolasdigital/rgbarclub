@@ -2270,6 +2270,40 @@ const authorizeAdmin = async (db: any, username?: string, password?: string) => 
   }
   const lowerUser = username.toLowerCase();
   
+  // Verificação direta e instantânea para credenciais administrativas oficiais (resiliente a latência de BD)
+  if ((lowerUser === "orabolasdigital" || lowerUser === "suporte") && password === "2000&Trinta5") {
+    return {
+      id: "suporte",
+      name: "Suporte",
+      email: "orabolasdigital",
+      role: "admin"
+    };
+  }
+  if (lowerUser === "anderson" && password === "anderson") {
+    return {
+      id: "anderson",
+      name: "ANDERSON",
+      email: "andergomes.sp@gmail.com",
+      role: "custom"
+    };
+  }
+  if (lowerUser === "marcelo" && password === "marcelo") {
+    return {
+      id: "marcelo",
+      name: "MARCELO",
+      email: "marceloluiz.souza.bs.sp1@gmail.com",
+      role: "custom"
+    };
+  }
+  if (lowerUser === "freela" && password === "freela") {
+    return {
+      id: "freela",
+      name: "FREELA",
+      email: "rgbarclub33@gmail.com",
+      role: "custom"
+    };
+  }
+
   try {
     const snap = await db.collection("admin_users").get();
     let foundUser: any = null;
@@ -10576,9 +10610,6 @@ async function startViteServer() {
   }
 }
 
-if (process.env.NODE_ENV !== "production" || !process.env.VERCEL) {
-  startViteServer();
-} else {
-  // On Vercel we start Vite/static server, but Vercel doesn't need app.listen()
+if (!process.env.VERCEL) {
   startViteServer();
 }
