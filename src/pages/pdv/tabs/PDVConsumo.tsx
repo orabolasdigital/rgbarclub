@@ -1358,37 +1358,58 @@ export function PDVConsumo({
             }
           }
 
-          // AUTO-RECUPERAÇÃO: se for ingresso do site antecipado de cliente novo e o creditoVoucher não tiver entrado
-          if (comanda && Number(comanda.creditoVoucher || 0) <= 0 && comanda.ingresso?.codigoSite) {
+          // AUTO-RECUPERAÇÃO: se for cliente novo / primeiro cadastro ou ingresso antecipado e o creditoVoucher não tiver entrado
+          const isPrimeiroCadastroCliente = !!(
+            comanda &&
+            Number(comanda.creditoVoucher || 0) <= 0 &&
+            (comanda.isNovoCliente || comanda.primeiroCadastro || (comanda.totalVisitas === 0 && !isVipVitalicio(comanda)))
+          );
+
+          if (comanda && Number(comanda.creditoVoucher || 0) <= 0 && (comanda.ingresso?.codigoSite || isPrimeiroCadastroCliente)) {
             try {
               const { collection: colFb, query: qFb, where: whFb, getDocs: getDFb, updateDoc: upDFb, doc: docFb } = await import("firebase/firestore");
               const { db: firestoreDb } = await import("../../../lib/firebase");
-              const qCompra = qFb(colFb(firestoreDb, 'compras'), whFb('codigoIngresso', '==', comanda.ingresso.codigoSite.trim()));
-              const sCompra = await getDFb(qCompra);
-              if (!sCompra.empty) {
-                const cDoc = sCompra.docs[0];
-                const cd = cDoc.data();
-                if (cd.voucherConsumacao > 0 || cd.creditoVoucher > 0 || cd.primeiroCadastro) {
-                  const valVoucher = Number(cd.voucherConsumacao || cd.creditoVoucher || 30);
-                  const codVoucher = cd.codigoConsumacao || `CONSUMA30-${comanda.ingresso.codigoSite.trim()}`;
-                  console.log(`[PDVConsumo] Auto-aplicando voucher de consumação R$ ${valVoucher} para comanda ${comanda.id}`);
-                  await upDFb(docFb(firestoreDb, 'comandas', comanda.id), {
-                    creditoVoucher: valVoucher,
-                    voucherConsumacao: valVoucher,
-                    codigoVoucherAplicado: codVoucher
-                  });
-                  await upDFb(cDoc.ref, {
-                    voucherConsumacaoUsado: true,
-                    comandaId: comanda.id
-                  });
-                  setComanda((prev: any) => prev ? ({
-                    ...prev,
-                    creditoVoucher: valVoucher,
-                    voucherConsumacao: valVoucher,
-                    codigoVoucherAplicado: codVoucher
-                  }) : prev);
+              
+              let valVoucher = 30;
+              let codVoucher = `CONSUMA30-${comanda.armarioNumero || 'NOVO'}`;
+
+              if (comanda.ingresso?.codigoSite) {
+                const qCompra = qFb(colFb(firestoreDb, 'compras'), whFb('codigoIngresso', '==', comanda.ingresso.codigoSite.trim()));
+                const sCompra = await getDFb(qCompra);
+                if (!sCompra.empty) {
+                  const cDoc = sCompra.docs[0];
+                  const cd = cDoc.data();
+                  if (cd.voucherConsumacao > 0 || cd.creditoVoucher > 0 || cd.primeiroCadastro) {
+                    valVoucher = Number(cd.voucherConsumacao || cd.creditoVoucher || 30);
+                    codVoucher = cd.codigoConsumacao || `CONSUMA30-${comanda.ingresso.codigoSite.trim()}`;
+                    await upDFb(cDoc.ref, {
+                      voucherConsumacaoUsado: true,
+                      comandaId: comanda.id
+                    });
+                  }
                 }
               }
+
+              console.log(`[PDVConsumo] Auto-aplicando voucher de consumação R$ ${valVoucher} para cliente novo/primeiro cadastro na comanda ${comanda.id}`);
+              await upDFb(docFb(firestoreDb, 'comandas', comanda.id), {
+                creditoVoucher: valVoucher,
+                voucherConsumacao: valVoucher,
+                codigoVoucherAplicado: codVoucher
+              });
+              if (comanda.armarioNumero || comanda.armarioId) {
+                const targetArmStr = String(comanda.armarioNumero || comanda.armarioId).padStart(3, "0");
+                await upDFb(docFb(firestoreDb, 'pdv_armarios', targetArmStr), {
+                  creditoVoucher: valVoucher,
+                  voucherConsumacao: valVoucher,
+                  codigoConsumacao: codVoucher
+                }).catch(() => {});
+              }
+              setComanda((prev: any) => prev ? ({
+                ...prev,
+                creditoVoucher: valVoucher,
+                voucherConsumacao: valVoucher,
+                codigoVoucherAplicado: codVoucher
+              }) : prev);
             } catch (errAutoVoucher) {
               console.error("Erro na auto-aplicacao do voucher do site:", errAutoVoucher);
             }

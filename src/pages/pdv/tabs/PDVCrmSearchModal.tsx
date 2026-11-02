@@ -1699,13 +1699,22 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     // Estrelinha na tag quando o cliente tiver mais de 15 visitas em 90 dias
     const hasStarVisitsVal = (clientVisits90Days >= 15);
 
-    // Identificar Voucher de Consumação do Site Antecipado (Cliente Novo)
+    // Identificar Voucher de Consumação do Site Antecipado / Primeiro Cadastro (Cliente Novo)
+    const isPrimeiroCadastroOuNovo = (
+       isNovoClienteVal ||
+       armario?.isNovoCliente ||
+       reservaInfo?.primeiroCadastro ||
+       armario?.primeiroCadastro ||
+       (clientVisitsCount === 0 && !isVitalicio)
+    );
+
     const hasConsumoVoucherFromSite = (
-       (tipoIngresso === 'site' || !!codigoSite) && (
+       (tipoIngresso === 'site' || !!codigoSite || isPrimeiroCadastroOuNovo || isAntecipadoVal) && (
           (reservaInfo?.voucherConsumacao && Number(reservaInfo.voucherConsumacao) > 0 && !reservaInfo?.voucherConsumacaoUsado) ||
           (reservaInfo?.primeiroCadastro && !reservaInfo?.voucherConsumacaoUsado) ||
           (armario?.voucherConsumacao && Number(armario.voucherConsumacao) > 0) ||
-          (armario?.primeiroCadastro)
+          (armario?.primeiroCadastro) ||
+          isPrimeiroCadastroOuNovo
        )
     );
 
