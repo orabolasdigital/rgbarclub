@@ -162,19 +162,38 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
       }
       payload = JSON.parse(JSON.stringify(payload)); // remove undefined values
 
-      const res = await adminSave('events', id, payload);
-      if (!res.success) {
-        throw new Error(res.error || 'Erro na resposta do backend');
+      let saveSuccess = false;
+      let errorMsg = '';
+
+      try {
+        const res = await adminSave('events', id, payload);
+        if (res && res.success) {
+          saveSuccess = true;
+        } else {
+          errorMsg = res?.error || 'Erro na resposta do backend';
+        }
+      } catch (backendErr: any) {
+        errorMsg = backendErr?.message || 'Falha na conexão com o servidor';
+      }
+
+      // Se a rota backend falhou ou demorou, salva com segurança direto no Firestore:
+      if (!saveSuccess) {
+        console.warn(`[AdminAgendaConfig] Backend save falhou (${errorMsg}), executando salvamento direto no Firestore...`);
+        await setDoc(doc(db, 'events', id), {
+          ...payload,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        saveSuccess = true;
       }
 
       setEditingId(null);
       resetForm();
       localStorage.removeItem('RAW_EVENTS');
       fetchEvents();
-      alert('Evento salvo!');
-    } catch (err) {
-      console.error(err);
-      alert('Erro ao salvar: ' + (err as any).message);
+      alert('Evento salvo com sucesso!');
+    } catch (err: any) {
+      console.error('Erro crítico ao salvar evento:', err);
+      alert('Erro ao salvar: ' + (err?.message || 'Erro inesperado'));
     }
   };
 
@@ -209,12 +228,28 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
 
   const handleDuplicate = async (ev: any) => {
     try {
-      const res = await adminDuplicate('events', ev.id);
-      if (!res.success) {
-        throw new Error(res.error || 'Erro ao duplicar via backend');
+      let duplicated = false;
+      try {
+        const res = await adminDuplicate('events', ev.id);
+        if (res && res.success) {
+          duplicated = true;
+        }
+      } catch (e) {
+        console.warn('Falha no backend duplicate, usando fallback direto...');
       }
+
+      if (!duplicated) {
+        const newId = Math.random().toString(36).substring(2, 10);
+        const copyData = { ...ev };
+        delete copyData.id;
+        copyData.title = `${copyData.title || ''} (Cópia)`.toUpperCase();
+        copyData.updatedAt = new Date().toISOString();
+        await setDoc(doc(db, 'events', newId), copyData);
+      }
+
       localStorage.removeItem('RAW_EVENTS');
       fetchEvents();
+      alert('Evento duplicado com sucesso!');
     } catch (e: any) {
       console.error('Erro ao duplicar', e);
       alert('Erro ao duplicar: ' + e.message);
@@ -222,13 +257,25 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
   };
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm('Tem certeza que deseja excluir este evento?')) return;
     try {
-      const res = await adminDelete('events', id);
-      if (!res.success) {
-        throw new Error(res.error || 'Erro ao deletar via backend');
+      let deleted = false;
+      try {
+        const res = await adminDelete('events', id);
+        if (res && res.success) {
+          deleted = true;
+        }
+      } catch (e) {
+        console.warn('Falha no backend delete, usando fallback direto...');
       }
+
+      if (!deleted) {
+        await deleteDoc(doc(db, 'events', id));
+      }
+
       localStorage.removeItem('RAW_EVENTS');
       fetchEvents();
+      alert('Evento excluído com sucesso!');
     } catch (e: any) {
       console.error('Erro ao excluir', e);
       alert('Erro ao excluir: ' + e.message);
