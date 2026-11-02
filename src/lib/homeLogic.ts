@@ -877,12 +877,23 @@ export function initHomeLogic() {
                           <span class="font-oswald text-[9px] md:text-[10px] uppercase tracking-wider text-[#ff4d00] text-center drop-shadow-sm mb-1">${freqStr}</span>
                           
                           ${(() => {
-                              if (event.rawEvent && event.rawEvent.hashtags) {
-                                  let rawTags = event.rawEvent.hashtags.replace(/,/g, ' ');
-                                  const tags = rawTags.split(' ').filter((h: any) => h.trim());
+                              const rawHashtags = event.rawEvent?.hashtags || event.hashtags;
+                              if (rawHashtags) {
+                                  let rawTags = String(rawHashtags).replace(/,/g, ' ');
+                                  const tags = rawTags.split(' ').map((h: any) => h.trim()).filter((h: any) => h);
                                   if (tags.length > 0) {
-                                      return `<div class="flex flex-wrap items-center justify-center gap-1.5 mt-3 mb-2">
-                                          ${tags.slice(0, 4).map((t: any) => `<span class="font-oswald text-[10px] px-2 py-0.5 uppercase tracking-wide border border-transparent transition-opacity" style="background-color: ${event.color}20; color: ${event.color}b0; border-color: ${event.color}10;">${t.startsWith('#') ? t : '#' + t}</span>`).join('')}
+                                      let selectedTags: string[] = [];
+                                      let totalChars = 0;
+                                      for (const t of tags) {
+                                          const cleanT = t.startsWith('#') ? t : '#' + t;
+                                          if (selectedTags.length >= 4) break;
+                                          if (selectedTags.length >= 2 && (totalChars + cleanT.length) > 28) break;
+                                          selectedTags.push(cleanT);
+                                          totalChars += cleanT.length;
+                                      }
+
+                                      return `<div class="flex flex-nowrap items-center justify-center gap-1 md:gap-1.5 mt-3 mb-2 w-full overflow-hidden whitespace-nowrap px-1">
+                                          ${selectedTags.map((t: any) => `<span class="font-oswald text-[9px] md:text-[10px] px-1.5 md:px-2 py-0.5 uppercase tracking-wide border border-transparent transition-opacity shrink-0 whitespace-nowrap inline-block" style="background-color: ${event.color}20; color: ${event.color}b0; border-color: ${event.color}10;">${t}</span>`).join('')}
                                       </div>`;
                                   }
                               }
