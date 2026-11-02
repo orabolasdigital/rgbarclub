@@ -33,6 +33,15 @@ interface NewsItem {
   type: 'news';
 }
 
+const MEDIA_FALLBACK_IMAGES = [
+  'https://static.wixstatic.com/media/02c8e0_8ae87e6a29f241dd8404b42d4bea499f~mv2.png',
+  'https://static.wixstatic.com/media/02c8e0_22d67b31907e4feea645409b7d37dfad~mv2.png',
+  'https://static.wixstatic.com/media/02c8e0_721825a8629b47ab9605890832545426~mv2.png',
+  'https://static.wixstatic.com/media/02c8e0_1c69752008da4d7881259c144517fb82~mv2.png',
+  'https://static.wixstatic.com/media/02c8e0_2fb0db76e43c4895a48a66a2f3b5aa6e~mv2.png',
+  'https://static.wixstatic.com/media/02c8e0_49fb861ba6f14c17a791add252e8fdf8~mv2.jpg'
+];
+
 export function Guias() {
   const [activeTab, setActiveTab] = useState<'guias'|'clipping'|'midias'|'grupos'>('guias');
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -351,22 +360,29 @@ export function Guias() {
                                    >
                                       {/* Thumbnail area com aspect-video */}
                                       <div className="w-full aspect-video bg-black border-b border-white/10 relative overflow-hidden flex items-center justify-center">
-                                         {m.img ? (
-                                             <img 
-                                               src={m.img} 
-                                               alt={m.title} 
-                                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-80 group-hover:opacity-100" 
-                                               referrerPolicy="no-referrer" 
-                                               onError={(e) => { 
-                                                 (e.target as HTMLImageElement).src = 'https://static.wixstatic.com/media/02c8e0_49fb861ba6f14c17a791add252e8fdf8~mv2.jpg'; 
-                                               }} 
-                                             />
-                                         ) : (
-                                             <div className="text-3xl text-gray-700 group-hover:text-[#ff4d00]/50 transition-colors">
-                                                 {getIconForMedia(m.title, m.platform)}
-                                             </div>
-                                         )}
-                                         <div className="absolute top-1.5 right-1.5 bg-black/80 px-2 py-1 rounded text-[#ff4d00] backdrop-blur-sm border border-white/10 text-sm">
+                                         {(() => {
+                                            const thumbSrc = (m.img && m.img.trim()) ? m.img : MEDIA_FALLBACK_IMAGES[idx % MEDIA_FALLBACK_IMAGES.length];
+                                            return (
+                                               <>
+                                                  <img 
+                                                    src={thumbSrc} 
+                                                    alt={m.title} 
+                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-85 group-hover:opacity-100" 
+                                                    referrerPolicy="no-referrer" 
+                                                    crossOrigin="anonymous"
+                                                    onError={(e) => { 
+                                                      (e.target as HTMLImageElement).src = MEDIA_FALLBACK_IMAGES[idx % MEDIA_FALLBACK_IMAGES.length]; 
+                                                    }} 
+                                                  />
+                                                  <div className="absolute inset-0 bg-black/25 group-hover:bg-transparent transition-colors flex items-center justify-center">
+                                                     <div className="w-9 h-9 rounded-full bg-black/70 group-hover:bg-[#ff4d00] text-[#ff4d00] group-hover:text-black flex items-center justify-center transition-all shadow-[0_0_15px_rgba(0,0,0,0.8)] group-hover:scale-110">
+                                                        <i className="ph ph-play-fill text-base ml-0.5"></i>
+                                                     </div>
+                                                  </div>
+                                               </>
+                                            );
+                                         })()}
+                                         <div className="absolute top-1.5 right-1.5 bg-black/80 px-2 py-0.5 rounded text-[#ff4d00] backdrop-blur-sm border border-white/10 text-xs flex items-center gap-1 font-oswald uppercase">
                                              {getIconForMedia(m.title, m.platform)}
                                          </div>
                                       </div>
