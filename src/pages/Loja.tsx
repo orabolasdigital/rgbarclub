@@ -244,7 +244,10 @@ export function Loja() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white pt-24 pb-20 selection:bg-[#ff4d00] selection:text-black">
+    <div 
+      className="min-h-screen bg-[#050505] text-white pt-24 pb-20 w-full"
+      style={{ backgroundColor: '#050505' }}
+    >
       <SEO
         title={storeConfig?.seoTitle || "RG Dress Code | Coleção Exclusiva RG Bar Club"}
         description={storeConfig?.seoDescription || "Monte seu look exclusivo com Camiseta, Boné e Pochete Slim personalizados do RG Bar Club."}

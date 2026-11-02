@@ -391,7 +391,7 @@ export function Combos() {
     };
 
     return (
-        <div className="w-full flex-grow flex flex-col items-center pb-24 pt-32 selection:bg-[#ff4d00] selection:text-black">
+        <div className="w-full min-h-screen flex-grow flex flex-col items-center pb-24 pt-32 bg-[#050505] text-white" style={{ backgroundColor: '#050505' }}>
             <SEO 
                title="Combos e Drinks Autorais" 
                description="Conheça os nossos combos exclusivos e drinks autorais no RG Bar Club." 

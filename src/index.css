@@ -93,17 +93,27 @@ body:not(.painel-controle) span:not(.font-oswald):not(.font-alfa):not([class*="f
 }
 
 /* 3. COR PRIMÁRIA DE DESTAQUE - BORDAS SÓLIDAS */
-[class*="border-[#ff4d00]"]:not([class*="/"]),
-[class*="border-[#FF4D00]"]:not([class*="/"]),
-.border-rg-orange:not([class*="/"]) {
+[class*="border-[#ff4d00]"]:not([class*="/"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="active:"]):not([class*="selection:"]):not([class*="group-hover:"]):not([class*="peer-"]),
+[class*="border-[#FF4D00]"]:not([class*="/"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="active:"]):not([class*="selection:"]):not([class*="group-hover:"]):not([class*="peer-"]),
+.border-rg-orange:not([class*="/"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="active:"]):not([class*="selection:"]):not([class*="group-hover:"]):not([class*="peer-"]) {
   border-color: var(--theme-color-primary, #ff4d00) !important;
 }
 
 /* 4. COR PRIMÁRIA DE DESTAQUE - BACKGROUNDS SÓLIDOS */
-[class*="bg-[#ff4d00]"]:not([class*="/"]):not([class*="hover:"]):not([class*="active:"]),
-[class*="bg-[#FF4D00]"]:not([class*="/"]):not([class*="hover:"]):not([class*="active:"]),
-.bg-rg-orange:not([class*="/"]):not([class*="hover:"]):not([class*="active:"]) {
+[class*="bg-[#ff4d00]"]:not([class*="/"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="active:"]):not([class*="selection:"]):not([class*="group-hover:"]):not([class*="peer-"]),
+[class*="bg-[#FF4D00]"]:not([class*="/"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="active:"]):not([class*="selection:"]):not([class*="group-hover:"]):not([class*="peer-"]),
+.bg-rg-orange:not([class*="/"]):not([class*="hover:"]):not([class*="focus:"]):not([class*="active:"]):not([class*="selection:"]):not([class*="group-hover:"]):not([class*="peer-"]) {
   background-color: var(--theme-color-primary, #ff4d00) !important;
+}
+
+/* SELEÇÃO DE TEXTO GLOBAL */
+::selection {
+  background-color: var(--theme-color-primary, #ff4d00) !important;
+  color: #000000 !important;
+}
+::-moz-selection {
+  background-color: var(--theme-color-primary, #ff4d00) !important;
+  color: #000000 !important;
 }
 
 /* 5. COR PRIMÁRIA DE DESTAQUE COM OPACIDADES (COLOR-MIX) */
