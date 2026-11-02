@@ -256,28 +256,35 @@ export function runHomeLogic() {
             const targetTime = targetDate.getTime();
             const dayOfWeek = targetDate.getDay();
             
-            const maxAt = event.estimatedAudience ? Number(event.estimatedAudience) : (w.HOME_CONFIG?.socialProofConfig?.[dayOfWeek] ?? (dayOfWeek === 6 ? 60 : 30));
-            const startProof = targetTime - (7 * 86400000);
-            const endProof = targetTime + 7200000;
-            
-            const basePct = 0.60;
-            let at = Math.floor(maxAt * basePct);
-            if (now.getTime() >= endProof) {
-                at = maxAt;
-            } else if (now.getTime() > startProof) {
-                const progress = Math.min(1, Math.max(0, (now.getTime() - startProof) / (endProof - startProof)));
-                at = Math.floor(maxAt * (basePct + ((1 - basePct) * Math.pow(progress, 1.2))));
-            }
-            at = Math.max(at, Math.floor(maxAt * basePct));
-            
-            document.querySelectorAll(`[id="proof-tag-car-${event.id}"]`).forEach(proofTag => (proofTag as any).style.display = 'flex');
-            const prevAt = w.carouselCurrentAt[event.id] || -1;
-            
-            if (at > 0 && prevAt !== at) {
-                document.querySelectorAll(`[id="p-num-car-${event.id}"]`).forEach(n => {
-                    (n as any).innerText = at;
-                });
-                w.carouselCurrentAt[event.id] = at;
+            const rawAudience = event.estimatedAudience || event.rawEvent?.estimatedAudience;
+            const maxAt = (rawAudience && !isNaN(Number(rawAudience)) && Number(rawAudience) > 0)
+                ? Number(rawAudience)
+                : (w.HOME_CONFIG?.socialProofConfig?.[dayOfWeek] ?? (dayOfWeek === 6 ? 60 : 30));
+
+            // REGRA OFICIAL DE PROVA SOCIAL: ativa apenas 3 dias antes do evento
+            const startProof = targetTime - (3 * 86400000);
+            const endProof = targetTime + 18000000;
+
+            const isProofActive = now.getTime() >= startProof && now.getTime() <= endProof;
+            document.querySelectorAll(`[id="proof-tag-car-${event.id}"]`).forEach(proofTag => {
+                (proofTag as any).style.display = isProofActive ? 'flex' : 'none';
+            });
+
+            if (isProofActive) {
+                const basePct = 0.60;
+                let at = maxAt;
+                if (now.getTime() < targetTime) {
+                    const progress = Math.min(1, Math.max(0, (now.getTime() - startProof) / (targetTime - startProof)));
+                    at = Math.floor(maxAt * (basePct + ((1 - basePct) * Math.pow(progress, 1.2))));
+                    at = Math.min(maxAt, Math.max(Math.floor(maxAt * basePct), at));
+                }
+                const prevAt = w.carouselCurrentAt[event.id] || -1;
+                if (at > 0 && prevAt !== at) {
+                    document.querySelectorAll(`[id="p-num-car-${event.id}"]`).forEach(n => {
+                        (n as any).innerText = at;
+                    });
+                    w.carouselCurrentAt[event.id] = at;
+                }
             }
         });
 
@@ -310,26 +317,34 @@ export function runHomeLogic() {
 
             const dayOfWeekB = targetDateBanner.getDay();
             
-            const maxAtB = w.bannerEventData.estimatedAudience ? Number(w.bannerEventData.estimatedAudience) : (w.HOME_CONFIG?.socialProofConfig?.[dayOfWeekB] ?? (dayOfWeekB === 6 ? 60 : (dayOfWeekB === 3 || dayOfWeekB === 4 ? 20 : 30)));
-            const startProofB = targetDateBanner.getTime() - (7 * 86400000);
-            const endProofB = targetDateBanner.getTime() + 7200000;
-            
-            const basePctB = 0.65;
-            let atB = Math.floor(maxAtB * basePctB);
-            if (now.getTime() >= endProofB) {
-                atB = maxAtB;
-            } else if (now.getTime() > startProofB) {
-                const progressB = Math.min(1, Math.max(0, (now.getTime() - startProofB) / (endProofB - startProofB)));
-                atB = Math.floor(maxAtB * (basePctB + ((1 - basePctB) * Math.pow(progressB, 1.2))));
-            }
-            atB = Math.max(atB, Math.floor(maxAtB * basePctB));
-            
+            const targetTimeBanner = targetDateBanner.getTime();
+            const rawAudienceB = w.bannerEventData?.estimatedAudience || w.bannerEventData?.rawEvent?.estimatedAudience;
+            const maxAtB = (rawAudienceB && !isNaN(Number(rawAudienceB)) && Number(rawAudienceB) > 0)
+                ? Number(rawAudienceB)
+                : (w.HOME_CONFIG?.socialProofConfig?.[dayOfWeekB] ?? (dayOfWeekB === 6 ? 60 : (dayOfWeekB === 3 || dayOfWeekB === 4 ? 20 : 30)));
+
+            // REGRA OFICIAL DE PROVA SOCIAL: ativa apenas 3 dias antes do evento
+            const startProofB = targetTimeBanner - (3 * 86400000);
+            const endProofB = targetTimeBanner + 18000000;
+
+            const isProofActiveB = now.getTime() >= startProofB && now.getTime() <= endProofB;
             const pTag = document.getElementById('proofTagBannerWrapper');
-            if(pTag) pTag.style.display = 'flex';
-            if(!w.currentBannerAt || w.currentBannerAt !== atB) {
-                const pText = document.getElementById('proofTextBanner');
-                if(pText) pText.innerHTML = `<span id="p-num-banner" style="display:inline-block; transition: transform 0.5s ease, opacity 0.5s ease;">${atB}</span> INTERESSADOS`;
-                w.currentBannerAt = atB;
+            if (pTag) pTag.style.display = isProofActiveB ? 'flex' : 'none';
+
+            if (isProofActiveB) {
+                const basePctB = 0.60;
+                let atB = maxAtB;
+                if (now.getTime() < targetTimeBanner) {
+                    const progressB = Math.min(1, Math.max(0, (now.getTime() - startProofB) / (targetTimeBanner - startProofB)));
+                    atB = Math.floor(maxAtB * (basePctB + ((1 - basePctB) * Math.pow(progressB, 1.2))));
+                    atB = Math.min(maxAtB, Math.max(Math.floor(maxAtB * basePctB), atB));
+                }
+
+                if (!w.currentBannerAt || w.currentBannerAt !== atB) {
+                    const pText = document.getElementById('proofTextBanner');
+                    if (pText) pText.innerHTML = `<span id="p-num-banner" style="display:inline-block; transition: transform 0.5s ease, opacity 0.5s ease;">${atB}</span> INTERESSADOS`;
+                    w.currentBannerAt = atB;
+                }
             }
         }
     };

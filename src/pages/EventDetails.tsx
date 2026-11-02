@@ -272,20 +272,30 @@ export function EventDetails() {
           if (!isNaN(targetDate.getTime())) {
              const dayOfWeek = targetDate.getDay();
              const targetTime = targetDate.getTime();
-             const maxAt = ev.estimatedAudience ? Number(ev.estimatedAudience) : (configDays[dayOfWeek] !== undefined ? configDays[dayOfWeek] : 30);
-             const startProof = targetTime - ((dayOfWeek === 6 ? 4 : 2) * 86400000);
-             const endProof = targetTime + 7200000;
+             const rawAud = ev.estimatedAudience;
+             const maxAt = (rawAud && !isNaN(Number(rawAud)) && Number(rawAud) > 0)
+                ? Number(rawAud)
+                : (configDays[dayOfWeek] !== undefined ? configDays[dayOfWeek] : 30);
 
-             const basePct = 0.65;
-             let at = Math.floor(maxAt * basePct);
-             if (now.getTime() >= endProof) {
-                 at = maxAt;
-             } else if (now.getTime() > startProof) {
-                 const progress = Math.min(1, Math.max(0, (now.getTime() - startProof) / (endProof - startProof)));
-                 at = Math.floor(maxAt * (basePct + ((1 - basePct) * Math.pow(progress, 1.2))));
+             // REGRA OFICIAL DE PROVA SOCIAL:
+             // Ativa apenas 3 dias antes do evento (3 * 24h = 72h antes) e até 5h após o início do evento
+             const startProof = targetTime - (3 * 86400000);
+             const endProof = targetTime + 18000000;
+
+             if (now.getTime() < startProof || now.getTime() > endProof) {
+                 // Fora do período de 3 dias: tag inativa (não exibe)
+                 setSocialProof(0);
+             } else {
+                 // Dentro dos 3 dias: cálculo proporcional progressivo até o início do evento
+                 const basePct = 0.60;
+                 if (now.getTime() >= targetTime) {
+                     setSocialProof(maxAt);
+                 } else {
+                     const progress = Math.min(1, Math.max(0, (now.getTime() - startProof) / (targetTime - startProof)));
+                     const at = Math.floor(maxAt * (basePct + ((1 - basePct) * Math.pow(progress, 1.2))));
+                     setSocialProof(Math.min(maxAt, Math.max(Math.floor(maxAt * basePct), at)));
+                 }
              }
-             at = Math.max(at, Math.floor(maxAt * basePct));
-             setSocialProof(at);
           }
         }
       } catch (e: any) {

@@ -155,6 +155,8 @@ export function initHomeLogic() {
                   }
               }
 
+              eventInfo.estimatedAudience = matchingRaw?.estimatedAudience || '';
+              eventInfo.rawEvent = matchingRaw;
               eventInfo.imageUrl = eventInfo.img;
               eventInfo.image = eventInfo.img;
               return eventInfo;
