@@ -997,7 +997,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
     }
 
-    const hasPhone = !!whatsapp.trim();
+    const hasPhone = !!whatsapp.replace(/\D/g, '').trim();
     const hasEmail = !!email.trim();
     const hasCpf = !!cpf.trim();
 
@@ -1135,7 +1135,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       return;
     }
 
-    const hasPhone = !!whatsapp.trim();
+    const hasPhone = !!whatsapp.replace(/\D/g, '').trim();
     const hasEmail = !!email.trim();
     const hasCpf = !!cpf.trim();
 
@@ -2123,7 +2123,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  <ValidatedInput
                     label="WhatsApp"
                     value={whatsapp}
-                    onChange={e=>setWhatsapp(formatPhone(e.target.value))}
+                    onChange={e=>{ const clean = e.target.value.replace(/\D/g, ''); setWhatsapp(clean ? formatPhone(e.target.value) : ''); }}
                     placeholder="(11) 98029-5452"
                     error={formErrors.whatsapp}
                     onClearError={() => setFormErrors({ ...formErrors, whatsapp: '', general: '' })}
@@ -2268,7 +2268,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                  <ValidatedInput
                     label="WhatsApp"
                     value={whatsapp}
-                    onChange={e=>setWhatsapp(formatPhone(e.target.value))}
+                    onChange={e=>{ const clean = e.target.value.replace(/\D/g, ''); setWhatsapp(clean ? formatPhone(e.target.value) : ''); }}
                     placeholder="(11) 98029-5452"
                     error={formErrors.whatsapp}
                     onClearError={() => setFormErrors({ ...formErrors, whatsapp: '', general: '' })}
