@@ -602,11 +602,12 @@ export function initHomeLogic() {
           if (specialEditionWrapper) specialEditionWrapper.style.display = 'flex';
           if (specialEditionText) {
               specialEditionText.innerText = rawTagUpper;
-              specialEditionText.style.color = ev.color;
+              specialEditionText.style.color = '#ffffff';
           }
           if (editionBadge) {
+              editionBadge.style.backgroundColor = 'transparent';
               editionBadge.style.color = ev.color;
-              editionBadge.style.borderColor = `${ev.color}80`;
+              editionBadge.style.borderColor = ev.color;
           }
       } else {
           if (specialEditionWrapper) specialEditionWrapper.style.display = 'none';
