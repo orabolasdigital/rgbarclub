@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StarFour, Lightning, Ticket, Cake, HandFist, Link as LinkIcon, Crown, CalendarCheck, Globe, ChatCircleDots, TShirt, Coins } from '@phosphor-icons/react';
+import { StarFour, Lightning, Ticket, Cake, Crown, CalendarCheck, Coins, Star, UserPlus } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button';
 import { motion } from 'motion/react';
 import { doc, getDoc } from 'firebase/firestore';
@@ -13,14 +13,13 @@ const renderBlockIcon = (iconName: string, color: string) => {
     case 'lightning': return <Lightning size={32} weight="fill" color={color} />;
     case 'ticket': return <Ticket size={32} weight="fill" color={color} />;
     case 'cake': return <Cake size={32} weight="fill" color={color} />;
-    case 'fist':
-    case 'hand-fist': return <HandFist size={32} weight="fill" color={color} />;
-    case 'link': return <LinkIcon size={32} weight="fill" color={color} />;
     case 'crown': return <Crown size={32} weight="fill" color={color} />;
-    case 't-shirt': return <TShirt size={32} weight="fill" color={color} />;
     case 'coins': return <Coins size={32} weight="fill" color={color} />;
     case 'calendar':
     case 'calendar-check': return <CalendarCheck size={32} weight="fill" color={color} />;
+    case 'star': return <Star size={32} weight="fill" color={color} />;
+    case 'user-plus':
+    case 'novatos': return <UserPlus size={32} weight="fill" color={color} />;
     default:
       return <StarFour size={32} weight="fill" color={color} />;
   }
@@ -52,11 +51,6 @@ export function Members() {
   const { config: wppConfig } = useWhatsApp();
   const wppNum = (wppConfig?.centralNumber || '5511926596659').replace(/\D/g, '');
 
-  const fadeUpVariant = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.175, 0.885, 0.32, 1.275] } }
-  };
-  
   const [config, setConfig] = useState<any>(null);
   const [membersConfig, setMembersConfig] = useState<any>(null);
 
@@ -74,16 +68,16 @@ export function Members() {
         } else {
            // Provide fallback for initial render if no config exists yet in firestore
            setMembersConfig({
-             title: 'Benefícios para quem é membro ou frequentador do clube',
+             title: 'VANTAGENS EXCLUSIVAS PARA QUEM FREQUENTA O CLUBE',
              blocks: [
-               { title: '1ª Hora', tag: '🔥 1ª HORA', description: 'Nas quartas, sextas e domingos, a entrada das 18h às 19h é <strong className="text-white">R$ 40</strong>. Passou desse horário, é cobrado o valor cheio de balcão.<br/><br/><span className="text-rg-gray text-xs italic">*Essa promoção não é cumulativa e pode sofrer alteração.</span>', icon: 'lightning', color: '#ff4d00', buttonText: 'Agenda', buttonLink: '/agenda' },
-               { title: 'Primeira Vez?', tag: '⚡ VOUCHER CONSUMA', description: 'Para cliente novo, se você fizer o cadastro aqui pelo site, você ganha um <strong className="text-[#22c55e]">voucher de R$ 30</strong> de consumação para usar nas quartas, quintas, sextas e domingos.', icon: 'ticket', color: '#22c55e', buttonText: 'Emitir meu Voucher', buttonLink: '/voucher' },
-               { title: 'Aniversariante', tag: '🎂 VIP NIVER', description: 'Na semana do seu aniversário, você garante uma <strong className="text-white">entrada VIP</strong> para você. Basta levar o seu RG original, na versão física ou no aplicativo oficial.<br/><br/><span className="text-rg-gray text-xs italic">Lembrando que consideramos a semana como 3 dias antes ou 3 dias após a data do seu aniversário.</span>', icon: 'cake', color: '#ffffff', buttonText: 'Consultar Whatsapp', buttonLink: `https://wa.me/${wppNum}?text=Oi%20sou%20aniversariante%20como%20fa%C3%A7o` },
-               { title: 'Membros FIST', tag: '⏳ ENCERRA EM 2027', description: 'Quem faz parte do grupo de WhatsApp dos frequentadores de Fist, paga <strong className="text-white">R$ 50 na entrada</strong> nos eventos Full Fisters (1ª sexta do mês) e Fist Night (3º sábado).<br/><br/><span className="text-rg-gray text-xs italic">Para se cadastrar e entrar no grupo, o cadastro é feito presencialmente no dia desses eventos.<br/><span class="text-amber-400 text-xs font-semibold">⚠️ Válida até 31/12/2026. A partir de 2027 deixará de existir.</span></span>', icon: 'fist', color: '#e00000', buttonText: 'Próximos Encontros', buttonLink: '/agenda' },
-               { title: 'Membros LEATHER', tag: '⏳ ENCERRA EM 2027', description: 'Nos eventos destinados ao couro (All Leather na 3ª sexta e <strong className="text-white">The Hunters</strong> no 1º sábado do mês), se você for com o dress code <strong className="text-[#a855f7]">total de couro</strong> (look completo: jaqueta, calça, cap, luvas, óculos), você não paga a entrada.<br/><span class="text-amber-400 text-xs font-semibold">⚠️ Válida até 31/12/2026. A partir de 2027 deixará de existir.</span>', icon: 't-shirt', color: '#a855f7', buttonText: 'Próximos Encontros', buttonLink: '/agenda' },
-               { title: 'Desafio VIP', tag: '⭐ DESAFIO VIP', description: 'Em alguns eventos semanais teremos desafios para os frequentadores se candidatarem. Os selecionados ganharão <strong className="text-[#eab308]">entrada cortesia + kit drink + kit banho</strong> para participar da experiência do desafio.<br/><br/><span className="text-rg-gray text-xs italic">*Consulte os eventos com desafios e fale com o staff para se candidatar.</span>', icon: 'crown', color: '#eab308', buttonText: 'Consultar Whatsapp', buttonLink: `https://wa.me/${wppNum}?text=Oi%20gostaria%20de%20saber%20sobre%20o%20Desafio%20VIP` },
-               { title: 'Juntou Ganhou', tag: '💎 PONTOS VIP', description: 'Comprando ingresso antecipado pelo site ou no balcão você acumula pontos para trocar por entradas VIPs no sábado. Juntando <strong className="text-[#38bdf8]">100 pontos</strong> ganha <strong className="text-white">1 entrada VIP</strong> para o sábado válida para o mês.<br/><br/><span className="text-rg-gray text-xs italic">*Não é cumulativo. Para ver sua pontuação, acesse a área de clientes.</span>', icon: 'coins', color: '#38bdf8', buttonText: 'Área do Cliente', buttonLink: '/clientes' },
-               { title: 'VIP Semanal', tag: '🎟️ FREQUÊNCIA', description: 'Comprando <strong className="text-white">duas entradas na mesma semana</strong> (seja antecipado pelo site ou no balcão) você ganha <strong className="text-[#f43f5e]">1 entrada cortesia</strong> para usar em até 15 dias.<br/><br/><span className="text-rg-gray text-xs italic">*Não é cumulativo. Acompanhe pela área de membros.</span>', icon: 'calendar', color: '#f43f5e', buttonText: 'Área de Membros', buttonLink: '/clientes' }
+               { title: 'Voucher Consuma', tag: '🎟️ R$ 30 CONSUMAÇÃO', description: 'Clientes que ainda não possuem cadastro no RG ganham um voucher de R$ 30 em consumação ao realizar o primeiro cadastro pelo site ou balcão. Limitado a um por CPF.', icon: 'ticket', color: '#ff4d00', buttonText: 'Quero meu voucher', buttonLink: '/voucher' },
+               { title: 'First Time', tag: '⚡ ENTRADA R$ 45', description: 'Chegue mais cedo e comece a noite com economia: entrada promocional de R$ 45 às quartas-feiras (das 18h às 19h) e aos domingos (das 16h às 17h).', icon: 'lightning', color: '#ff4d00', buttonText: 'Consultar WhatsApp', buttonLink: `https://wa.me/${wppNum}` },
+               { title: 'Novatos', tag: '🆕 ENTRADA R$ 50', description: 'Entrada promocional de R$ 50 nas sextas-feiras e nos eventos especiais THE HUNTERS: GANGBANG e VALE TUDO: NOVATOS. Exclusivo para quem nunca se cadastrou no RG.', icon: 'novatos', color: '#ff4d00', buttonText: 'Consultar WhatsApp', buttonLink: `https://wa.me/${wppNum}` },
+               { title: 'VIP Niver', tag: '🎂 ENTRADA CORTESIA', description: 'Comemore seu aniversário no RG com 1 entrada cortesia! Válido no dia do aniversário, até 3 dias antes ou até 3 dias depois. Apresente documento original com foto.', icon: 'cake', color: '#ff4d00', buttonText: 'Ver benefício', buttonLink: `https://wa.me/${wppNum}` },
+               { title: 'Semanada', tag: '📅 COMPRE 2, GANHE 1 VIP', description: 'Compre 2 ingressos na mesma semana (quarta a domingo) e ganhe 1 entrada cortesia para curtir mais uma noite no clube dentro da mesma semana.', icon: 'calendar', color: '#ff4d00', buttonText: 'CONSULTAR BENEFÍCIO', buttonLink: '/membros' },
+               { title: 'Junte e Ganhe', tag: '💎 100 PONTOS = 1 VIP', description: '20 pontos por compra antecipada e 10 pontos no balcão. Ao somar 100 pontos, troque por 1 ingresso VIP de sábado! Pontos válidos por 90 dias.', icon: 'coins', color: '#ff4d00', buttonText: 'Consultar meus pontos', buttonLink: '/membros' },
+               { title: 'Desafio da Noite', tag: '👑 EXPERIÊNCIA EXCLUSIVA', description: 'Participe dos desafios temáticos e ganhe Entrada Cortesia + Kit Consumação (água + cerveja ou refri) + Kit Banho (toalha e chinelo inclusos). Apenas frequentadores cadastrados.', icon: 'crown', color: '#ff4d00', buttonText: 'Participar do desafio', buttonLink: `https://wa.me/${wppNum}` },
+               { title: 'Top Membro', tag: '🖤 TOP 10 CONSUMO (90 DIAS)', description: 'Os 10 maiores consumidores do clube nos últimos 90 dias ganham 1 entrada cortesia para a edição especial do último sábado do mês.', icon: 'star', color: '#ff4d00', buttonText: 'Ver meu ranking', buttonLink: '/membros' }
              ]
            });
         }
@@ -114,8 +108,8 @@ export function Members() {
   return (
     <div className="w-full flex-grow flex flex-col items-center">
       <SEO 
-         title={membersConfig?.seoTitle || "Membros"} 
-         description={membersConfig?.seoDescription || "Benefícios e vantagens para membros do RG Bar Club."} 
+         title={membersConfig?.seoTitle || "Vantagens para Membros | RG Bar Club"} 
+         description={membersConfig?.seoDescription || "Benefícios e vantagens exclusivas para membros e frequentadores do RG Bar Club."} 
          keywords={membersConfig?.seoKeywords}
          image={membersConfig?.seoImage}
          ogTitle={membersConfig?.ogTitle}
@@ -125,44 +119,56 @@ export function Members() {
       <div className="w-full max-w-7xl mx-auto px-4 lg:px-8 py-10 md:py-20 flex flex-col items-center">
         <PromoBannerRenderer page="membros" position="top" />
 
+        {/* BENEFÍCIOS */}
+        <section className="w-full mb-24 mt-8">
+          <div className="text-center max-w-3xl mx-auto mb-12">
+            <h1 className="font-alfa text-2xl md:text-4xl text-white uppercase tracking-wider mb-4">
+              {membersConfig?.title || 'VANTAGENS EXCLUSIVAS PARA QUEM FREQUENTA O CLUBE'}
+            </h1>
+            <p className="font-barlow text-gray-300 text-sm md:text-base">
+              Aproveite os 8 benefícios e programas de vantagens oficiais do RG Bar Club.
+            </p>
+          </div>
 
-
-      {/* BENEFÍCIOS */}
-      <section className="w-full mb-24 mt-8">
-         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full hide-scrollbar">
-            
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full hide-scrollbar">
             {(membersConfig?.blocks || []).map((b: any, i: number) => {
-               // Render helper for colors and icons
-               const hex = b.color || '#ffffff';
-               
-               return (
-                  <div key={b.id || i} className="bg-rg-card p-6 md:p-8 flex flex-col justify-between transition-colors shadow-sm group" style={{ border: `1px solid ${hex}33` }} onMouseEnter={(e) => { e.currentTarget.style.borderColor = hex; }} onMouseLeave={(e) => { e.currentTarget.style.borderColor = `${hex}33`; }}>
-                     <div>
-                        <div className="flex justify-between items-center mb-6">
-                           <div className="flex items-center shrink-0">
-                              {renderBlockIcon(b.icon, hex)}
-                           </div>
-                           <span className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase ml-auto" style={{ backgroundColor: `${hex}1a`, color: hex, border: `1px solid ${hex}4d` }}>{b.tag}</span>
-                        </div>
-                        <h3 className="font-alfa text-xl mb-4 uppercase" style={{ color: hex }}>{b.title}</h3>
-                        <p className="font-barlow text-rg-muted mb-6" dangerouslySetInnerHTML={{ __html: (b.description || '').replace(/\r?\n/g, '<br/>') }}></p>
-                     </div>
-                     
-                     {b.buttonText && b.buttonLink && (
-                        <div className="mt-auto">
-                           <Button href={b.buttonLink} className="w-full tracking-widest uppercase text-xs hover:text-black" style={{ color: hex, borderColor: hex, backgroundColor: 'transparent' }} onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = hex; e.currentTarget.style.color = 'black'; }} onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = hex; }}>
-                               {b.buttonText}
-                           </Button>
-                        </div>
-                     )}
+              const hex = b.color || '#ff4d00';
+              
+              return (
+                <div 
+                  key={b.id || i} 
+                  className="bg-rg-card p-6 md:p-8 flex flex-col justify-between transition-all duration-300 rounded-xl group hover:translate-y-[-2px] shadow-lg border border-[#ff4d00]/20 hover:border-[#ff4d00]"
+                >
+                  <div>
+                    <div className="flex justify-between items-center mb-6">
+                      <div className="flex items-center shrink-0">
+                        {renderBlockIcon(b.icon, hex)}
+                      </div>
+                      <span className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase ml-auto rounded font-bold bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/30">
+                        {b.tag}
+                      </span>
+                    </div>
+                    <h2 className="font-alfa text-xl mb-4 uppercase text-[#ff4d00]">{b.title}</h2>
+                    <p className="font-barlow text-gray-300 text-sm leading-relaxed mb-6" dangerouslySetInnerHTML={{ __html: (b.description || '').replace(/\r?\n/g, '<br/>') }}></p>
                   </div>
-               );
+                  
+                  {b.buttonText && b.buttonLink && (
+                    <div className="mt-auto">
+                      <Button 
+                        href={b.buttonLink} 
+                        className="w-full tracking-widest uppercase text-xs font-oswald font-bold py-3 transition-all border border-[#ff4d00] text-[#ff4d00] bg-transparent hover:bg-[#ff4d00] hover:text-black"
+                      >
+                        {b.buttonText}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              );
             })}
-
-         </div>
-      </section>
+          </div>
+        </section>
       </div>
-        <PromoBannerRenderer page="membros" position="bottom" />
+      <PromoBannerRenderer page="membros" position="bottom" />
     </div>
   );
 }

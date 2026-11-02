@@ -765,14 +765,14 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     if (tipoIngresso === 'promo') {
        const cleanSub = (subTipoPromo || '').toUpperCase();
        const matchedPromo = (dbPromos || []).find((p: any) => (p.nome || '').toUpperCase() === cleanSub);
-       if (matchedPromo && matchedPromo.valor !== undefined && matchedPromo.valor > 0) {
+       if (matchedPromo && matchedPromo.valor !== undefined && matchedPromo.valor >= 0) {
           return Number(matchedPromo.valor);
        }
-       if (cleanSub === '1ª HORA' || cleanSub === '1A_HORA') return 40;
-       if (cleanSub === 'CLUB FIST') return 50;
-       if (cleanSub === 'LEATHERS' || cleanSub === 'ALL LEATHER' || cleanSub === 'ALL LETTER') return 50;
-       if (cleanSub === 'DESAFIO' || cleanSub === 'INTERATIVO') return configuredDoor !== null ? configuredDoor : defaultDoor;
-       if (subTipoPromo === 'fidelidade') return 40;
+       if (cleanSub === 'FIRST TIME' || cleanSub === '1ª HORA' || cleanSub === '1A_HORA') return 45;
+       if (cleanSub === 'NOVATOS') return 50;
+       if (cleanSub === 'DESAFIO DA NOITE' || cleanSub === 'DESAFIO' || cleanSub === 'INTERATIVO') return 0;
+       if (cleanSub === 'VIP NIVER' || cleanSub === 'SEMANADA' || cleanSub === 'JUNTE E GANHE' || cleanSub === 'TOP MEMBRO') return 0;
+       if (subTipoPromo === 'fidelidade') return 45;
        return configuredDoor !== null ? configuredDoor : defaultDoor;
     }
     
@@ -1429,18 +1429,37 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
      
      if (tipoIngresso === 'promo') {
          const evTitle = eventoCaixa?.title?.toLowerCase() || '';
-         if (subTipoPromo === 'fidelidade' || subTipoPromo === '1ª HORA' || subTipoPromo === '1a_hora') {
-            const dayOfWeek = new Date().getDay();
-            const curHour = new Date().getHours();
-            // Quartas (3) e Domingos (0) das 18h às 19h
-            const isWedOrSun = dayOfWeek === 0 || dayOfWeek === 3 || eventoCaixa?.date?.includes('Domingo') || eventoCaixa?.date?.includes('Quarta');
-            if (!isWedOrSun || curHour !== 18) {
-                alert('Promoção 1ª Hora disponível apenas Quartas e Domingos das 18h às 19h.');
+         const cleanSub = (subTipoPromo || '').toUpperCase();
+         const dayOfWeek = new Date().getDay();
+         const curHour = new Date().getHours();
+
+         if (cleanSub === 'FIRST TIME' || cleanSub === '1ª HORA' || cleanSub === '1A_HORA' || cleanSub === 'FIDELIDADE') {
+            const isWed = dayOfWeek === 3 || eventoCaixa?.date?.includes('Quarta');
+            const isSun = dayOfWeek === 0 || eventoCaixa?.date?.includes('Domingo');
+
+            if (isWed) {
+              if (curHour !== 18) {
+                alert('Promoção First Time de Quarta-feira válida apenas das 18h às 19h.');
                 return;
+              }
+            } else if (isSun) {
+              if (curHour !== 16) {
+                alert('Promoção First Time de Domingo válida apenas das 16h às 17h.');
+                return;
+              }
+            } else {
+              alert('Promoção First Time disponível apenas nas Quartas (18h-19h) e Domingos (16h-17h).');
+              return;
             }
-         } else if (subTipoPromo === 'FIST CLUB' || subTipoPromo === 'fist club') {
-            if (!evTitle.includes('fisting') && !evTitle.includes('fist')) {
-               alert('Promoção Fist Club disponível apenas em eventos Fisting Night ou Full Fist.');
+         } else if (cleanSub === 'NOVATOS') {
+            const isFriday = dayOfWeek === 5 || eventoCaixa?.date?.includes('Sexta');
+            const isSpecialEvent = evTitle.includes('hunters') || evTitle.includes('gangbang') || evTitle.includes('novatos');
+            if (!isFriday && !isSpecialEvent) {
+               alert('Promoção Novatos disponível apenas nas Sextas-feiras ou eventos THE HUNTERS: GANGBANG e VALE TUDO: NOVATOS.');
+               return;
+            }
+            if (selectedClient && !isNewlyCreatedClient && (selectedClient.visitsCount > 0 || clientVisits90Days > 0)) {
+               alert('A promoção Novatos é exclusiva para clientes sem histórico/cadastro prévio no RG.');
                return;
             }
          }
@@ -1674,11 +1693,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
              qtd: 1
           }));
         }
-      } else if (subTipoPromo?.toUpperCase() === 'DESAFIO' || subTipoPromo?.toUpperCase() === 'INTERATIVO') {
+      } else if (subTipoPromo?.toUpperCase() === 'DESAFIO' || subTipoPromo?.toUpperCase() === 'DESAFIO DA NOITE' || subTipoPromo?.toUpperCase() === 'INTERATIVO') {
         creditoPromocional = 120;
         initialItens = [
            { id: `auto_toalha_${Date.now()}`, produtoId: 'auto_toalha', nome: 'Toalha (Incluso Promo)', preco: 0, categoria: 'serviço', qtd: 1 },
-           { id: `auto_chinelo_${Date.now()}`, produtoId: 'auto_chinelo', nome: 'Chinelo (Incluso Promo)', preco: 0, categoria: 'serviço', qtd: 1 }
+           { id: `auto_chinelo_${Date.now()}`, produtoId: 'auto_chinelo', nome: 'Chinelo (Incluso Promo)', preco: 0, categoria: 'serviço', qtd: 1 },
+           { id: `auto_kit_bebida_${Date.now()}`, produtoId: 'auto_kit_bebida', nome: 'Kit Consumação (Água + Cerveja/Refri)', preco: 0, categoria: 'bebida', qtd: 1 }
         ];
       }
     }
@@ -2767,41 +2787,61 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                          const todayName = dayNames[dayIndex];
 
                          const promoCandidates = [
-                           {
-                              id: 'desafio',
-                              nome: 'DESAFIO',
-                              valor: 120,
-                              desc: 'R$ 120 crédito (entrada + consumação) + toalha e chinelo',
+                            {
+                              id: 'first_time',
+                              nome: 'FIRST TIME',
+                              valor: 45,
+                              desc: 'R$ 45,00 nas Quartas (18h-19h) e Domingos (16h-17h)',
+                              isAvailable: (todayName === 'Quarta' && currentHour === 18) || (todayName === 'Domingo' && currentHour === 16)
+                            },
+                            {
+                              id: 'novatos',
+                              nome: 'NOVATOS',
+                              valor: 50,
+                              desc: 'R$ 50,00 na 1ª visita (Sextas e eventos The Hunters / Vale Tudo)',
+                              isAvailable: todayName === 'Sexta' || eventTitle.includes('HUNTERS') || eventTitle.includes('GANGBANG') || eventTitle.includes('NOVATOS')
+                            },
+                            {
+                              id: 'desafio_noite',
+                              nome: 'DESAFIO DA NOITE',
+                              valor: 0,
+                              desc: 'Entrada Cortesia + Kit Consumação + Toalha e Chinelo inclusos',
                               isAvailable: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'].includes(todayName)
                             },
-                           {
-                             id: '1a_hora',
-                             nome: '1ª HORA',
-                             valor: 40,
-                             desc: 'R$ 40,00 até as 19h nas Quartas e Domingos',
-                             isAvailable: (todayName === 'Quarta' || todayName === 'Domingo') && currentHour < 19
-                           },
-                           {
-                             id: 'club_fist',
-                             nome: 'CLUB FIST',
-                             valor: 50,
-                             desc: 'R$ 50,00 em Fisting Night / Full Fisters',
-                             isAvailable: eventTitle.includes('FIST')
-                           },
                             {
-                              id: 'promo_all_leather',
-                              nome: 'ALL LEATHER',
-                              valor: 50,
-                              desc: 'Entrada promocional de R$ 50 nos eventos All Leather e The Hunters (válido até 31/12/2026)',
-                              isAvailable: new Date().getFullYear() < 2027 && (eventTitle.includes('LEATHER') || eventTitle.includes('HUNTERS'))
-                            }
-                          ];
+                              id: 'vip_niver',
+                              nome: 'VIP NIVER',
+                              valor: 0,
+                              desc: 'Entrada Cortesia de Aniversário (± 3 dias)',
+                              isAvailable: true
+                            },
+                            {
+                              id: 'semanada',
+                              nome: 'SEMANADA',
+                              valor: 0,
+                              desc: 'Compre 2 na mesma semana, ganhe 1 VIP na mesma semana',
+                              isAvailable: true
+                            },
+                            {
+                              id: 'junte_ganhe',
+                              nome: 'JUNTE E GANHE',
+                              valor: 0,
+                              desc: 'Resgate de 100 pontos para VIP de sábado',
+                              isAvailable: todayName === 'Sábado'
+                            },
+                            {
+                              id: 'top_membro',
+                              nome: 'TOP MEMBRO',
+                              valor: 0,
+                              desc: 'Top 10 consumidores dos últimos 90 dias (último sábado do mês)',
+                              isAvailable: todayName === 'Sábado'
+                            }];
 
                           dbPromos.forEach((p: any) => {
                             const pNameUpper = (p.nome || '').toUpperCase();
                             const isLoyaltyProgram = p.tipo === 'Pontos' || p.tipo === 'Recorrencia' || pNameUpper.includes('JUNTE') || pNameUpper.includes('SEMANAL');
                             if (isLoyaltyProgram) return;
-                            if (pNameUpper === 'LEATHERS') return;
+                            if (pNameUpper === 'LEATHERS' || pNameUpper === 'ALL LEATHER' || pNameUpper === 'CLUB FIST') return;
 
                             let avail = p.status === 'Ativa';
                             if (Array.isArray(p.diasDisponiveis) && p.diasDisponiveis.length > 0) {

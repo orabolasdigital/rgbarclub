@@ -16,109 +16,155 @@ export function PDVPromocoesManager() {
     setLoading(true);
     try {
       const snap = await getDocs(collection(db, 'promocoes'));
-      const defaultInterativo = {
-        nome: 'DESAFIO',
-        descricao: 'Crédito de R$ 120,00 para entrada + consumação + toalha e chinelo automáticos.',
-        status: 'Ativa',
-        tipo: 'Balcao',
-        valor: 120,
-        creditoConcedido: 120,
-        diasDisponiveis: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
-        eventosDisponiveis: [],
-        horarioInicio: '',
-        horarioFim: '',
-        itensAutomaticos: ['Toalha', 'Chinelo'],
-        tipoDesconto: 'Credito',
-        observacoes: 'Disponível apenas de Quarta a Domingo. Abate entrada automaticamente.',
-        updatedAt: new Date().toISOString()
-      };
-      const defaultPrimeiraHora = {
-        nome: '1ª HORA',
-        descricao: 'Entrada especial por R$ 40,00 válida até as 19:00 nas quartas, sextas e domingos.',
-        status: 'Ativa',
-        tipo: 'Balcao',
-        valor: 40,
-        creditoConcedido: 0,
-        diasDisponiveis: ['Quarta', 'Sexta', 'Domingo'],
-        eventosDisponiveis: [],
-        horarioInicio: '00:00',
-        horarioFim: '19:00',
-        itensAutomaticos: [],
-        tipoDesconto: 'ValorFixo',
-        observacoes: 'Válida nas quartas, sextas e domingos. Desabilita automaticamente após 19:00.',
-        updatedAt: new Date().toISOString()
-      };
-      const defaultClubFist = {
-        nome: 'CLUB FIST',
-        descricao: 'Entrada por R$ 50,00 nos eventos Fisting Night e Full Fisters (válido até 31/12/2026, encerra em 2027).',
-        status: 'Ativa',
-        tipo: 'Balcao',
-        valor: 50,
-        creditoConcedido: 0,
-        diasDisponiveis: [],
-        eventosDisponiveis: ['FISTING NIGHT', 'FULL FISTERS'],
-        horarioInicio: '',
-        horarioFim: '',
-        itensAutomaticos: [],
-        tipoDesconto: 'ValorFixo',
-        observacoes: 'Disponível apenas em dias dos eventos Fisting Night ou Full Fisters.',
-        updatedAt: new Date().toISOString()
-      };
-      const defaultAllLeather = {
-        nome: 'ALL LEATHER',
-        descricao: 'Entrada promocional de R$ 50 nos eventos All Letter e The Hunters (válido até 31/12/2026, encerra em 2027).',
-        status: 'Ativa',
-        tipo: 'Balcao',
-        valor: 50,
-        creditoConcedido: 0,
-        diasDisponiveis: [],
-        eventosDisponiveis: ['ALL LETTER', 'THE HUNTERS', 'ALL LEATHER', 'LEATHERS'],
-        horarioInicio: '',
-        horarioFim: '',
-        itensAutomaticos: [],
-        tipoDesconto: 'ValorFixo',
-        observacoes: 'Disponível apenas em dias dos eventos All Letter ou The Hunters.',
-        updatedAt: new Date().toISOString()
-      };
+      const defaultPromos = [
+        {
+          id: 'promo_voucher_consuma',
+          nome: 'VOUCHER CONSUMA',
+          descricao: 'R$ 30 em consumação no primeiro cadastro. Limitado a um por CPF.',
+          status: 'Ativa',
+          tipo: 'Voucher',
+          valor: 30,
+          creditoConcedido: 30,
+          diasDisponiveis: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
+          eventosDisponiveis: [],
+          horarioInicio: '',
+          horarioFim: '',
+          itensAutomaticos: [],
+          tipoDesconto: 'Credito',
+          observacoes: 'Exclusivo para novos clientes sem cadastro anterior.',
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'promo_first_time',
+          nome: 'FIRST TIME',
+          descricao: 'Entrada promocional de R$ 45 às quartas (18h-19h) e domingos (16h-17h).',
+          status: 'Ativa',
+          tipo: 'Balcao',
+          valor: 45,
+          creditoConcedido: 0,
+          diasDisponiveis: ['Quarta', 'Domingo'],
+          eventosDisponiveis: [],
+          horarioInicio: '00:00',
+          horarioFim: '19:00',
+          itensAutomaticos: [],
+          tipoDesconto: 'ValorFixo',
+          observacoes: 'Válida apenas nas quartas (18h às 19h) e domingos (16h às 17h).',
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'promo_novatos',
+          nome: 'NOVATOS',
+          descricao: 'Entrada promocional de R$ 50 nas sextas-feiras e eventos Hunters / Novatos.',
+          status: 'Ativa',
+          tipo: 'Balcao',
+          valor: 50,
+          creditoConcedido: 0,
+          diasDisponiveis: ['Sexta'],
+          eventosDisponiveis: ['THE HUNTERS: GANGBANG', 'VALE TUDO: NOVATOS'],
+          horarioInicio: '',
+          horarioFim: '',
+          itensAutomaticos: [],
+          tipoDesconto: 'ValorFixo',
+          observacoes: 'Exclusivo para clientes na 1ª visita sem cadastro prévio.',
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'promo_vip_niver',
+          nome: 'VIP NIVER',
+          descricao: 'Entrada cortesia para aniversariante no dia, 3 dias antes ou 3 dias depois.',
+          status: 'Ativa',
+          tipo: 'Cortesia',
+          valor: 0,
+          creditoConcedido: 0,
+          diasDisponiveis: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
+          eventosDisponiveis: [],
+          horarioInicio: '',
+          horarioFim: '',
+          itensAutomaticos: [],
+          tipoDesconto: 'Isencao',
+          observacoes: 'Apresentar documento de identificação original com foto.',
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'promo_semanada',
+          nome: 'SEMANADA',
+          descricao: 'Compre 2 ingressos na mesma semana e ganhe 1 VIP.',
+          status: 'Ativa',
+          tipo: 'Recorrencia',
+          valor: 0,
+          creditoConcedido: 0,
+          diasDisponiveis: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
+          eventosDisponiveis: [],
+          horarioInicio: '',
+          horarioFim: '',
+          itensAutomaticos: [],
+          tipoDesconto: 'Isencao',
+          observacoes: 'Compre 2 entradas na semana e ganhe 1 VIP na mesma semana.',
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'promo_junte_ganhe',
+          nome: 'JUNTE E GANHE',
+          descricao: '20 pts no antecipado, 10 pts no balcão. 100 pontos = 1 VIP de sábado.',
+          status: 'Ativa',
+          tipo: 'Pontos',
+          valor: 0,
+          creditoConcedido: 0,
+          diasDisponiveis: ['Sábado'],
+          eventosDisponiveis: [],
+          horarioInicio: '',
+          horarioFim: '',
+          itensAutomaticos: [],
+          tipoDesconto: 'Isencao',
+          observacoes: 'Pontos válidos por 90 dias.',
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'promo_desafio_noite',
+          nome: 'DESAFIO DA NOITE',
+          descricao: 'Entrada Cortesia + Kit Consumação + Toalha e Chinelo inclusos.',
+          status: 'Ativa',
+          tipo: 'Balcao',
+          valor: 0,
+          creditoConcedido: 120,
+          diasDisponiveis: ['Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
+          eventosDisponiveis: [],
+          horarioInicio: '',
+          horarioFim: '',
+          itensAutomaticos: ['Toalha', 'Chinelo', 'Kit Bebida'],
+          tipoDesconto: 'Experiencia',
+          observacoes: 'Apenas membros cadastrados inscritos pelo WhatsApp.',
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: 'promo_top_membro',
+          nome: 'TOP MEMBRO',
+          descricao: 'Top 10 consumidores dos últimos 90 dias ganham 1 VIP no último sábado do mês.',
+          status: 'Ativa',
+          tipo: 'Cortesia',
+          valor: 0,
+          creditoConcedido: 0,
+          diasDisponiveis: ['Sábado'],
+          eventosDisponiveis: [],
+          horarioInicio: '',
+          horarioFim: '',
+          itensAutomaticos: [],
+          tipoDesconto: 'Isencao',
+          observacoes: 'Válido para o último sábado do mês.',
+          updatedAt: new Date().toISOString()
+        }
+      ];
 
       if (snap.empty) {
-        await setDoc(doc(db, 'promocoes', 'promo_interativo'), defaultInterativo);
-        await setDoc(doc(db, 'promocoes', 'promo_primeira_hora'), defaultPrimeiraHora);
-        await setDoc(doc(db, 'promocoes', 'promo_club_fist'), defaultClubFist);
-        await setDoc(doc(db, 'promocoes', 'promo_all_leather'), defaultAllLeather);
-
-        setPromocoes([
-          { id: 'promo_interativo', ...defaultInterativo },
-          { id: 'promo_primeira_hora', ...defaultPrimeiraHora },
-          { id: 'promo_club_fist', ...defaultClubFist },
-          { id: 'promo_all_leather', ...defaultAllLeather }
-        ]);
+        for (const p of defaultPromos) {
+          await setDoc(doc(db, 'promocoes', p.id), p);
+        }
+        setPromocoes(defaultPromos);
       } else {
         const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        
-        // Ensure default promotions exist
-        const hasInterativo = data.some((p: any) => p.nome === 'DESAFIO' || p.nome === 'INTERATIVO');
-        if (!hasInterativo) {
-          await setDoc(doc(db, 'promocoes', 'promo_interativo'), defaultInterativo);
-          data.push({ id: 'promo_interativo', ...defaultInterativo });
-        }
-        const has1aHora = data.some((p: any) => p.nome === '1ª HORA');
-        if (!has1aHora) {
-          await setDoc(doc(db, 'promocoes', 'promo_primeira_hora'), defaultPrimeiraHora);
-          data.push({ id: 'promo_primeira_hora', ...defaultPrimeiraHora });
-        }
-        const hasClubFist = data.some((p: any) => p.nome === 'CLUB FIST');
-        if (!hasClubFist) {
-          await setDoc(doc(db, 'promocoes', 'promo_club_fist'), defaultClubFist);
-          data.push({ id: 'promo_club_fist', ...defaultClubFist });
-        }
-        const hasAllLeather = data.some((p: any) => p.nome === 'LEATHERS' || p.nome === 'ALL LEATHER');
-        if (!hasAllLeather) {
-          await setDoc(doc(db, 'promocoes', 'promo_all_leather'), defaultAllLeather);
-          data.push({ id: 'promo_all_leather', ...defaultAllLeather });
-        }
-
-        setPromocoes(data);
+        // Filtra para não exibir antigas descontinuadas
+        const filtered = data.filter((p: any) => p.id !== 'promo_club_fist' && p.id !== 'promo_all_leather' && p.nome !== 'CLUB FIST' && p.nome !== 'ALL LEATHER');
+        setPromocoes(filtered);
       }
     } catch (e) {
       console.error(e);

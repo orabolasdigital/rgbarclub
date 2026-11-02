@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lightning, Ticket, Cake, HandFist, Crown, CalendarCheck, TShirt, Coins, Tag, Sparkle } from '@phosphor-icons/react';
+import { Lightning, Ticket, Cake, Crown, CalendarCheck, Coins, Tag, Sparkle, Star, UserPlus } from '@phosphor-icons/react';
 import { Button } from '../components/ui/Button';
 import { collection, doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -12,13 +12,13 @@ const renderBlockIcon = (iconName: string, color: string = '#ff4d00') => {
     case 'lightning': return <Lightning size={32} weight="fill" color={color} />;
     case 'ticket': return <Ticket size={32} weight="fill" color={color} />;
     case 'cake': return <Cake size={32} weight="fill" color={color} />;
-    case 'fist':
-    case 'hand-fist': return <HandFist size={32} weight="fill" color={color} />;
     case 'crown': return <Crown size={32} weight="fill" color={color} />;
-    case 't-shirt': return <TShirt size={32} weight="fill" color={color} />;
     case 'coins': return <Coins size={32} weight="fill" color={color} />;
     case 'calendar':
     case 'calendar-check': return <CalendarCheck size={32} weight="fill" color={color} />;
+    case 'star': return <Star size={32} weight="fill" color={color} />;
+    case 'user-plus':
+    case 'novatos': return <UserPlus size={32} weight="fill" color={color} />;
     case 'tag': return <Tag size={32} weight="fill" color={color} />;
     default:
       return <Sparkle size={32} weight="fill" color={color} />;
@@ -51,7 +51,7 @@ export function Promocoes() {
 
   useEffect(() => {
     // Escuta em tempo real da coleção 'promocoes' do Firestore
-    // Integração com o Balcão PDV e garantia da exibição dos 9 benefícios obrigatórios
+    // Apresenta as 8 promoções oficiais vigentes de forma prática, resumida e padronizada
     const unsubPromos = onSnapshot(collection(db, 'promocoes'), (snapshot) => {
       const dbDocsMap = new Map<string, any>();
 
@@ -62,128 +62,80 @@ export function Promocoes() {
         dbDocsMap.set(nomeUpper, data);
       });
 
-      // Cálculo dinâmico da contagem regressiva para encerramento das promoções Clube Fisting e All Leather em 2027
-      const target2027 = new Date('2027-01-01T00:00:00');
-      const daysRemaining2027 = Math.max(0, Math.ceil((target2027.getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
-      const tag2027 = daysRemaining2027 > 0
-        ? `⏳ ENCERRA EM 2027 • RESTAM ${daysRemaining2027} DIAS`
-        : '❌ ENCERRADA EM 2027';
-
-      // Definição dos 9 cards padronizados em laranja oficial e ordenados:
-      // Linha 1: 1. Primeira Vez | 2. Primeira Hora | 3. Aniversariante
-      // Linha 2: 4. Clube Fisting | 5. All Leather | 6. Bazar Leather
-      // Linha 3: 7. VIP Semanal | 8. Junte e Ganhe | 9. Desafio do Dia
+      // Definição das 8 promoções oficiais padronizadas em laranja oficial RG:
       const orderedBeneficios: PromoItem[] = [
-        // 1. PRIMEIRA VEZ
+        // 1. VOUCHER CONSUMA
         {
-          id: 'promo_primeira_vez',
-          key: 'primeira_vez',
-          nome: 'Primeira Vez',
-          tag: '⚡ VOUCHER CONSUMA',
-          descricao: 'Vai conhecer o RG pela primeira vez? Ganhe R$ 30 em consumação! Cadastre-se e aproveite o benefício.',
+          id: 'promo_voucher_consuma',
+          key: 'voucher_consuma',
+          nome: 'Voucher Consuma',
+          tag: '🎟️ R$ 30 CONSUMAÇÃO',
+          descricao: 'Clientes que ainda não possuem cadastro no RG ganham um voucher de R$ 30 em consumação ao realizar o primeiro cadastro, pelo site ou balcão. Limitado a um por CPF.',
           icon: 'ticket',
           color: '#ff4d00',
           buttonText: 'Quero meu voucher',
           buttonLink: '/voucher'
         },
 
-        // 2. PRIMEIRA HORA
+        // 2. FIRST TIME
         {
-          id: 'promo_primeira_hora',
-          key: 'primeira_hora',
-          nome: 'Primeira Hora',
-          tag: '🔥 1ª HORA',
-          descricao: 'Entrada promocional de R$ 40, das 18h às 19h, às quartas-feiras, sextas-feiras e domingos.',
+          id: 'promo_first_time',
+          key: 'first_time',
+          nome: 'First Time',
+          tag: '⚡ ENTRADA R$ 45',
+          descricao: 'Chegue mais cedo e comece a noite com economia: entrada promocional de R$ 45 às quartas-feiras (das 18h às 19h) e aos domingos (das 16h às 17h).',
           icon: 'lightning',
           color: '#ff4d00',
           buttonText: 'Consultar promoção',
-          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, tá valendo a entrada promocional hoje?')}`
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de consultar a promoção First Time hoje.')}`
         },
 
-        // 3. ANIVERSARIANTE
+        // 3. NOVATOS
         {
-          id: 'promo_aniversariante',
-          key: 'aniversariante',
-          nome: 'Aniversariante',
-          tag: '🎂 VIP NIVER',
-          descricao: 'Entrada cortesia na semana do seu aniversário: até 3 dias antes ou depois da data. Apresente seu documento original.',
+          id: 'promo_novatos',
+          key: 'novatos',
+          nome: 'Novatos',
+          tag: '🆕 ENTRADA R$ 50',
+          descricao: 'Entrada promocional de R$ 50 nas sextas-feiras e nos eventos especiais THE HUNTERS: GANGBANG e VALE TUDO: NOVATOS. Exclusivo para quem nunca se cadastrou no RG.',
+          icon: 'user-plus',
+          color: '#ff4d00',
+          buttonText: 'Consultar no WhatsApp',
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de mais informações sobre o benefício de Novatos.')}`
+        },
+
+        // 4. VIP NIVER
+        {
+          id: 'promo_vip_niver',
+          key: 'vip_niver',
+          nome: 'VIP Niver',
+          tag: '🎂 ENTRADA CORTESIA',
+          descricao: 'Comemore seu aniversário no RG com 1 entrada cortesia! Válido no dia do aniversário, até 3 dias antes ou até 3 dias depois. Apresente documento original com foto na recepção.',
           icon: 'cake',
           color: '#ff4d00',
           buttonText: 'Ver benefício',
-          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, sou aniversariante, como faço para garantir meu benefício?')}`
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, sou aniversariante e gostaria de confirmar meu benefício VIP Niver!')}`
         },
 
-        // 4. CLUBE FISTING
+        // 5. SEMANADA
         {
-          id: 'promo_clube_fisting',
-          key: 'clube_fisting',
-          nome: 'Clube Fisting',
-          tag: tag2027,
-          descricao: 'Participa do grupo oficial Clube Fisting? Apresente sua participação na recepção e pague apenas R$ 50 nos eventos Fisting Night e Fisters.',
-          destaqueHtml: `
-            <div class="mt-3 p-2.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-barlow">
-              <span class="font-bold uppercase tracking-wider block mb-0.5">⚠️ Válida até 31/12/2026</span>
-              A partir de 1º de janeiro de 2027 esta promoção deixará de existir.
-            </div>
-          `,
-          icon: 'fist',
-          color: '#ff4d00',
-          buttonText: 'Participar do grupo',
-          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, eu gostaria de participar do Clube Fisting.')}`
-        },
-
-        // 5. ALL LEATHER
-        {
-          id: 'promo_all_leather',
-          key: 'all_leather',
-          nome: 'All Leather',
-          tag: tag2027,
-          descricao: 'Entrada promocional de R$ 50 nos eventos All Leather e The Hunters.',
-          destaqueHtml: `
-            <div class="mt-3 p-2.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-barlow">
-              <span class="font-bold uppercase tracking-wider block mb-0.5">⚠️ Válida até 31/12/2026</span>
-              A partir de 1º de janeiro de 2027 esta promoção deixará de existir.
-            </div>
-          `,
-          icon: 't-shirt',
-          color: '#ff4d00',
-          buttonText: 'Consultar no WhatsApp',
-          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de saber mais sobre a entrada promocional do All Leather e The Hunters.')}`
-        },
-
-        // 6. BAZAR LEATHER (Logo após All Leather)
-        {
-          id: 'promo_bazar_leather',
-          key: 'bazar_leather',
-          nome: 'Bazar Leather',
-          tag: '🛍️ BAZAR LEATHER',
-          descricao: 'Participe do Bazar Leather e ganhe entrada cortesia para o All Leather, realizado toda terceira sexta-feira do mês.',
-          icon: 'tag',
-          color: '#ff4d00',
-          buttonText: 'Como participar?',
-          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, como participar do Bazar Leather?')}`
-        },
-
-        // 7. VIP SEMANAL
-        {
-          id: 'promo_vip_semanal',
-          key: 'vip_semanal',
-          nome: 'VIP Semanal',
-          tag: '🎟️ FREQUÊNCIA',
-          descricao: 'Compre 2 ingressos antecipadamente no balcão, na mesma semana, e ganhe 1 ingresso VIP para utilizar nessa semana.',
+          id: 'promo_semanada',
+          key: 'semanada',
+          nome: 'Semanada',
+          tag: '📅 COMPRE 2, GANHE 1 VIP',
+          descricao: 'Compre 2 ingressos na mesma semana (quarta a domingo) e ganhe 1 entrada cortesia para curtir mais uma noite no clube dentro da mesma semana.',
           icon: 'calendar-check',
           color: '#ff4d00',
-          buttonText: 'Acessar meus benefícios',
+          buttonText: 'CONSULTAR BENEFÍCIO',
           buttonLink: '/membros'
         },
 
-        // 8. JUNTE E GANHE
+        // 6. JUNTE E GANHE
         {
           id: 'promo_junte_ganhe',
           key: 'junte_ganhe',
           nome: 'Junte e Ganhe',
-          tag: '💎 PONTOS VIP',
-          descricao: 'Acumule pontos a cada compra e troque por um ingresso VIP!',
+          tag: '💎 100 PONTOS = 1 VIP',
+          descricao: 'Acumule pontos em compras e troque por 1 ingresso VIP de sábado ao completar 100 pontos. Os pontos ficam vinculados ao seu CPF com validade de 90 dias.',
           destaqueHtml: `
             <div class="mt-4 p-3 rounded-lg bg-white/5 border border-white/10 space-y-1.5 text-xs font-barlow">
               <div class="flex items-center justify-between">
@@ -194,6 +146,10 @@ export function Promocoes() {
                 <span class="font-bold text-[#ff4d00]">10 pontos</span>
                 <span class="text-gray-300 font-normal">— Compra no balcão</span>
               </div>
+              <div class="pt-1.5 mt-1 border-t border-white/10 flex items-center justify-between">
+                <span class="font-bold text-white uppercase tracking-wider">100 pontos</span>
+                <span class="text-green-400 font-bold uppercase">= 1 VIP de Sábado</span>
+              </div>
             </div>
           `,
           icon: 'coins',
@@ -202,17 +158,30 @@ export function Promocoes() {
           buttonLink: '/membros'
         },
 
-        // 9. DESAFIO DO DIA (Último card da grade)
+        // 7. DESAFIO DA NOITE
         {
-          id: 'promo_desafio_do_dia',
-          key: 'desafio_do_dia',
-          nome: 'Desafio do Dia',
-          tag: '⭐ DESAFIO DO DIA',
-          descricao: 'Exclusivo para frequentadores! Participe do desafio do dia e ganhe entrada cortesia, kit consumação (água, cerveja ou refrigerante) e kit banho (toalhas e chinelo).',
+          id: 'promo_desafio_noite',
+          key: 'desafio_noite',
+          nome: 'Desafio da Noite',
+          tag: '👑 EXPERIÊNCIA EXCLUSIVA',
+          descricao: 'Exclusivo para frequentadores já cadastrados! Participe dos desafios temáticos e ganhe Entrada Cortesia + Kit Consumação (água + cerveja ou refrigerante) + Kit Banho (toalha e chinelo inclusos).',
           icon: 'crown',
           color: '#ff4d00',
           buttonText: 'Participar do desafio',
-          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de saber sobre o desafio do dia.')}`
+          buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de me candidatar para o Desafio da Noite.')}`
+        },
+
+        // 8. TOP MEMBRO
+        {
+          id: 'promo_top_membro',
+          key: 'top_membro',
+          nome: 'Top Membro',
+          tag: '🖤 TOP 10 CONSUMO (90 DIAS)',
+          descricao: 'Os 10 maiores consumidores do clube nos últimos 90 dias recebem automaticamente 1 entrada cortesia para aproveitar a edição especial do último sábado do mês.',
+          icon: 'star',
+          color: '#ff4d00',
+          buttonText: 'Ver meu ranking',
+          buttonLink: '/membros'
         }
       ];
 
@@ -234,11 +203,11 @@ export function Promocoes() {
   return (
     <div className="w-full flex-grow flex flex-col items-center">
       <SEO 
-        title={seoConfig?.seoTitle || "Vantagens para Membros | Promoções Vigentes 2026 | RG Bar Club"} 
-        description={seoConfig?.seoDescription || "Quem frequenta o RG tem ainda mais vantagens! Conheça os benefícios exclusivos para membros e aproveite tudo o que o clube oferece."} 
-        keywords={seoConfig?.seoKeywords || "vantagens para membros, promoções rg bar club, voucher de consumo, primeira hora, aniversariante, clube fisting, all leather, bazar leather, vip semanal, junte e ganhe, desafio do dia"}
+        title={seoConfig?.seoTitle || "Promoções e Vantagens para Membros | RG Bar Club"} 
+        description={seoConfig?.seoDescription || "Conheça as 8 promoções vigentes do RG Bar Club: Voucher Consuma, First Time, Novatos, VIP Niver, Semanada, Junte e Ganhe, Desafio da Noite e Top Membro."} 
+        keywords={seoConfig?.seoKeywords || "promoções rg bar club, vantagens membros, voucher consumo, first time, novatos, aniversariante vip niver, semanada, junte e ganhe, desafio da noite, top membro"}
         image={seoConfig?.seoImage}
-        ogTitle={seoConfig?.ogTitle || "Vantagens para Membros | RG Bar Club"}
+        ogTitle={seoConfig?.ogTitle || "Promoções Vigentes | RG Bar Club"}
         ogDescription={seoConfig?.ogDescription}
       />
 
@@ -249,13 +218,13 @@ export function Promocoes() {
         <div className="text-center max-w-3xl mb-12 animate-in fade-in">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#ff4d00]/10 border border-[#ff4d00]/30 text-[#ff4d00] font-oswald text-xs uppercase tracking-widest mb-4">
             <Tag size={16} weight="bold" />
-            <span>Promoções Vigentes 2026</span>
+            <span>Promoções Vigentes</span>
           </div>
           <h1 className="font-alfa text-3xl sm:text-4xl md:text-5xl text-white uppercase tracking-wider mb-4">
             Vantagens para Membros
           </h1>
           <p className="font-barlow font-normal text-gray-300 text-sm md:text-base leading-relaxed">
-            Quem frequenta o RG tem ainda mais vantagens! Conheça os benefícios exclusivos para membros e aproveite tudo o que o clube oferece.
+            Quem frequenta o RG tem ainda mais vantagens! Conheça os 8 benefícios exclusivos para membros e aproveite tudo o que o clube oferece.
           </p>
         </div>
 
