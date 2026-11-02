@@ -143,7 +143,10 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
           parts.push(`Destaque da noite: ${payload.highlight.trim()}`);
         }
         if (payload.hashtags || payload.tags) {
-          const tagsStr = (payload.hashtags || payload.tags || '').replace(/,/g, ' ').split(' ').filter(Boolean).map((t: string) => t.startsWith('#') ? t : `#${t}`).join(' ');
+          const rawTags = Array.isArray(payload.hashtags || payload.tags)
+            ? (payload.hashtags || payload.tags).join(' ')
+            : String(payload.hashtags || payload.tags || '');
+          const tagsStr = rawTags.replace(/,/g, ' ').split(' ').filter(Boolean).map((t: string) => t.startsWith('#') ? t : `#${t}`).join(' ');
           if (tagsStr) parts.push(tagsStr);
         }
         payload.socialShareDesc = parts.join('\n\n') || payload.description || `Confira ${payload.title} no RG Bar Club.`;
@@ -188,6 +191,13 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
     // Automatically set socialShareImage if empty
     if (!updatedEv.socialShareImage && updatedEv.imageUrl) {
       updatedEv.socialShareImage = updatedEv.imageUrl;
+    }
+    
+    if (Array.isArray(updatedEv.hashtags)) {
+      updatedEv.hashtags = updatedEv.hashtags.map((h: string) => h.startsWith('#') ? h : `#${h}`).join(' ');
+    }
+    if (Array.isArray(updatedEv.tags)) {
+      updatedEv.tags = updatedEv.tags.map((t: string) => t.startsWith('#') ? t : `#${t}`).join(' ');
     }
     
     setFormData(updatedEv);
@@ -298,17 +308,18 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
        
        const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${i.toString().padStart(2, '0')}`;
        const isSelected = Array.isArray(formData.selectedDates) && formData.selectedDates.includes(dateStr);
-       const isClickable = dayOfWeek === targetDay;
+       const isTargetDay = !isNaN(targetDay) && dayOfWeek === targetDay;
        
        days.push(
          <div 
            key={dateStr}
-           onClick={() => isClickable && toggleSelectedDate(dateStr)}
-           className={`border flex items-center justify-center p-3 text-lg transition ${
-             !isClickable ? 'opacity-20 cursor-not-allowed bg-black text-gray-500 border-white/5' :
-             isSelected ? 'bg-[#ff4d00] text-black font-oswald border-[#ff4d00] cursor-pointer hover:bg-white scale-105 shadow-[0_0_15px_rgba(255,77,0,0.5)] z-10' : 
-             'bg-[#111] text-white border-white/20 cursor-pointer hover:border-[#ff4d00] hover:text-[#ff4d00]'
+           onClick={() => toggleSelectedDate(dateStr)}
+           className={`border flex items-center justify-center p-3 text-lg transition cursor-pointer select-none ${
+             isSelected ? 'bg-[#ff4d00] text-black font-oswald font-bold border-[#ff4d00] hover:bg-white scale-105 shadow-[0_0_15px_rgba(255,77,0,0.5)] z-10' : 
+             isTargetDay ? 'bg-white/10 text-white border-white/40 hover:border-[#ff4d00] hover:text-[#ff4d00]' :
+             'bg-[#111] text-gray-300 border-white/10 hover:border-[#ff4d00] hover:text-[#ff4d00]'
            }`}
+           title={isSelected ? `Data Selecionada: ${dateStr}` : `Clique para selecionar ${dateStr}`}
          >
            {i}
          </div>
@@ -564,11 +575,16 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
                       {/* Preview das Tags / Hashtags */}
                       {(ev.tags || ev.hashtags) && (
                          <div className="flex flex-wrap gap-1 mt-1.5 opacity-70">
-                            {(ev.tags || ev.hashtags || '').replace(/,/g, ' ').split(' ').filter(Boolean).slice(0, 3).map((t: string, idx: number) => (
-                               <span key={idx} className="text-[9px] text-[#ff4d00] font-mono leading-none lowercase bg-[#ff4d00]/5 border border-[#ff4d00]/10 px-1 py-0.5 rounded-[2px]">
-                                  {t.startsWith('#') ? t : `#${t}`}
-                                </span>
-                            ))}
+                            {(() => {
+                              const raw = Array.isArray(ev.tags || ev.hashtags)
+                                ? (ev.tags || ev.hashtags).join(' ')
+                                : String(ev.tags || ev.hashtags || '');
+                              return raw.replace(/,/g, ' ').split(' ').filter(Boolean).slice(0, 3).map((t: string, idx: number) => (
+                                <span key={idx} className="text-[9px] text-[#ff4d00] font-mono leading-none lowercase bg-[#ff4d00]/5 border border-[#ff4d00]/10 px-1 py-0.5 rounded-[2px]">
+                                   {t.startsWith('#') ? t : `#${t}`}
+                                 </span>
+                              ));
+                            })()}
                          </div>
                       )}
                    </div>
@@ -903,7 +919,10 @@ export function AdminAgendaConfig({ onBack }: { onBack: () => void }) {
                           parts.push(`Destaque da noite: ${formData.highlight.trim()}`);
                         }
                         if (formData.hashtags || formData.tags) {
-                          const tagsStr = (formData.hashtags || formData.tags || '').replace(/,/g, ' ').split(' ').filter(Boolean).map((t: string) => t.startsWith('#') ? t : `#${t}`).join(' ');
+                          const raw = Array.isArray(formData.hashtags || formData.tags)
+                            ? (formData.hashtags || formData.tags).join(' ')
+                            : String(formData.hashtags || formData.tags || '');
+                          const tagsStr = raw.replace(/,/g, ' ').split(' ').filter(Boolean).map((t: string) => t.startsWith('#') ? t : `#${t}`).join(' ');
                           if (tagsStr) parts.push(tagsStr);
                         }
                         const combined = parts.join('\n\n') || formData.description || "";

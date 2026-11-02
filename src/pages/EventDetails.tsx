@@ -702,21 +702,38 @@ export function EventDetails() {
                 </div>
               )}
 
-              {(event as any).promotion && (
-                <div className="bg-black/40 border border-white/10 p-4 rounded-lg flex items-start gap-3">
-                  <i className="ph ph-tag text-2xl text-[#39b54a] shrink-0 mt-0.5"></i>
-                  <div>
-                    <h4 className="text-xs font-oswald uppercase tracking-widest text-[#39b54a] mb-1">Promoção Especial</h4>
-                    <p className="text-white/80 text-xs md:text-sm">{(event as any).promotion}</p>
+              {(() => {
+                const promo = (event as any).promotion || '';
+                const promoLower = promo.toLowerCase();
+                const isPrimeiraHoraOuSemanal = 
+                  promoLower.includes('1ª hora') || 
+                  promoLower.includes('primeira hora') || 
+                  promoLower.includes('18h às 19h') || 
+                  promoLower.includes('18h as 19h') ||
+                  promoLower.includes('quarta') || 
+                  promoLower.includes('domingo');
+                  
+                if (!promo || isPrimeiraHoraOuSemanal) return null;
+
+                return (
+                  <div className="bg-black/40 border border-white/10 p-4 rounded-lg flex items-start gap-3">
+                    <i className="ph ph-tag text-2xl text-[#39b54a] shrink-0 mt-0.5"></i>
+                    <div>
+                      <h4 className="text-xs font-oswald uppercase tracking-widest text-[#39b54a] mb-1">Promoção Especial</h4>
+                      <p className="text-white/80 text-xs md:text-sm">{promo}</p>
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
             </div>
 
             {/* Hashtags */}
             {(event as any).hashtags && (
               <div className="mt-6 pt-4 border-t border-white/5 flex flex-wrap gap-2">
-                {String((event as any).hashtags).split(' ').filter(Boolean).map((ht, idx) => (
+                {(Array.isArray((event as any).hashtags)
+                  ? (event as any).hashtags.join(' ')
+                  : String((event as any).hashtags || '')
+                ).replace(/,/g, ' ').split(' ').filter(Boolean).map((ht: string, idx: number) => (
                   <span key={idx} className="text-xs font-oswald text-white/40 hover:text-rg-orange transition-colors">
                     {ht.startsWith('#') ? ht : '#' + ht}
                   </span>
