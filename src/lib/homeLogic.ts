@@ -566,9 +566,51 @@ export function initHomeLogic() {
       if (typeof w.setHomeBannerData === 'function') {
           w.setHomeBannerData(ev);
       }
-      const tagHtml = special ? `<span class="px-2 py-0.5 border bg-black/60 font-oswald text-[10px] tracking-widest uppercase" style="border-color: ${ev.color}; color: white; border-width: 0.5px;">${special.text}</span>` : '';
-      const proximoBadge = diasAvanco > 0 ? `<span class="px-2 py-0.5 border border-[#ff4d00]/60 bg-[#ff4d00]/15 text-[#ff4d00] font-oswald text-[11px] font-bold tracking-wider uppercase shadow-[0_0_10px_rgba(255,77,0,0.25)]">PRÓXIMO EVENTO</span>` : '';
-      const txtDia = document.getElementById('txtDia'); if(txtDia) txtDia.innerHTML = `<div class="flex items-center flex-wrap gap-x-3 gap-y-1 w-full"><span class="bg-transparent text-[#ff4d00] text-[15px] md:text-[16px] font-bold tracking-wider shrink-0">${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')}</span><span class="text-white tracking-widest text-[15px] md:text-[16px] shrink-0 uppercase">${textoDia}</span>${proximoBadge}${tagHtml}</div>`;
+      function getContrastTextColor(hexColor: string) {
+          if (!hexColor || !hexColor.startsWith('#')) return '#ffffff';
+          let hex = hexColor.replace('#', '');
+          if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+          const r = parseInt(hex.substring(0, 2), 16) || 0;
+          const g = parseInt(hex.substring(2, 4), 16) || 0;
+          const b = parseInt(hex.substring(4, 6), 16) || 0;
+          const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+          return yiq >= 150 ? '#000000' : '#ffffff';
+      }
+
+      const contrastColor = getContrastTextColor(ev.color);
+      // Tag PRÓXIMO EVENTO: fundo sólido da cor do evento e texto com contraste
+      const proximoBadge = diasAvanco > 0 
+          ? `<span class="px-2.5 py-0.5 font-oswald text-[11px] font-bold tracking-wider uppercase shadow-md inline-flex items-center rounded-none" style="background-color: ${ev.color}; color: ${contrastColor}; border: 1px solid ${ev.color};">PRÓXIMO EVENTO</span>` 
+          : '';
+
+      // txtDia contém apenas Data, Dia da Semana e Tag PRÓXIMO EVENTO (sem a tag da edição ao lado)
+      const txtDia = document.getElementById('txtDia'); 
+      if(txtDia) {
+          txtDia.innerHTML = `<div class="flex items-center flex-wrap gap-x-3 gap-y-1 w-full"><span class="bg-transparent text-[#ff4d00] text-[15px] md:text-[16px] font-bold tracking-wider shrink-0">${String(d).padStart(2,'0')}/${String(m+1).padStart(2,'0')}</span><span class="text-white tracking-widest text-[15px] md:text-[16px] shrink-0 uppercase">${textoDia}</span>${proximoBadge}</div>`;
+      }
+
+      // Bloco EDIÇÃO ESPECIAL centralizado sobre a imagem
+      const specialEditionWrapper = document.getElementById('bannerSpecialEditionWrapper');
+      const specialEditionText = document.getElementById('bannerSpecialEditionText');
+      const editionBadge = document.getElementById('bannerEditionBadge');
+
+      const dTags = ev.dateTags || ev.rawEvent?.dateTags || {};
+      const foundSpecialText = dTags[dStr] || dTags[`${targetDate.getFullYear()}-${m+1}-${d}`] || (special && special.text ? special.text : null);
+
+      if (foundSpecialText && String(foundSpecialText).trim()) {
+          const rawTagUpper = String(foundSpecialText).trim().toUpperCase();
+          if (specialEditionWrapper) specialEditionWrapper.style.display = 'flex';
+          if (specialEditionText) {
+              specialEditionText.innerText = rawTagUpper;
+              specialEditionText.style.color = ev.color;
+          }
+          if (editionBadge) {
+              editionBadge.style.color = ev.color;
+              editionBadge.style.borderColor = `${ev.color}80`;
+          }
+      } else {
+          if (specialEditionWrapper) specialEditionWrapper.style.display = 'none';
+      }
       const emojiStr = ev.emoji ? `${ev.emoji} ` : (ev.rawEvent?.emoji ? `${ev.rawEvent.emoji} ` : '');
        const txtTit = document.getElementById('txtTitulo'); if(txtTit) txtTit.innerText = `${emojiStr}${ev.title}`;
       const txtDesc = document.getElementById('txtDescricao'); if(txtDesc) txtDesc.innerText = ev.desc;

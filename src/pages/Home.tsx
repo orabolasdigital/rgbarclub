@@ -716,6 +716,31 @@ export function Home() {
                     {/* Feixe de luz luminoso na cor do evento */}
                     <div className="absolute inset-0 pointer-events-none flashlight-glow hidden md:block z-10"></div>
 
+                    {/* BLOCO EDIÇÃO ESPECIAL CENTRALIZADO SOBRE A IMAGEM */}
+                    <div 
+                        id="bannerSpecialEditionWrapper" 
+                        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center text-center z-20 pointer-events-none w-full px-4"
+                        style={{ display: 'none' }}
+                    >
+                        <span 
+                            id="bannerEditionBadge" 
+                            className="font-oswald text-[10px] md:text-[11px] font-bold tracking-[0.25em] uppercase px-3 py-1 mb-2 shadow-2xl inline-block border backdrop-blur-md rounded-none"
+                            style={{
+                                backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                                color: 'var(--evento-cor-atual, #ff4d00)',
+                                borderColor: 'var(--evento-cor-atual, #ff4d00)'
+                            }}
+                        >
+                            EDIÇÃO
+                        </span>
+                        <div 
+                            id="bannerSpecialEditionText" 
+                            className="font-alfa text-xl sm:text-2xl md:text-3xl uppercase tracking-wider leading-none text-center drop-shadow-[0_4px_24px_rgba(0,0,0,1)]"
+                            style={{ color: 'var(--evento-cor-atual, #ff4d00)' }}
+                        >
+                        </div>
+                    </div>
+
                     <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#080808]/20 via-[#080808]/50 to-[#080808] md:hidden pointer-events-none"></div>
                     <div className="hidden md:block absolute top-0 bottom-0 right-0 w-32 bg-gradient-to-r from-transparent via-[#080808]/40 to-[#080808] pointer-events-none z-10"></div>
                 </div>
