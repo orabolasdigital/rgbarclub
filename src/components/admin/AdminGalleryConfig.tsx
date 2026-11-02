@@ -149,7 +149,8 @@ export function AdminGalleryConfig({ onBack }: { onBack: () => void }) {
               { label: 'Vídeo 11', image: '', link: 'https://www.xvideos.com/video.ucovupoff29/lucao_metendo_na_passivinha_fetichista' },
               { label: 'Vídeo 12', image: '', link: 'https://www.xvideos.com/video.ubhciuv99d2/lucao_tocando_uma_e_falando_putaria' },
               { label: 'Vídeo 13', image: '', link: 'https://www.xvideos.com/video.uaaaueva6f9/lucao_metendo_e_fistando' },
-              { label: 'Vídeo 14', image: '', link: 'https://www.xvideos.com/video.uamkfavba95/motoqueiro_lucas_rocha_numa_pegacao_gostosa' }
+              { label: 'Vídeo 14', image: '', link: 'https://www.xvideos.com/video.uamkfavba95/motoqueiro_lucas_rocha_numa_pegacao_gostosa' },
+              { label: 'Vídeo 15', image: '', link: 'https://scatbook.com/site/post/ab20cc59-93a1-4399-829c-fce955909dff' }
           ]},
           { title: 'Conteúdos do X e Twitter', items: [
               { label: 'Cena TT 1', image: '', link: 'https://twitter.com/i/status/1318287683710496771' },

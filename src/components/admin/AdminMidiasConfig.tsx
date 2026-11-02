@@ -81,6 +81,7 @@ export function AdminMidiasConfig() {
       { title: 'Vídeo 12', platform: 'XVIDEOS', img: '', url: 'https://www.xvideos.com/video.ubhciuv99d2/lucao_tocando_uma_e_falando_putaria' },
       { title: 'Vídeo 13', platform: 'XVIDEOS', img: '', url: 'https://www.xvideos.com/video.uaaaueva6f9/lucao_metendo_e_fistando' },
       { title: 'Vídeo 14', platform: 'XVIDEOS', img: '', url: 'https://www.xvideos.com/video.uamkfavba95/motoqueiro_lucas_rocha_numa_pegacao_gostosa' },
+      { title: 'Vídeo 15', platform: 'XVIDEOS', img: '', url: 'https://scatbook.com/site/post/ab20cc59-93a1-4399-829c-fce955909dff' },
 
       { title: 'Cena TT 1', platform: 'TWITTER / X', img: '', url: 'https://twitter.com/i/status/1318287683710496771' },
       { title: 'Cena TT 2', platform: 'TWITTER / X', img: '', url: 'https://twitter.com/i/status/1715036401006252111' },
