@@ -296,20 +296,17 @@ export function Agenda() {
     const isToday = dtMidnight.getTime() === today.getTime();
 
     let color = ev && ev.color ? ev.color : '#ff4d00';
-    let wrapperClass = "calendar-cell p-0 md:aspect-square flex flex-col justify-between group relative overflow-hidden bg-[#050505] transition-all border-[0.5px]";
+    let wrapperClass = "calendar-cell p-0 md:aspect-square flex flex-col justify-between group relative overflow-hidden bg-[#050505] transition-all";
     
-    if (ev && !isPast) {
-       if (isToday) {
-         wrapperClass += " border-[#ff4d00] border-2";
-       } else {
-         wrapperClass += " border-white/10 hover:border-[#ff4d00]";
-       }
-    } else {
-       wrapperClass += " border-white/10";
-    }
+    const wrapperStyle: React.CSSProperties = {
+       borderColor: ev ? (isPast ? `${color}40` : color) : 'rgba(255, 255, 255, 0.08)',
+       borderWidth: ev ? (isToday ? '2px' : '1px') : '0.5px',
+       borderStyle: 'solid',
+       boxShadow: ev && isToday ? `0 0 16px ${color}60` : undefined
+    };
 
     if (isToday) {
-       wrapperClass += ` shadow-[0_0_15px_rgba(255,77,0,0.3)] scale-[1.02] z-10`;
+       wrapperClass += ` scale-[1.02] z-10`;
     }
 
     if (isMobile) {
@@ -384,8 +381,9 @@ export function Agenda() {
         <div className="relative z-10 flex flex-col items-center justify-end h-full p-2 md:p-3 pb-2 text-center w-full mt-auto bg-gradient-to-t from-black/90 via-black/40 to-transparent">
            <h4 className="font-oswald text-[22px] md:text-[16px] font-semibold uppercase leading-tight mb-2 max-w-[95%] truncate drop-shadow-sm whitespace-nowrap" style={{color: color}}>{ev.emoji ? `${ev.emoji} ` : ''}{ev.title}</h4>
            {!isPast && (
-              <div className="w-full mt-1 py-1.5 md:py-1 font-oswald uppercase tracking-widest text-[11px] md:text-[10px] font-medium transition-all shadow-sm bg-black/40 backdrop-blur-md border border-[#ff4d00]/50 hover:bg-[#ff4d00] hover:border-[#ff4d00] group/btn">
-                 <span className="text-[#ff4d00] group-hover/btn:text-black transition-colors pointer-events-none drop-shadow-sm">Saiba Mais</span>
+              <div className="w-full mt-1.5 py-1.5 md:py-1 px-2.5 font-oswald uppercase tracking-[0.16em] text-[11px] md:text-[10px] font-medium transition-all duration-300 shadow-sm bg-white/10 hover:bg-white/20 backdrop-blur-md rounded-none border-0 flex items-center justify-center gap-1.5 group/btn">
+                 <span className="text-gray-300 group-hover/btn:text-white transition-colors pointer-events-none drop-shadow-sm">Saiba Mais</span>
+                 <span className="text-gray-400 group-hover/btn:text-white transition-all duration-300 transform group-hover/btn:translate-x-1 pointer-events-none text-[12px] leading-none">&rarr;</span>
               </div>
            )}
         </div>
@@ -421,13 +419,22 @@ export function Agenda() {
                key={key} 
                onClick={handleEventClick}
                className={wrapperClass + ' cursor-pointer'} 
+               style={wrapperStyle}
            >
                {cellContent}
            </div>
        );
     }
 
-    return <div key={key} className={wrapperClass}>{cellContent}</div>;
+    return (
+       <div 
+           key={key} 
+           className={wrapperClass} 
+           style={wrapperStyle}
+       >
+           {cellContent}
+       </div>
+    );
   };
 
   const handleDragEnd = (event: any, info: any) => {
