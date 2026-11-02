@@ -36,7 +36,7 @@ interface PromoItem {
   tipo?: string;
   status?: string;
   icon?: string;
-  color?: string;
+  color: string;
   buttonText?: string;
   buttonLink?: string;
 }
@@ -51,7 +51,7 @@ export function Promocoes() {
 
   useEffect(() => {
     // Escuta em tempo real da coleção 'promocoes' do Firestore
-    // Apresenta as 8 promoções oficiais vigentes de forma prática, resumida e padronizada
+    // Apresenta as 8 promoções oficiais vigentes com cores exclusivas e personalizadas por benefício
     const unsubPromos = onSnapshot(collection(db, 'promocoes'), (snapshot) => {
       const dbDocsMap = new Map<string, any>();
 
@@ -62,9 +62,9 @@ export function Promocoes() {
         dbDocsMap.set(nomeUpper, data);
       });
 
-      // Definição das 8 promoções oficiais padronizadas em laranja oficial RG:
+      // Definição das 8 promoções oficiais com cores exclusivas (título, ícone, borda e tag diferenciados):
       const orderedBeneficios: PromoItem[] = [
-        // 1. VOUCHER CONSUMA
+        // 1. VOUCHER CONSUMA - Verde Esmeralda (Crédito / Consumo)
         {
           id: 'promo_voucher_consuma',
           key: 'voucher_consuma',
@@ -72,12 +72,12 @@ export function Promocoes() {
           tag: '🎟️ R$ 30 CONSUMAÇÃO',
           descricao: 'Clientes que ainda não possuem cadastro no RG ganham um voucher de R$ 30 em consumação ao realizar o primeiro cadastro, pelo site ou balcão. Limitado a um por CPF.',
           icon: 'ticket',
-          color: '#ff4d00',
+          color: '#22C55E',
           buttonText: 'Quero meu voucher',
           buttonLink: '/voucher'
         },
 
-        // 2. FIRST TIME
+        // 2. FIRST TIME - Âmbar Dourado (Relâmpago / Entrada Rápida)
         {
           id: 'promo_first_time',
           key: 'first_time',
@@ -85,12 +85,12 @@ export function Promocoes() {
           tag: '⚡ ENTRADA R$ 45',
           descricao: 'Chegue mais cedo e comece a noite com economia: entrada promocional de R$ 45 às quartas-feiras (das 18h às 19h) e aos domingos (das 16h às 17h).',
           icon: 'lightning',
-          color: '#ff4d00',
+          color: '#F59E0B',
           buttonText: 'Consultar promoção',
           buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de consultar a promoção First Time hoje.')}`
         },
 
-        // 3. NOVATOS
+        // 3. NOVATOS - Azul Royal (Novo Integrante / Boas-Vindas)
         {
           id: 'promo_novatos',
           key: 'novatos',
@@ -98,12 +98,12 @@ export function Promocoes() {
           tag: '🆕 ENTRADA R$ 50',
           descricao: 'Entrada promocional de R$ 50 nas sextas-feiras e nos eventos especiais THE HUNTERS: GANGBANG e VALE TUDO: NOVATOS. Exclusivo para quem nunca se cadastrou no RG.',
           icon: 'user-plus',
-          color: '#ff4d00',
+          color: '#3B82F6',
           buttonText: 'Consultar no WhatsApp',
           buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de mais informações sobre o benefício de Novatos.')}`
         },
 
-        // 4. VIP NIVER
+        // 4. VIP NIVER - Rosa Magenta (Celebração / Aniversário)
         {
           id: 'promo_vip_niver',
           key: 'vip_niver',
@@ -111,12 +111,12 @@ export function Promocoes() {
           tag: '🎂 ENTRADA CORTESIA',
           descricao: 'Comemore seu aniversário no RG com 1 entrada cortesia! Válido no dia do aniversário, até 3 dias antes ou até 3 dias depois. Apresente documento original com foto na recepção.',
           icon: 'cake',
-          color: '#ff4d00',
+          color: '#EC4899',
           buttonText: 'Ver benefício',
           buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, sou aniversariante e gostaria de confirmar meu benefício VIP Niver!')}`
         },
 
-        // 5. SEMANADA
+        // 5. SEMANADA - Laranja Oficial RG (Frequência Semanal no Clube)
         {
           id: 'promo_semanada',
           key: 'semanada',
@@ -124,12 +124,12 @@ export function Promocoes() {
           tag: '📅 COMPRE 2, GANHE 1 VIP',
           descricao: 'Compre 2 ingressos na mesma semana (quarta a domingo) e ganhe 1 entrada cortesia para curtir mais uma noite no clube dentro da mesma semana.',
           icon: 'calendar-check',
-          color: '#ff4d00',
+          color: '#FF4D00',
           buttonText: 'CONSULTAR BENEFÍCIO',
           buttonLink: '/membros'
         },
 
-        // 6. JUNTE E GANHE
+        // 6. JUNTE E GANHE - Ciano Diamante (Pontos / Troca Valiosa)
         {
           id: 'promo_junte_ganhe',
           key: 'junte_ganhe',
@@ -139,26 +139,26 @@ export function Promocoes() {
           destaqueHtml: `
             <div class="mt-4 p-3 rounded-lg bg-white/5 border border-white/10 space-y-1.5 text-xs font-barlow">
               <div class="flex items-center justify-between">
-                <span class="font-bold text-[#ff4d00]">20 pontos</span>
+                <span class="font-bold text-[#06B6D4]">20 pontos</span>
                 <span class="text-gray-300 font-normal">— Compra antecipada</span>
               </div>
               <div class="flex items-center justify-between">
-                <span class="font-bold text-[#ff4d00]">10 pontos</span>
+                <span class="font-bold text-[#06B6D4]">10 pontos</span>
                 <span class="text-gray-300 font-normal">— Compra no balcão</span>
               </div>
               <div class="pt-1.5 mt-1 border-t border-white/10 flex items-center justify-between">
                 <span class="font-bold text-white uppercase tracking-wider">100 pontos</span>
-                <span class="text-green-400 font-bold uppercase">= 1 VIP de Sábado</span>
+                <span class="text-[#06B6D4] font-bold uppercase">= 1 VIP de Sábado</span>
               </div>
             </div>
           `,
           icon: 'coins',
-          color: '#ff4d00',
+          color: '#06B6D4',
           buttonText: 'Consultar meus pontos',
           buttonLink: '/membros'
         },
 
-        // 7. DESAFIO DA NOITE
+        // 7. DESAFIO DA NOITE - Púrpura Nobre (Experiência Kink Exclusiva)
         {
           id: 'promo_desafio_noite',
           key: 'desafio_noite',
@@ -166,12 +166,12 @@ export function Promocoes() {
           tag: '👑 EXPERIÊNCIA EXCLUSIVA',
           descricao: 'Exclusivo para frequentadores já cadastrados! Participe dos desafios temáticos e ganhe Entrada Cortesia + Kit Consumação (água + cerveja ou refrigerante) + Kit Banho (toalha e chinelo inclusos).',
           icon: 'crown',
-          color: '#ff4d00',
+          color: '#A855F7',
           buttonText: 'Participar do desafio',
           buttonLink: `https://wa.me/${wppNum}?text=${encodeURIComponent('Oi, gostaria de me candidatar para o Desafio da Noite.')}`
         },
 
-        // 8. TOP MEMBRO
+        // 8. TOP MEMBRO - Dourado Ouro (Top 10 do Ranking de Consumo)
         {
           id: 'promo_top_membro',
           key: 'top_membro',
@@ -179,7 +179,7 @@ export function Promocoes() {
           tag: '🖤 TOP 10 CONSUMO (90 DIAS)',
           descricao: 'Os 10 maiores consumidores do clube nos últimos 90 dias recebem automaticamente 1 entrada cortesia para aproveitar a edição especial do último sábado do mês.',
           icon: 'star',
-          color: '#ff4d00',
+          color: '#FACC15',
           buttonText: 'Ver meu ranking',
           buttonLink: '/membros'
         }
@@ -216,7 +216,7 @@ export function Promocoes() {
 
         {/* 1. CABEÇALHO DA PÁGINA */}
         <div className="text-center max-w-3xl mb-12 animate-in fade-in">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#ff4d00]/10 border border-[#ff4d00]/30 text-[#ff4d00] font-oswald text-xs uppercase tracking-widest mb-4">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-[#ff4d00] font-oswald text-xs uppercase tracking-widest mb-4">
             <Tag size={16} weight="bold" />
             <span>Promoções Vigentes</span>
           </div>
@@ -239,31 +239,49 @@ export function Promocoes() {
           <section className="w-full mb-16">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 w-full">
               {promos.map((p, idx) => {
-                const orange = '#ff4d00';
+                const cardColor = p.color || '#ff4d00';
 
                 return (
                   <div 
                     key={p.id || idx} 
-                    className="bg-[#0A0A0A] p-6 md:p-8 flex flex-col justify-between transition-all duration-300 rounded-xl group hover:translate-y-[-2px] shadow-lg border border-[#ff4d00]/20 hover:border-[#ff4d00] hover:shadow-[0_4px_25px_rgba(255,77,0,0.15)]"
+                    className="bg-[#0A0A0A] p-6 md:p-8 flex flex-col justify-between transition-all duration-300 rounded-xl group hover:translate-y-[-3px] shadow-lg"
+                    style={{
+                      border: `1px solid ${cardColor}40`,
+                      boxShadow: `0 4px 20px ${cardColor}10`
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = cardColor;
+                      e.currentTarget.style.boxShadow = `0 6px 28px ${cardColor}30`;
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = `${cardColor}40`;
+                      e.currentTarget.style.boxShadow = `0 4px 20px ${cardColor}10`;
+                    }}
                   >
                     <div>
                       {/* Ícone e Tag */}
                       <div className="flex justify-between items-center mb-6">
                         <div className="flex items-center shrink-0">
-                          {renderBlockIcon(p.icon || 'tag', orange)}
+                          {renderBlockIcon(p.icon || 'tag', cardColor)}
                         </div>
                         {p.tag && (
                           <span 
-                            className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase rounded ml-auto font-bold bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/30"
+                            className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase rounded ml-auto font-bold"
+                            style={{
+                              backgroundColor: `${cardColor}18`,
+                              color: cardColor,
+                              border: `1px solid ${cardColor}50`
+                            }}
                           >
                             {p.tag}
                           </span>
                         )}
                       </div>
 
-                      {/* Título do Benefício (Alpha Slab na cor laranja) */}
+                      {/* Título do Benefício (Alpha Slab com a cor temática exclusiva) */}
                       <h2 
-                        className="font-alfa text-xl md:text-2xl mb-3 uppercase tracking-wide text-[#ff4d00]"
+                        className="font-alfa text-xl md:text-2xl mb-3 uppercase tracking-wide"
+                        style={{ color: cardColor }}
                       >
                         {p.nome}
                       </h2>
@@ -282,12 +300,27 @@ export function Promocoes() {
                       )}
                     </div>
 
-                    {/* Botão de Ação Padronizado em Laranja */}
+                    {/* Botão de Ação Temático na cor do benefício */}
                     {p.buttonText && p.buttonLink && (
                       <div className="mt-auto pt-4 border-t border-white/5">
                         <Button 
                           href={p.buttonLink} 
-                          className="w-full tracking-widest uppercase text-xs font-oswald font-bold py-3 transition-all border border-[#ff4d00] text-[#ff4d00] bg-transparent hover:bg-[#ff4d00] hover:text-black hover:shadow-[0_0_15px_rgba(255,77,0,0.4)]"
+                          className="w-full tracking-widest uppercase text-xs font-oswald font-bold py-3 transition-all"
+                          style={{
+                            border: `1px solid ${cardColor}`,
+                            color: cardColor,
+                            backgroundColor: 'transparent'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = cardColor;
+                            e.currentTarget.style.color = '#000000';
+                            e.currentTarget.style.boxShadow = `0 0 15px ${cardColor}60`;
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = 'transparent';
+                            e.currentTarget.style.color = cardColor;
+                            e.currentTarget.style.boxShadow = 'none';
+                          }}
                         >
                           {p.buttonText}
                         </Button>

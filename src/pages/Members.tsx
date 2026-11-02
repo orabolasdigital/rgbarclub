@@ -35,18 +35,6 @@ const fallbackCommunities = [
     { title: '[RG] BRASIL', link: 'https://www.rgbarclub.com/guias/gruposwhatsapprgbarclub', icon: 'whatsapp', desc: 'Lista de links de grupos de whatsapp do Brasil todo' }
 ];
 
-const renderIcon = (c: any, className: string) => {
-    switch(c.icon) {
-        case 'calendar': return <i className={`ph ph-calendar-blank ${className}`}></i>;
-        case 'chat': return <i className={`ph ph-chat-circle-dots ${className}`}></i>;
-        case 'pig': return <i className={`ph ph-piggy-bank ${className}`}></i>;
-        case 'poop': return <i className={`ph ph-toilet ${className}`}></i>;
-        case 'fist': return <i className={`ph ph-hand-fist ${className}`}></i>;
-        case 'whatsapp': return <i className={`ph ph-whatsapp-logo ${className}`}></i>;
-        default: return <i className={`ph ph-users-three ${className}`}></i>;
-    }
-};
-
 export function Members() {
   const { config: wppConfig } = useWhatsApp();
   const wppNum = (wppConfig?.centralNumber || '5511926596659').replace(/\D/g, '');
@@ -66,18 +54,17 @@ export function Members() {
         if (membersSnap.exists()) {
            setMembersConfig(membersSnap.data());
         } else {
-           // Provide fallback for initial render if no config exists yet in firestore
            setMembersConfig({
              title: 'VANTAGENS EXCLUSIVAS PARA QUEM FREQUENTA O CLUBE',
              blocks: [
-               { title: 'Voucher Consuma', tag: '🎟️ R$ 30 CONSUMAÇÃO', description: 'Clientes que ainda não possuem cadastro no RG ganham um voucher de R$ 30 em consumação ao realizar o primeiro cadastro pelo site ou balcão. Limitado a um por CPF.', icon: 'ticket', color: '#ff4d00', buttonText: 'Quero meu voucher', buttonLink: '/voucher' },
-               { title: 'First Time', tag: '⚡ ENTRADA R$ 45', description: 'Chegue mais cedo e comece a noite com economia: entrada promocional de R$ 45 às quartas-feiras (das 18h às 19h) e aos domingos (das 16h às 17h).', icon: 'lightning', color: '#ff4d00', buttonText: 'Consultar WhatsApp', buttonLink: `https://wa.me/${wppNum}` },
-               { title: 'Novatos', tag: '🆕 ENTRADA R$ 50', description: 'Entrada promocional de R$ 50 nas sextas-feiras e nos eventos especiais THE HUNTERS: GANGBANG e VALE TUDO: NOVATOS. Exclusivo para quem nunca se cadastrou no RG.', icon: 'novatos', color: '#ff4d00', buttonText: 'Consultar WhatsApp', buttonLink: `https://wa.me/${wppNum}` },
-               { title: 'VIP Niver', tag: '🎂 ENTRADA CORTESIA', description: 'Comemore seu aniversário no RG com 1 entrada cortesia! Válido no dia do aniversário, até 3 dias antes ou até 3 dias depois. Apresente documento original com foto.', icon: 'cake', color: '#ff4d00', buttonText: 'Ver benefício', buttonLink: `https://wa.me/${wppNum}` },
-               { title: 'Semanada', tag: '📅 COMPRE 2, GANHE 1 VIP', description: 'Compre 2 ingressos na mesma semana (quarta a domingo) e ganhe 1 entrada cortesia para curtir mais uma noite no clube dentro da mesma semana.', icon: 'calendar', color: '#ff4d00', buttonText: 'CONSULTAR BENEFÍCIO', buttonLink: '/membros' },
-               { title: 'Junte e Ganhe', tag: '💎 100 PONTOS = 1 VIP', description: '20 pontos por compra antecipada e 10 pontos no balcão. Ao somar 100 pontos, troque por 1 ingresso VIP de sábado! Pontos válidos por 90 dias.', icon: 'coins', color: '#ff4d00', buttonText: 'Consultar meus pontos', buttonLink: '/membros' },
-               { title: 'Desafio da Noite', tag: '👑 EXPERIÊNCIA EXCLUSIVA', description: 'Participe dos desafios temáticos e ganhe Entrada Cortesia + Kit Consumação (água + cerveja ou refri) + Kit Banho (toalha e chinelo inclusos). Apenas frequentadores cadastrados.', icon: 'crown', color: '#ff4d00', buttonText: 'Participar do desafio', buttonLink: `https://wa.me/${wppNum}` },
-               { title: 'Top Membro', tag: '🖤 TOP 10 CONSUMO (90 DIAS)', description: 'Os 10 maiores consumidores do clube nos últimos 90 dias ganham 1 entrada cortesia para a edição especial do último sábado do mês.', icon: 'star', color: '#ff4d00', buttonText: 'Ver meu ranking', buttonLink: '/membros' }
+               { title: 'Voucher Consuma', tag: '🎟️ R$ 30 CONSUMAÇÃO', description: 'Clientes que ainda não possuem cadastro no RG ganham um voucher de R$ 30 em consumação ao realizar o primeiro cadastro pelo site ou balcão. Limitado a um por CPF.', icon: 'ticket', color: '#22C55E', buttonText: 'Quero meu voucher', buttonLink: '/voucher' },
+               { title: 'First Time', tag: '⚡ ENTRADA R$ 45', description: 'Chegue mais cedo e comece a noite com economia: entrada promocional de R$ 45 às quartas-feiras (das 18h às 19h) e aos domingos (das 16h às 17h).', icon: 'lightning', color: '#F59E0B', buttonText: 'Consultar WhatsApp', buttonLink: `https://wa.me/${wppNum}` },
+               { title: 'Novatos', tag: '🆕 ENTRADA R$ 50', description: 'Entrada promocional de R$ 50 nas sextas-feiras e nos eventos especiais THE HUNTERS: GANGBANG e VALE TUDO: NOVATOS. Exclusivo para quem nunca se cadastrou no RG.', icon: 'novatos', color: '#3B82F6', buttonText: 'Consultar WhatsApp', buttonLink: `https://wa.me/${wppNum}` },
+               { title: 'VIP Niver', tag: '🎂 ENTRADA CORTESIA', description: 'Comemore seu aniversário no RG com 1 entrada cortesia! Válido no dia do aniversário, até 3 dias antes ou até 3 dias depois. Apresente documento original com foto.', icon: 'cake', color: '#EC4899', buttonText: 'Ver benefício', buttonLink: `https://wa.me/${wppNum}` },
+               { title: 'Semanada', tag: '📅 COMPRE 2, GANHE 1 VIP', description: 'Compre 2 ingressos na mesma semana (quarta a domingo) e ganhe 1 entrada cortesia para curtir mais uma noite no clube dentro da mesma semana.', icon: 'calendar', color: '#FF4D00', buttonText: 'CONSULTAR BENEFÍCIO', buttonLink: '/membros' },
+               { title: 'Junte e Ganhe', tag: '💎 100 PONTOS = 1 VIP', description: '20 pontos por compra antecipada e 10 pontos no balcão. Ao somar 100 pontos, troque por 1 ingresso VIP de sábado! Pontos válidos por 90 dias.', icon: 'coins', color: '#06B6D4', buttonText: 'Consultar meus pontos', buttonLink: '/membros' },
+               { title: 'Desafio da Noite', tag: '👑 EXPERIÊNCIA EXCLUSIVA', description: 'Participe dos desafios temáticos e ganhe Entrada Cortesia + Kit Consumação (água + cerveja ou refri) + Kit Banho (toalha e chinelo inclusos). Apenas frequentadores cadastrados.', icon: 'crown', color: '#A855F7', buttonText: 'Participar do desafio', buttonLink: `https://wa.me/${wppNum}` },
+               { title: 'Top Membro', tag: '🖤 TOP 10 CONSUMO (90 DIAS)', description: 'Os 10 maiores consumidores do clube nos últimos 90 dias ganham 1 entrada cortesia para a edição especial do último sábado do mês.', icon: 'star', color: '#FACC15', buttonText: 'Ver meu ranking', buttonLink: '/membros' }
              ]
            });
         }
@@ -137,18 +124,42 @@ export function Members() {
               return (
                 <div 
                   key={b.id || i} 
-                  className="bg-rg-card p-6 md:p-8 flex flex-col justify-between transition-all duration-300 rounded-xl group hover:translate-y-[-2px] shadow-lg border border-[#ff4d00]/20 hover:border-[#ff4d00]"
+                  className="bg-rg-card p-6 md:p-8 flex flex-col justify-between transition-all duration-300 rounded-xl group hover:translate-y-[-3px] shadow-lg"
+                  style={{
+                    border: `1px solid ${hex}40`,
+                    boxShadow: `0 4px 20px ${hex}10`
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = hex;
+                    e.currentTarget.style.boxShadow = `0 6px 28px ${hex}30`;
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = `${hex}40`;
+                    e.currentTarget.style.boxShadow = `0 4px 20px ${hex}10`;
+                  }}
                 >
                   <div>
                     <div className="flex justify-between items-center mb-6">
                       <div className="flex items-center shrink-0">
                         {renderBlockIcon(b.icon, hex)}
                       </div>
-                      <span className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase ml-auto rounded font-bold bg-[#ff4d00]/10 text-[#ff4d00] border border-[#ff4d00]/30">
+                      <span 
+                        className="font-oswald text-[10px] md:text-xs px-3 py-1 tracking-widest uppercase ml-auto rounded font-bold"
+                        style={{
+                          backgroundColor: `${hex}18`,
+                          color: hex,
+                          border: `1px solid ${hex}50`
+                        }}
+                      >
                         {b.tag}
                       </span>
                     </div>
-                    <h2 className="font-alfa text-xl mb-4 uppercase text-[#ff4d00]">{b.title}</h2>
+                    <h2 
+                      className="font-alfa text-xl mb-4 uppercase"
+                      style={{ color: hex }}
+                    >
+                      {b.title}
+                    </h2>
                     <p className="font-barlow text-gray-300 text-sm leading-relaxed mb-6" dangerouslySetInnerHTML={{ __html: (b.description || '').replace(/\r?\n/g, '<br/>') }}></p>
                   </div>
                   
@@ -156,7 +167,22 @@ export function Members() {
                     <div className="mt-auto">
                       <Button 
                         href={b.buttonLink} 
-                        className="w-full tracking-widest uppercase text-xs font-oswald font-bold py-3 transition-all border border-[#ff4d00] text-[#ff4d00] bg-transparent hover:bg-[#ff4d00] hover:text-black"
+                        className="w-full tracking-widest uppercase text-xs font-oswald font-bold py-3 transition-all"
+                        style={{
+                          border: `1px solid ${hex}`,
+                          color: hex,
+                          backgroundColor: 'transparent'
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = hex;
+                          e.currentTarget.style.color = '#000000';
+                          e.currentTarget.style.boxShadow = `0 0 15px ${hex}60`;
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = 'transparent';
+                          e.currentTarget.style.color = hex;
+                          e.currentTarget.style.boxShadow = 'none';
+                        }}
                       >
                         {b.buttonText}
                       </Button>
