@@ -134,7 +134,6 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
 
     // FUNCIONAMENTO
     operationTitle: 'FUNCIONAMENTO',
-    operationClosedDays: 'Segunda e Terça',
     operationDays: [
       { day: 'QUARTA', openText: '18H - 23H', priceAdv: 'R$ 50,00', priceDoor: 'R$ 60,00', promo: 'R$ 40 DÁS 18H ÀS 19H' },
       { day: 'QUINTA', openText: '18H - 23H', priceAdv: 'R$ 50,00', priceDoor: 'R$ 60,00', promo: '' },
@@ -1215,10 +1214,8 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
             <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">FUNCIONAMENTO</h3>
             <div className="mb-4">
                  <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Título da Seção</label>
-                 <input type="text" value={formData.operationTitle} onChange={e => setFormData({...formData, operationTitle: e.target.value})} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none mb-3" placeholder="ex: FUNCIONAMENTO" />
+                 <input type="text" value={formData.operationTitle} onChange={e => setFormData({...formData, operationTitle: e.target.value})} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" placeholder="ex: FUNCIONAMENTO" />
                  
-                 <label className="block font-oswald text-gray-400 uppercase text-xs mb-1">Dias Fechados</label>
-                 <input type="text" value={formData.operationClosedDays} onChange={e => setFormData({...formData, operationClosedDays: e.target.value})} className="w-full bg-[#0A0A0A] border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" placeholder="ex: Segunda e Terça" />
             </div>
             <div className="space-y-4">
                {formData.operationDays.map((op, i) => (

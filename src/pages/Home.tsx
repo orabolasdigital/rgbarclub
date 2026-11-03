@@ -881,38 +881,17 @@ export function Home() {
 
         {/* FUNCIONAMENTO */}
         <div className="w-full py-16 md:py-24 px-4 md:px-8 bg-black relative flex flex-col items-center border-t border-transparent z-20" style={{ backgroundImage: 'linear-gradient(to top, rgba(255,77,0,0.03) 0%, transparent 100%)' }}>
-            <h2 className="font-alfa text-5xl md:text-6xl text-rg-orange uppercase tracking-tighter leading-none mb-6 text-center">{config?.operationTitle || 'FUNCIONAMENTO'}</h2>
-            <div className="font-oswald text-sm md:text-base lg:text-lg text-gray-200 tracking-wider uppercase flex items-center justify-center gap-2.5 mb-12 px-4 py-2">
-               <i className="ph ph-warning text-[#ff4d00] text-[24px] md:text-[28px] shrink-0"></i>
-               <span className="font-medium">Segundas e Terças Fechado para Manutenção</span>
-            </div>
+            <h2 className="font-alfa text-5xl md:text-6xl text-rg-orange uppercase tracking-tighter leading-none mb-10 md:mb-12 text-center">{config?.operationTitle || 'FUNCIONAMENTO'}</h2>
 
             <div className="relative group w-full max-w-[1400px] flex items-center justify-center">
                 <div className="flex gap-4 md:gap-5 overflow-x-auto snap-x snap-mandatory hide-scrollbar justify-start xl:justify-center w-full px-4 md:px-0" id="gradeScroll">
                     {opDaysEnriched.map((op: any, i: number) => {
-                        const getEntryLimit = (timeStr: string) => {
-                            if (!timeStr) return '';
-                            const parts = timeStr.split('-');
-                            if (parts.length < 2) return timeStr;
-                            let endStr = parts[1].trim().toUpperCase();
-                            // Parse '23H', '02H', '23:30', etc.
-                            let hourMatch = endStr.match(/(\d+)/);
-                            if (hourMatch) {
-                                let hour = parseInt(hourMatch[1], 10);
-                                let limitHour = hour - 1;
-                                if (limitHour < 0) limitHour += 24;
-                                return `${limitHour}H`;
-                            }
-                            return endStr;
-                        };
-                        const entryLimit = getEntryLimit(op.openText);
-
                         return (
                             <div key={i} className="min-w-[240px] flex-1 border border-white/10 bg-[#060606] p-7 md:p-8 text-center hover:border-gray-500 transition-colors snap-center flex flex-col justify-between group dia-card relative" data-dia={op.dayInt}>
                                 <div>
                                     <h3 className="font-alfa text-3xl md:text-4xl mb-6 tracking-wide" style={{color: '#ff4d00'}}>{op.day}</h3>
                                     <div className="font-alfa text-2xl md:text-[26px] text-white mb-2 tracking-wide leading-none">{op.openText}</div>
-                                    <div className="font-oswald text-[11px] text-gray-500 mb-8 pb-6 border-b border-white/10 uppercase tracking-widest">ENTRADA PERMITIDA ATÉ ÀS {entryLimit}</div>
+                                    <div className="font-oswald text-[11px] text-gray-500 mb-8 pb-6 border-b border-white/10 uppercase tracking-widest">ENTRADA PERMITIDA ATÉ 1 HORA ANTES DO FECHAMENTO</div>
                                     <div className="flex justify-between items-center text-[13px] font-oswald uppercase text-rg-orange mb-4">
                                         <span className="tracking-widest">ANTECIPADO</span><span className="font-alfa text-[18px]">{op.priceAdv}</span>
                                     </div>
