@@ -253,7 +253,7 @@ export function initHomeLogic() {
           currentState = {
               icon: 'gear',
               title: maintenanceTextCfg,
-              sub: 'VOLTAMOS EM BREVE A TODO VAPOR!',
+              sub: '',
               color: '#ff4d00'
           };
       } else {
@@ -394,7 +394,7 @@ export function initHomeLogic() {
                   <div style="transform: scale(1.3); margin-bottom: 25px; filter: drop-shadow(0 0 12px ${currentState.color}60);">
                       ${svgIcon}
                   </div>
-                  <div class="font-alfa text-2xl md:text-3xl lg:text-4xl text-center uppercase tracking-tight" style="color: ${currentState.color}; line-height: 1.2;">
+                  <div class="font-oswald font-light text-xl md:text-2xl lg:text-3xl text-center uppercase tracking-[0.18em]" style="color: ${currentState.color}; line-height: 1.3; font-weight: 300;">
                       ${currentState.title}
                   </div>
                   ${currentState.sub ? `

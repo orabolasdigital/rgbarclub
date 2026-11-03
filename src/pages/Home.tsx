@@ -634,7 +634,7 @@ export function Home() {
         >
             <div className="flex flex-col md:flex-row items-center justify-center text-rg-orange" style={{fontFamily: 'var(--font-alfa)'}}>
                 <div className="flex items-center">
-                    <span id="time-display" className="text-5xl md:text-[5.5rem] tracking-tight leading-none drop-shadow-[0_0_15px_rgba(255,77,0,0.5)]">00:00</span> 
+                    <span id="time-display" className="font-alfa text-5xl md:text-[5.5rem] tracking-tight leading-none drop-shadow-[0_0_15px_rgba(255,77,0,0.5)]" style={{ fontFamily: 'var(--font-alfa, "Alfa Slab One", cursive)' }}>00:00</span> 
                     <span className="text-2xl md:text-5xl mx-3 md:mx-5 text-rg-orange/80 mt-1">•</span> 
                 </div>
                 <div id="live-status-tag" className="border border-rg-orange px-6 py-2 md:px-8 md:py-2.5 text-xs md:text-lg lg:text-xl rounded-full font-oswald uppercase text-white transition-colors duration-300 bg-transparent flex items-center justify-center mt-4 md:mt-0" style={{marginTop: '0.2rem', letterSpacing: '2px'}}>
@@ -642,7 +642,7 @@ export function Home() {
                 </div>
             </div>
             
-            <div id="date-display" className="text-gray-400 opacity-60 font-barlow text-[11px] md:text-sm uppercase tracking-[0.25em] mt-5 md:mt-6">
+            <div id="date-display" className="text-rg-orange font-barlow text-[13px] md:text-[15px] uppercase tracking-[0.25em] mt-4 md:mt-5 font-bold drop-shadow-[0_0_10px_rgba(255,77,0,0.3)]">
                 Carregando data...
             </div>
             
