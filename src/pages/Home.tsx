@@ -830,10 +830,7 @@ export function Home() {
         {/* PRÓXIMOS EVENTOS CAROUSEL FETCHED FROM JS */}
         <div className="w-full max-w-[1400px] mx-auto py-16 md:py-24 px-4 md:px-8 bg-black relative z-20" id="proximosEventos">
             <div className="text-center mb-10 md:mb-12">
-                <h2 className="font-alfa text-4xl md:text-5xl text-rg-orange uppercase tracking-tighter leading-none mb-3">{config?.carouselTitle || 'EVENTOS FETICHISTAS'}</h2>
-                {config?.carouselSubtitle && (
-                    <p className="font-oswald text-xs md:text-sm text-gray-400 uppercase tracking-widest">{config.carouselSubtitle}</p>
-                )}
+                <h2 className="font-alfa text-4xl md:text-5xl text-rg-orange uppercase tracking-tighter leading-none">{config?.carouselTitle || 'EVENTOS FETICHISTAS'}</h2>
             </div>
 
             <div className="relative w-full">

@@ -752,30 +752,45 @@ export function initHomeLogic() {
       w.bannerEventDateISO = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 18, 0, 0).toISOString();
       w.bannerEventData = ev;
 
+      function getDetailedCountdownText(targetDate: Date, now: Date) {
+          const isToday = targetDate.getFullYear() === now.getFullYear() &&
+                          targetDate.getMonth() === now.getMonth() &&
+                          targetDate.getDate() === now.getDate();
+          const targetMidnight = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate()).getTime();
+          const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+          const diffDays = Math.round((targetMidnight - todayMidnight) / 86400000);
+          const diff = targetDate.getTime() - now.getTime();
+
+          if (diff < -18000000) return 'ENCERRADO';
+          if (diff < 0) return 'EVENTO EM ANDAMENTO';
+
+          if (isToday) {
+              const h = Math.floor(diff / 3600000);
+              const m = Math.floor((diff % 3600000) / 60000);
+              const s = Math.floor((diff % 60000) / 1000);
+
+              let parts: string[] = [];
+              if (h > 0) parts.push(`${h} ${h === 1 ? 'hora' : 'horas'}`);
+              if (m > 0) parts.push(`${m} ${m === 1 ? 'minuto' : 'minutos'}`);
+              if (s > 0 || (h === 0 && m === 0)) parts.push(`${s} ${s === 1 ? 'segundo' : 'segundos'}`);
+
+              let textTime = '';
+              if (parts.length === 3) textTime = `${parts[0]}, ${parts[1]} e ${parts[2]}`;
+              else if (parts.length === 2) textTime = `${parts[0]} e ${parts[1]}`;
+              else textTime = parts[0] || '0 segundos';
+
+              const verb = (h > 1 || (h === 0 && m > 1) || (h === 0 && m === 0 && s !== 1)) ? 'Faltam' : 'Falta';
+              return `${verb} ${textTime}`.toUpperCase();
+          } else {
+              if (diffDays <= 1) return 'FALTA 1 DIA';
+              return `FALTAM ${diffDays} DIAS`;
+          }
+      }
+
       // Execução imediata da contagem regressiva e prova social no banner principal
       const targetDateBanner = new Date(w.bannerEventDateISO);
       const nowB = new Date();
-      const isTodayEvent = targetDateBanner.getFullYear() === nowB.getFullYear() &&
-                           targetDateBanner.getMonth() === nowB.getMonth() &&
-                           targetDateBanner.getDate() === nowB.getDate();
-      const targetMidnight = new Date(targetDateBanner.getFullYear(), targetDateBanner.getMonth(), targetDateBanner.getDate()).getTime();
-      const todayMidnight = new Date(nowB.getFullYear(), nowB.getMonth(), nowB.getDate()).getTime();
-      const diffDays = Math.round((targetMidnight - todayMidnight) / 86400000);
-      const diffB = targetDateBanner.getTime() - nowB.getTime();
-
-      let initialTimeStr = 'ENCERRADO';
-      if (diffB < -18000000) {
-          initialTimeStr = 'ENCERRADO';
-      } else if (diffB < 0) {
-          initialTimeStr = 'EVENTO EM ANDAMENTO';
-      } else if (isTodayEvent) {
-          const hoursB = Math.floor(diffB / 3600000).toString().padStart(2, '0');
-          const minsB = Math.floor((diffB % 3600000) / 60000).toString().padStart(2, '0');
-          const secsB = Math.floor((diffB % 60000) / 1000).toString().padStart(2, '0');
-          initialTimeStr = `${hoursB}:${minsB}:${secsB}`;
-      } else {
-          initialTimeStr = diffDays <= 1 ? 'FALTA 1 DIA' : `FALTAM ${diffDays} DIAS`;
-      }
+      const initialTimeStr = getDetailedCountdownText(targetDateBanner, nowB);
 
       const cdEl = document.getElementById('countdownBanner');
       if (cdEl) cdEl.innerText = initialTimeStr;

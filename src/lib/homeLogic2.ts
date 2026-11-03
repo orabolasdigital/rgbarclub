@@ -225,6 +225,41 @@ export function runHomeLogic() {
 
     w.carouselCurrentAt = {};
             
+    function getDetailedCountdownText(targetDate: Date, now: Date) {
+        const isToday = targetDate.getFullYear() === now.getFullYear() &&
+                        targetDate.getMonth() === now.getMonth() &&
+                        targetDate.getDate() === now.getDate();
+        const targetMidnight = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate()).getTime();
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const diffDays = Math.round((targetMidnight - todayMidnight) / 86400000);
+        const diff = targetDate.getTime() - now.getTime();
+
+        if (diff < -18000000) return 'ENCERRADO';
+        if (diff < 0) return 'EVENTO EM ANDAMENTO';
+
+        if (isToday) {
+            const h = Math.floor(diff / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+
+            let parts: string[] = [];
+            if (h > 0) parts.push(`${h} ${h === 1 ? 'hora' : 'horas'}`);
+            if (m > 0) parts.push(`${m} ${m === 1 ? 'minuto' : 'minutos'}`);
+            if (s > 0 || (h === 0 && m === 0)) parts.push(`${s} ${s === 1 ? 'segundo' : 'segundos'}`);
+
+            let textTime = '';
+            if (parts.length === 3) textTime = `${parts[0]}, ${parts[1]} e ${parts[2]}`;
+            else if (parts.length === 2) textTime = `${parts[0]} e ${parts[1]}`;
+            else textTime = parts[0] || '0 segundos';
+
+            const verb = (h > 1 || (h === 0 && m > 1) || (h === 0 && m === 0 && s !== 1)) ? 'Faltam' : 'Falta';
+            return `${verb} ${textTime}`.toUpperCase();
+        } else {
+            if (diffDays <= 1) return 'FALTA 1 DIA';
+            return `FALTAM ${diffDays} DIAS`;
+        }
+    }
+
     const runTimerLogic = () => {
         if (w.HOME_CONFIG?.maintenanceNotice?.enabled) {
             const radarSec = document.getElementById('radar-section');
@@ -240,17 +275,7 @@ export function runHomeLogic() {
         
         w.carouselEventsData.forEach((event: any) => {
             const targetDate = new Date(event.dateISO);
-            const diff = targetDate.getTime() - now.getTime();
-            let timeStr = "AGORA";
-            if (diff > 0) {
-                const days = Math.floor(diff / 86400000);
-                const hours = Math.floor((diff % 86400000) / 3600000).toString().padStart(2, '0');
-                const mins = Math.floor((diff % 3600000) / 60000).toString().padStart(2, '0');
-                const secs = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
-                const isToday = targetDate.getDate() === now.getDate() && targetDate.getMonth() === now.getMonth() && targetDate.getFullYear() === now.getFullYear();
-                if (isToday) timeStr = `É HOJE DAQUI A ${hours}:${mins}:${secs}`;
-                else timeStr = `FALTAM ${days.toString().padStart(2, '0')} DIAS ${hours}:${mins}:${secs}`;
-            }
+            const timeStr = getDetailedCountdownText(targetDate, now);
             document.querySelectorAll(`[id="countdown-car-${event.id}"]`).forEach(el => (el as any).innerText = timeStr);
             
             const targetTime = targetDate.getTime();
@@ -291,35 +316,7 @@ export function runHomeLogic() {
         if (w.bannerEventDateISO && w.bannerEventData) {
             const targetDateBanner = new Date(w.bannerEventDateISO);
             
-            const isTodayEvent = targetDateBanner.getFullYear() === now.getFullYear() &&
-                                 targetDateBanner.getMonth() === now.getMonth() &&
-                                 targetDateBanner.getDate() === now.getDate();
-
-            const targetMidnight = new Date(targetDateBanner.getFullYear(), targetDateBanner.getMonth(), targetDateBanner.getDate()).getTime();
-            const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-            const diffDays = Math.round((targetMidnight - todayMidnight) / 86400000);
-            
-            const diffB = targetDateBanner.getTime() - now.getTime();
-            let timeStrB = 'ENCERRADO';
-
-            if (diffB < -18000000) { // 5 hours after start
-                timeStrB = 'ENCERRADO';
-            } else if (diffB < 0) {
-                timeStrB = w.currentRadarVibeText ? w.currentRadarVibeText.toUpperCase() : 'EVENTO EM ANDAMENTO';
-            } else if (isTodayEvent) {
-                // Quando chegar o dia do evento: ordem regressiva por horário (hora, minuto e segundo)
-                const hoursB = Math.floor(diffB / 3600000).toString().padStart(2, '0');
-                const minsB = Math.floor((diffB % 3600000) / 60000).toString().padStart(2, '0');
-                const secsB = Math.floor((diffB % 60000) / 1000).toString().padStart(2, '0');
-                timeStrB = `${hoursB}:${minsB}:${secsB}`;
-            } else {
-                // Quando não for o dia do evento: "FALTAM X DIAS" ou "FALTA 1 DIA"
-                if (diffDays <= 1) {
-                    timeStrB = 'FALTA 1 DIA';
-                } else {
-                    timeStrB = `FALTAM ${diffDays} DIAS`;
-                }
-            }
+            const timeStrB = getDetailedCountdownText(targetDateBanner, now);
 
             const updateEl = (id: string) => {
                 const el = document.getElementById(id);
