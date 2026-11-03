@@ -51,11 +51,13 @@ export function isBlacklistedOrStaff(contact: { nome?: string; email?: string; w
     'admin',
     'administrador',
     'victor la motta',
-    'victor lamotta'
+    'victor lamotta',
+    'eidi',
+    'eidi san'
   ];
 
   for (const bn of blockedNames) {
-    if (nomeLower === bn || nomeLower.includes('anderson gomes') || nomeLower.includes('marcelo dogao') || (nomeLower.includes('victor') && nomeLower.includes('motta'))) {
+    if (nomeLower === bn || nomeLower.includes('anderson gomes') || nomeLower.includes('marcelo dogao') || (nomeLower.includes('victor') && nomeLower.includes('motta')) || nomeLower === 'eidi' || nomeLower.includes('eidi san')) {
       return true;
     }
   }
@@ -67,7 +69,9 @@ export function isBlacklistedOrStaff(contact: { nome?: string; email?: string; w
     'rgbarclub33@gmail.com',
     'rgbarclubleathers@gmail.com',
     'vip@rgbarclub.com.br',
-    'victorlamotta@hotmail.com'
+    'victorlamotta@hotmail.com',
+    'simplyeidi@yahoo.com',
+    'simplyeidi@gmail.com'
   ];
 
   if (emailLower && blockedEmails.some(be => emailLower.includes(be))) {
@@ -78,6 +82,9 @@ export function isBlacklistedOrStaff(contact: { nome?: string; email?: string; w
     '11933145051',
     '5511933145051',
     '933145051',
+    '11988675200',
+    '5511988675200',
+    '988675200',
     '11983353793',
     '13992000505',
     '5511983353793',

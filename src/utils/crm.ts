@@ -394,14 +394,15 @@ export function isStaffOrBlockedAdminContact(nome?: string, email?: string, phon
     if (norm.includes('marcelo') && norm.includes('dogao')) return true;
     if (norm.includes('rogerio') && norm.includes('filgueiras')) return true;
     if (norm.includes('victor') && norm.includes('motta')) return true;
+    if (norm === 'eidi' || norm.includes('eidi san') || (norm.startsWith('eidi ') && norm.length < 15)) return true;
   }
   if (email) {
     const eNorm = email.trim().toLowerCase();
-    if (eNorm.includes('andergomes') || eNorm.includes('andersogmes') || eNorm.includes('rgbarclub') || eNorm.includes('victorlamotta')) return true;
+    if (eNorm.includes('andergomes') || eNorm.includes('andersogmes') || eNorm.includes('rgbarclub') || eNorm.includes('victorlamotta') || eNorm.includes('simplyeidi')) return true;
   }
   if (phone) {
     const digits = phone.replace(/\D/g, '');
-    if (digits.length >= 8 && (digits.includes('11983353793') || digits.includes('13992000505') || digits.includes('19996806912') || digits.includes('983353793') || digits.includes('992000505') || digits.includes('933145051'))) {
+    if (digits.length >= 8 && (digits.includes('11983353793') || digits.includes('13992000505') || digits.includes('19996806912') || digits.includes('983353793') || digits.includes('992000505') || digits.includes('933145051') || digits.includes('988675200') || digits.includes('11988675200'))) {
       return true;
     }
   }

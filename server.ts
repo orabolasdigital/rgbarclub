@@ -5853,7 +5853,9 @@ const SERVER_BLOCKED_EMAILS = [
   'jornalistarogeraugusto@hotmail.com',
   'jornalisstarogeraugusto@hotmail.com',
   'naouestrada@gmail.com',
-  'victorlamotta@hotmail.com'
+  'victorlamotta@hotmail.com',
+  'simplyeidi@yahoo.com',
+  'simplyeidi@gmail.com'
 ];
 
 const SERVER_BLOCKED_PHONES = [
@@ -5864,7 +5866,10 @@ const SERVER_BLOCKED_PHONES = [
   '996806912',
   '11933145051',
   '5511933145051',
-  '933145051'
+  '933145051',
+  '11988675200',
+  '5511988675200',
+  '988675200'
 ];
 
 const SERVER_BLOCKED_CPFS = [
@@ -5883,7 +5888,7 @@ function isBlockedCustomer(data: { email?: string; phone?: string; whatsapp?: st
     if (SERVER_BLOCKED_EMAILS.some(e => email === e || email.includes(e))) {
       return { blocked: true, reason: "E-mail bloqueado para operações no sistema." };
     }
-    if (email.includes('jornalistarogeraugusto') || email.includes('jornalisstarogeraugusto')) {
+    if (email.includes('jornalistarogeraugusto') || email.includes('jornalisstarogeraugusto') || email.includes('simplyeidi')) {
       return { blocked: true, reason: "E-mail bloqueado para operações no sistema." };
     }
   }
@@ -5892,7 +5897,7 @@ function isBlockedCustomer(data: { email?: string; phone?: string; whatsapp?: st
     if (SERVER_BLOCKED_PHONES.some(p => phone.includes(p) || phone === p || p.includes(phone))) {
       return { blocked: true, reason: "Telefone/WhatsApp bloqueado para operações no sistema." };
     }
-    if (phone.includes('19996806912') || phone.endsWith('996806912')) {
+    if (phone.includes('19996806912') || phone.endsWith('996806912') || phone.includes('988675200')) {
       return { blocked: true, reason: "Telefone/WhatsApp bloqueado para operações no sistema." };
     }
   }
@@ -5901,6 +5906,10 @@ function isBlockedCustomer(data: { email?: string; phone?: string; whatsapp?: st
     if (SERVER_BLOCKED_CPFS.includes(cpf) || cpf.includes('29597096838')) {
       return { blocked: true, reason: "CPF/Documento bloqueado para operações no sistema." };
     }
+  }
+
+  if (fullName === 'eidi' || fullName.includes('eidi san') || (fullName.startsWith('eidi ') && fullName.length < 15)) {
+    return { blocked: true, reason: 'Cadastro/Compra não autorizada no sistema (Blacklist).' };
   }
 
   if (fullName.includes('victor') && fullName.includes('motta')) {

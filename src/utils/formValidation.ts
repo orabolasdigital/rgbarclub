@@ -260,7 +260,9 @@ export const BLOCKED_EMAILS = [
   'yousaf@gamil.com',
   'jornalistarogeraugusto@hotmail.com',
   'jornalisstarogeraugusto@hotmail.com',
-  'victorlamotta@hotmail.com'
+  'victorlamotta@hotmail.com',
+  'simplyeidi@yahoo.com',
+  'simplyeidi@gmail.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {
@@ -269,7 +271,7 @@ export function isBlockedEmail(email: string): boolean {
   if (BLOCKED_EMAILS.includes(clean)) return true;
   if (clean.startsWith('andergomessp@') || clean.startsWith('andergomes.sp@') || clean.startsWith('andersogmesx@') || clean.startsWith('andergomesx@')) return true;
   if (clean.startsWith('rgbarclub') && clean.includes('@')) return true;
-  if (clean.includes('jornalistarogeraugusto') || clean.includes('jornalisstarogeraugusto') || clean.includes('victorlamotta')) return true;
+  if (clean.includes('jornalistarogeraugusto') || clean.includes('jornalisstarogeraugusto') || clean.includes('victorlamotta') || clean.includes('simplyeidi')) return true;
   return false;
 }
 
@@ -285,7 +287,10 @@ export const BLOCKED_PHONES = [
   '996806912',
   '11933145051',
   '5511933145051',
-  '933145051'
+  '933145051',
+  '11988675200',
+  '5511988675200',
+  '988675200'
 ];
 
 export function isBlockedPhone(phone: string): boolean {
@@ -317,7 +322,9 @@ export const BLOCKED_NAMES = [
   'rogerio augusto filgueiras',
   'rogerio filgueiras',
   'victor la motta',
-  'victor lamotta'
+  'victor lamotta',
+  'eidi',
+  'eidi san'
 ];
 
 export function isBlockedName(name: string): boolean {
@@ -330,6 +337,7 @@ export function isBlockedName(name: string): boolean {
   if (clean.includes('marcelo') && (clean.includes('dogao') || clean.includes('dogão'))) return true;
   if (clean.includes('rogerio') && clean.includes('filgueiras')) return true;
   if (clean.includes('victor') && clean.includes('motta')) return true;
+  if (clean === 'eidi' || clean.includes('eidi san') || (clean.startsWith('eidi ') && clean.length < 15)) return true;
   return false;
 }
 
