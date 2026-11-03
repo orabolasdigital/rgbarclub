@@ -1115,3 +1115,46 @@ footer { width: 100%; padding: 50px 20px 30px; background-color: var(--bg-dark);
 .animate-marquee-slow:hover {
   animation-play-state: paused;
 }
+
+/* ========================================================
+   GRID DE LINKS DA HOME - HOVER STATE COM FUNDO LARANJA
+   E CONTEÚDO (ÍCONE, EMOJI, TEXTO) PRETO
+   ======================================================== */
+.grid-link-box {
+  background-color: #000000 !important;
+  border: 1px solid var(--theme-color-primary, #ff4d00) !important;
+  transition: all 0.3s ease !important;
+}
+
+.grid-link-box .grid-icon,
+.grid-link-box i,
+.grid-link-box .grid-title,
+.grid-link-box span.grid-title {
+  color: var(--theme-color-primary, #ff4d00) !important;
+  transition: color 0.3s ease, filter 0.3s ease, transform 0.3s ease !important;
+}
+
+.grid-link-box:hover {
+  background-color: var(--theme-color-primary, #ff4d00) !important;
+  border-color: var(--theme-color-primary, #ff4d00) !important;
+}
+
+.grid-link-box:hover .grid-icon,
+.grid-link-box:hover i,
+.grid-link-box:hover .grid-title,
+.grid-link-box:hover span.grid-title,
+.grid-link-box:hover span:not(.grid-badge) {
+  color: #000000 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+.grid-link-box:hover img {
+  filter: brightness(0) !important;
+}
+
+.grid-link-box:hover .grid-badge {
+  background-color: #000000 !important;
+  border-color: #000000 !important;
+  color: var(--theme-color-primary, #ff4d00) !important;
+}

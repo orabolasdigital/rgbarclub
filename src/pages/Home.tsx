@@ -861,15 +861,19 @@ export function Home() {
                    );
 
                    return (
-                       <a href={item.link} key={i} className="relative flex flex-col items-center justify-center gap-4 aspect-square bg-[#000] border border-rg-orange hover:bg-rg-orange hover:border-[#000] transition-colors duration-300 group p-4 w-full">
+                       <a 
+                           href={item.link} 
+                           key={i} 
+                           className="grid-link-box relative flex flex-col items-center justify-center gap-4 aspect-square transition-all duration-300 group p-4 w-full cursor-pointer"
+                       >
                            {badgeText && (
-                               <span className="absolute top-2.5 right-2.5 border border-[#ff4d00] bg-black/70 backdrop-blur-sm text-white font-oswald font-bold text-[9px] md:text-[10px] uppercase px-2 py-0.5 rounded tracking-wider shadow-[0_0_8px_rgba(255,77,0,0.3)] transition-colors group-hover:border-black group-hover:bg-[#ff4d00] group-hover:text-black">
+                               <span className="grid-badge absolute top-2.5 right-2.5 border border-[#ff4d00] bg-black/70 backdrop-blur-sm text-white font-oswald font-bold text-[9px] md:text-[10px] uppercase px-2 py-0.5 rounded tracking-wider shadow-[0_0_8px_rgba(255,77,0,0.3)] transition-colors">
                                    {badgeText}
                                </span>
                            )}
-                           {renderIcon(item, "text-[42px] md:text-[50px] text-rg-orange group-hover:text-[#000] group-hover:scale-110 transition-all duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)] group-hover:drop-shadow-none")}
-                           <span className="font-alfa text-[14px] md:text-[16px] text-rg-orange group-hover:text-[#000] uppercase tracking-widest leading-tight text-center transition-colors duration-300">{item.title}</span>
-                       </a>
+                           {renderIcon(item, "grid-icon text-[42px] md:text-[50px] transition-all duration-300 drop-shadow-[0_0_8px_rgba(255,77,0,0.3)] group-hover:scale-110")}
+                           <span className="grid-title font-alfa text-[14px] md:text-[16px] uppercase tracking-widest leading-tight text-center transition-colors duration-300">{item.title}</span>
+                        </a>
                    );
                })}
             </div>
