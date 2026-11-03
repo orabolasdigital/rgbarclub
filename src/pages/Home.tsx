@@ -747,16 +747,16 @@ export function Home() {
                 
                 {/* Conteudo */}
                 <div className="w-full md:w-[55%] md:ml-auto p-6 md:p-10 flex flex-col justify-center relative z-10 pt-44 sm:pt-48 md:pt-10">
-                    <div className="absolute top-6 right-6 lg:top-8 lg:right-8 flex items-center gap-2 bg-[#0c0c0c]/80 backdrop-blur-md border border-white/5 px-2.5 py-1.5 shadow-xl hidden md:flex">
-                        <span className="w-2 h-2 rounded-full bg-rg-orange animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span>
-                        <span id="countdownBanner" className="font-oswald text-[11px] text-rg-orange tracking-widest uppercase">CARREGANDO...</span>
+                    <div className="absolute top-6 right-6 lg:top-8 lg:right-8 flex items-center gap-2 bg-[#121212]/90 backdrop-blur-md border border-white/20 px-3 py-1.5 md:px-3.5 md:py-1.5 shadow-2xl hidden md:flex">
+                        <span className="w-2 h-2 rounded-full bg-rg-orange animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.9)]"></span>
+                        <span id="countdownBanner" className="font-oswald text-xs md:text-sm text-white font-bold tracking-widest uppercase">CARREGANDO...</span>
                     </div>
                 
                     <div className="font-oswald text-[11px] md:text-[12px] text-gray-500 uppercase tracking-widest mb-8 flex flex-col md:flex-row md:items-center justify-between gap-1.5">
                         <span id="txtDia">BUSCANDO EVENTO...</span>
-                        <div className="flex md:hidden items-center gap-2 bg-[#0c0c0c]/80 backdrop-blur-md border border-white/5 px-2 py-1 shadow-xl mt-1 w-fit">
-                            <span className="w-1.5 h-1.5 rounded-full bg-rg-orange animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span>
-                            <span id="countdownBannerMobile" className="font-oswald text-[10px] text-rg-orange tracking-widest uppercase">CARREGANDO...</span>
+                        <div className="flex md:hidden items-center gap-2 bg-[#121212]/90 backdrop-blur-md border border-white/20 px-3 py-1 shadow-2xl mt-1 w-fit">
+                            <span className="w-1.5 h-1.5 rounded-full bg-rg-orange animate-pulse drop-shadow-[0_0_8px_rgba(255,77,0,0.9)]"></span>
+                            <span id="countdownBannerMobile" className="font-oswald text-xs text-white font-bold tracking-widest uppercase">CARREGANDO...</span>
                         </div>
                     </div>
                     
@@ -792,7 +792,7 @@ export function Home() {
                     <div className="flex flex-col gap-3 mb-6 w-full relative z-30">
                         <div id="proofTagBannerWrapper" className="flex items-center gap-3 bg-[#0c0c0c] border border-white/5 opacity-90 backdrop-blur-md px-4 py-2.5 font-oswald text-white text-[11px] md:text-[13px] uppercase tracking-widest shadow-xl w-fit" style={{ display: 'none' }}>
                             <span className="w-2.5 h-2.5 rounded-full bg-[#39b54a] drop-shadow-[0_0_8px_rgba(57,181,74,0.8)] animate-pulse"></span>
-                            <span id="proofTextBanner">CALCULANDO INTERESSADOS...</span>
+                            <span id="proofTextBanner">INTERESSADOS</span>
                         </div>
                         
                         <a 

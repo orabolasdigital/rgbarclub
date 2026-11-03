@@ -751,6 +751,66 @@ export function initHomeLogic() {
       }
       w.bannerEventDateISO = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 18, 0, 0).toISOString();
       w.bannerEventData = ev;
+
+      // Execução imediata da contagem regressiva e prova social no banner principal
+      const targetDateBanner = new Date(w.bannerEventDateISO);
+      const nowB = new Date();
+      const isTodayEvent = targetDateBanner.getFullYear() === nowB.getFullYear() &&
+                           targetDateBanner.getMonth() === nowB.getMonth() &&
+                           targetDateBanner.getDate() === nowB.getDate();
+      const targetMidnight = new Date(targetDateBanner.getFullYear(), targetDateBanner.getMonth(), targetDateBanner.getDate()).getTime();
+      const todayMidnight = new Date(nowB.getFullYear(), nowB.getMonth(), nowB.getDate()).getTime();
+      const diffDays = Math.round((targetMidnight - todayMidnight) / 86400000);
+      const diffB = targetDateBanner.getTime() - nowB.getTime();
+
+      let initialTimeStr = 'ENCERRADO';
+      if (diffB < -18000000) {
+          initialTimeStr = 'ENCERRADO';
+      } else if (diffB < 0) {
+          initialTimeStr = 'EVENTO EM ANDAMENTO';
+      } else if (isTodayEvent) {
+          const hoursB = Math.floor(diffB / 3600000).toString().padStart(2, '0');
+          const minsB = Math.floor((diffB % 3600000) / 60000).toString().padStart(2, '0');
+          const secsB = Math.floor((diffB % 60000) / 1000).toString().padStart(2, '0');
+          initialTimeStr = `${hoursB}:${minsB}:${secsB}`;
+      } else {
+          initialTimeStr = diffDays <= 1 ? 'FALTA 1 DIA' : `FALTAM ${diffDays} DIAS`;
+      }
+
+      const cdEl = document.getElementById('countdownBanner');
+      if (cdEl) cdEl.innerText = initialTimeStr;
+      const cdMobEl = document.getElementById('countdownBannerMobile');
+      if (cdMobEl) cdMobEl.innerText = initialTimeStr;
+
+      // Prova social imediata
+      const dayOfWeekB = targetDateBanner.getDay();
+      const targetTimeBanner = targetDateBanner.getTime();
+      const rawAudienceB = ev.estimatedAudience || ev.rawEvent?.estimatedAudience;
+      const maxAtB = (rawAudienceB && !isNaN(Number(rawAudienceB)) && Number(rawAudienceB) > 0)
+          ? Number(rawAudienceB)
+          : (w.HOME_CONFIG?.socialProofConfig?.[dayOfWeekB] ?? (dayOfWeekB === 6 ? 60 : (dayOfWeekB === 3 || dayOfWeekB === 4 ? 20 : 30)));
+
+      const startProofB = targetTimeBanner - (3 * 86400000);
+      const endProofB = targetTimeBanner + 18000000;
+      const isProofActiveB = nowB.getTime() >= startProofB && nowB.getTime() <= endProofB;
+
+      const pTag = document.getElementById('proofTagBannerWrapper');
+      if (pTag) pTag.style.display = isProofActiveB ? 'flex' : 'none';
+
+      if (isProofActiveB) {
+          const basePctB = 0.60;
+          let atB = maxAtB;
+          if (nowB.getTime() < targetTimeBanner) {
+              const progressB = Math.min(1, Math.max(0, (nowB.getTime() - startProofB) / (targetTimeBanner - startProofB)));
+              atB = Math.floor(maxAtB * (basePctB + ((1 - basePctB) * Math.pow(progressB, 1.2))));
+              atB = Math.min(maxAtB, Math.max(Math.floor(maxAtB * basePctB), atB));
+          }
+          const pText = document.getElementById('proofTextBanner');
+          if (pText) {
+              pText.innerHTML = `<span id="p-num-banner" style="display:inline-block; transition: transform 0.5s ease, opacity 0.5s ease;">${atB}</span> INTERESSADOS`;
+          }
+          w.currentBannerAt = atB;
+      }
   };
 
   w.renderCarousel = function() {

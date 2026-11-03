@@ -291,32 +291,44 @@ export function runHomeLogic() {
         if (w.bannerEventDateISO && w.bannerEventData) {
             const targetDateBanner = new Date(w.bannerEventDateISO);
             
+            const isTodayEvent = targetDateBanner.getFullYear() === now.getFullYear() &&
+                                 targetDateBanner.getMonth() === now.getMonth() &&
+                                 targetDateBanner.getDate() === now.getDate();
+
+            const targetMidnight = new Date(targetDateBanner.getFullYear(), targetDateBanner.getMonth(), targetDateBanner.getDate()).getTime();
+            const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            const diffDays = Math.round((targetMidnight - todayMidnight) / 86400000);
+            
             const diffB = targetDateBanner.getTime() - now.getTime();
             let timeStrB = 'ENCERRADO';
-            if (diffB > 0) {
-                const daysB = Math.floor(diffB / 86400000);
-                const hoursB = Math.floor((diffB % 86400000) / 3600000).toString().padStart(2, '0');
+
+            if (diffB < -18000000) { // 5 hours after start
+                timeStrB = 'ENCERRADO';
+            } else if (diffB < 0) {
+                timeStrB = w.currentRadarVibeText ? w.currentRadarVibeText.toUpperCase() : 'EVENTO EM ANDAMENTO';
+            } else if (isTodayEvent) {
+                // Quando chegar o dia do evento: ordem regressiva por horário (hora, minuto e segundo)
+                const hoursB = Math.floor(diffB / 3600000).toString().padStart(2, '0');
                 const minsB = Math.floor((diffB % 3600000) / 60000).toString().padStart(2, '0');
                 const secsB = Math.floor((diffB % 60000) / 1000).toString().padStart(2, '0');
-                timeStrB = daysB > 0 ? `${daysB.toString().padStart(2, '0')}D ${hoursB}:${minsB}:${secsB}` : `${hoursB}:${minsB}:${secsB}`;
+                timeStrB = `${hoursB}:${minsB}:${secsB}`;
+            } else {
+                // Quando não for o dia do evento: "FALTAM X DIAS" ou "FALTA 1 DIA"
+                if (diffDays <= 1) {
+                    timeStrB = 'FALTA 1 DIA';
+                } else {
+                    timeStrB = `FALTAM ${diffDays} DIAS`;
+                }
             }
+
             const updateEl = (id: string) => {
                 const el = document.getElementById(id);
-                if(el) {
-                    if (diffB < -18000000) { // 5 hours after start
-                        el.innerText = 'ENCERRADO';
-                    } else if (diffB < 0) {
-                        el.innerText = w.currentRadarVibeText ? w.currentRadarVibeText.toUpperCase() : 'EVENTO EM ANDAMENTO';
-                    } else {
-                        el.innerText = timeStrB;
-                    }
-                }
+                if (el) el.innerText = timeStrB;
             };
             updateEl('countdownBanner');
             updateEl('countdownBannerMobile');
 
             const dayOfWeekB = targetDateBanner.getDay();
-            
             const targetTimeBanner = targetDateBanner.getTime();
             const rawAudienceB = w.bannerEventData?.estimatedAudience || w.bannerEventData?.rawEvent?.estimatedAudience;
             const maxAtB = (rawAudienceB && !isNaN(Number(rawAudienceB)) && Number(rawAudienceB) > 0)
@@ -340,11 +352,11 @@ export function runHomeLogic() {
                     atB = Math.min(maxAtB, Math.max(Math.floor(maxAtB * basePctB), atB));
                 }
 
-                if (!w.currentBannerAt || w.currentBannerAt !== atB) {
-                    const pText = document.getElementById('proofTextBanner');
-                    if (pText) pText.innerHTML = `<span id="p-num-banner" style="display:inline-block; transition: transform 0.5s ease, opacity 0.5s ease;">${atB}</span> INTERESSADOS`;
-                    w.currentBannerAt = atB;
+                const pText = document.getElementById('proofTextBanner');
+                if (pText) {
+                    pText.innerHTML = `<span id="p-num-banner" style="display:inline-block; transition: transform 0.5s ease, opacity 0.5s ease;">${atB}</span> INTERESSADOS`;
                 }
+                w.currentBannerAt = atB;
             }
         }
     };
