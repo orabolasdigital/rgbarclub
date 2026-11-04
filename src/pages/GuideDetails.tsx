@@ -374,7 +374,7 @@ export function GuideDetails() {
             {(guide.status === 'subscriber' && !user) ? (
                 <div className="relative">
                    <div 
-                      className="prose prose-invert prose-p:font-barlow prose-p:text-gray-300 prose-p:text-lg prose-p:leading-relaxed prose-headings:font-alfa prose-headings:text-rg-orange prose-a:text-rg-orange max-w-none prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content blur-sm select-none"
+                      className="prose prose-invert max-w-none prose-p:font-barlow prose-p:text-gray-200 prose-p:text-lg sm:prose-p:text-xl prose-p:leading-relaxed prose-headings:font-oswald prose-headings:font-bold prose-headings:uppercase prose-headings:tracking-wide prose-headings:text-white prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-3 prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:text-[#ff4d00] prose-strong:text-white prose-strong:font-bold prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content blur-sm select-none"
                       dangerouslySetInnerHTML={{ __html: guide.content.substring(0, 1000) + '...' }} 
                    />
                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-md rounded-lg border border-rg-orange/30 p-8 text-center mt-20">
@@ -391,7 +391,7 @@ export function GuideDetails() {
             ) : (
                 <>
                    <div 
-                      className="prose prose-invert prose-p:font-barlow prose-p:text-gray-300 prose-p:text-lg prose-p:leading-relaxed prose-headings:font-alfa prose-headings:text-rg-orange prose-a:text-rg-orange max-w-none prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
+                      className="prose prose-invert max-w-none prose-p:font-barlow prose-p:text-gray-200 prose-p:text-lg sm:prose-p:text-xl prose-p:leading-relaxed prose-headings:font-oswald prose-headings:font-bold prose-headings:uppercase prose-headings:tracking-wide prose-headings:text-white prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-3 prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:text-[#ff4d00] prose-strong:text-white prose-strong:font-bold prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
                       dangerouslySetInnerHTML={{ __html: guide.content }} 
                    />
                    {carouselTarget && createPortal(<ClubGalleryCarousel />, carouselTarget)}

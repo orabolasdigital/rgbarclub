@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore, doc, updateDoc, getDoc } from 'firebase/firestore';
 
+import { desafiosRgGuide } from './guides_content/desafios_rg.mjs';
 import { scatRawGuide } from './guides_content/scat_raw.mjs';
 import { eventosSabadoGuide } from './guides_content/eventos_sabado.mjs';
 import { eventosSextaGuide } from './guides_content/eventos_sexta.mjs';
@@ -29,6 +30,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app, "rgbarclub");
 
 const guidesToUpdate = [
+  desafiosRgGuide,
   scatRawGuide,
   eventosSabadoGuide,
   eventosSextaGuide,
@@ -45,13 +47,12 @@ const guidesToUpdate = [
 ];
 
 async function main() {
-  console.log('Iniciando atualização de todos os 13 guias no Firestore...');
+  console.log(`Iniciando atualização de todos os ${guidesToUpdate.length} guias no Firestore com a nova estética mobile...`);
 
   for (const guide of guidesToUpdate) {
     console.log(`Atualizando guia ID: ${guide.id} (${guide.title})...`);
     const guideRef = doc(db, 'guides', guide.id);
     
-    // Check if doc exists
     const snap = await getDoc(guideRef);
     if (!snap.exists()) {
       console.warn(`[AVISO] Guia ${guide.id} não encontrado no Firestore!`);
@@ -61,35 +62,13 @@ async function main() {
     await updateDoc(guideRef, {
       content: guide.content.trim(),
       excerpt: guide.excerpt,
-      dataUltimaAtualizacao: guide.dataUltimaAtualizacao
+      dataUltimaAtualizacao: guide.dataUltimaAtualizacao || new Date('2026-10-25T14:00:00Z').getTime()
     });
 
     console.log(`✅ Guia ${guide.id} atualizado com sucesso! Tamanho do conteúdo: ${guide.content.length} caracteres.`);
   }
 
-  // Também atualizar o rodapé do guia de referência 'desafios_rg_bar_club' com a data de outubro de 2026
-  try {
-    const desafiosRef = doc(db, 'guides', 'desafios_rg_bar_club');
-    const desafiosSnap = await getDoc(desafiosRef);
-    if (desafiosSnap.exists()) {
-      let content = desafiosSnap.data().content || '';
-      if (!content.includes('Conteúdo revisado e atualizado em outubro de 2026')) {
-        content = content.replace(
-          '</div>\n  ',
-          '  <p class="text-xs text-gray-500 italic mt-3">Conteúdo revisado e atualizado em outubro de 2026.</p>\n    </div>\n  '
-        );
-        await updateDoc(desafiosRef, {
-          content,
-          dataUltimaAtualizacao: new Date('2026-10-25T14:00:00Z').getTime()
-        });
-        console.log('✅ Guia desafios_rg_bar_club rodapé sincronizado com outubro de 2026.');
-      }
-    }
-  } catch (e) {
-    console.error('Erro ao atualizar desafios_rg_bar_club', e);
-  }
-
-  console.log('\n--- TODAS AS ATUALIZAÇÕES FORAM APLICADAS COM SUCESSO! ---');
+  console.log('\n--- TODOS OS 14 GUIAS FORAM ATUALIZADOS COM SUCESSO NO FIRESTORE! ---');
   process.exit(0);
 }
 

@@ -4,16 +4,16 @@ export const eventosSabadoGuide = {
   dataUltimaAtualizacao: new Date('2026-10-25T14:00:00Z').getTime(),
   excerpt: 'Confira a programação completa de sábado no RG Bar Club: Hard Play, Piss Party, Fisting Night, Pig Rush e Novatos. Horários estendidos até às 02h, valores e regras atualizadas.',
   content: `
-    <p class="text-gray-300 leading-relaxed mb-6 text-base md:text-lg font-barlow">
+    <p class="text-gray-200 leading-relaxed mb-6 text-lg sm:text-xl font-barlow">
       O sábado no RG Bar Club é o ápice da liberdade e da vivência fetichista em São Paulo. É a nossa noite mais longa, com horário estendido das <strong>18:00 às 02:00</strong> da madrugada (com entrada permitida até 01:00), reunindo centenas de homens que buscam intensidade, fetiches reais e cumplicidade sem filtros.
     </p>
 
-    <p class="text-gray-300 leading-relaxed mb-6 text-base md:text-lg font-barlow">
+    <p class="text-gray-200 leading-relaxed mb-6 text-lg sm:text-xl font-barlow">
       Cada sábado do mês tem uma identidade própria e temática consolidada, atraindo comunidades específicas da cena fetichista masculina. A casa conta com 4 pavimentos, labirinto, darkrooms climatizados, cabines, cruzes de Santo André, corredor de duchas e bar completo.
     </p>
 
     <div class="my-8 p-6 rounded-2xl bg-[#0F0F0F] border border-[#ff4d00]/30 shadow-[0_4px_25px_rgba(255,77,0,0.15)]">
-      <h3 class="font-alfa text-xl text-[#ff4d00] uppercase tracking-wide mb-3 flex items-center gap-2">
+      <h3 class="font-oswald font-bold uppercase tracking-wider text-xl text-[#ff4d00] uppercase tracking-wide mb-3 flex items-center gap-2">
         <span>⚡ Padrão dos Sábados do RG</span>
       </h3>
       <ul class="space-y-2 text-gray-200 font-barlow text-sm md:text-base">
@@ -24,7 +24,7 @@ export const eventosSabadoGuide = {
       </ul>
     </div>
 
-    <h2 class="font-alfa text-2xl md:text-3xl text-white uppercase tracking-wider mt-12 mb-6 border-b border-white/10 pb-3">
+    <h2 class="font-oswald font-bold uppercase tracking-wider text-2xl md:text-3xl text-white uppercase tracking-wider mt-12 mb-6 border-b border-white/10 pb-3">
       🔥 As Noites Temáticas de Sábado
     </h2>
 
@@ -34,7 +34,7 @@ export const eventosSabadoGuide = {
         <div class="flex items-center gap-2 text-xs font-oswald text-[#f43f5e] uppercase tracking-widest mb-1">
           <span>⛓️ 1º Sábado do Mês • Evento HARD PLAY</span>
         </div>
-        <h3 class="font-alfa text-xl text-white uppercase tracking-wide mb-2">
+        <h3 class="font-oswald font-bold uppercase tracking-wider text-xl text-white uppercase tracking-wide mb-2">
           HARD PLAY: BDSM, Dominação e Disciplina
         </h3>
         <p class="text-gray-300 font-barlow text-sm md:text-base leading-relaxed mb-3">
@@ -51,7 +51,7 @@ export const eventosSabadoGuide = {
         <div class="flex items-center gap-2 text-xs font-oswald text-[#eab308] uppercase tracking-widest mb-1">
           <span>💦 2º Sábado do Mês • Evento PISS PARTY</span>
         </div>
-        <h3 class="font-alfa text-xl text-white uppercase tracking-wide mb-2">
+        <h3 class="font-oswald font-bold uppercase tracking-wider text-xl text-white uppercase tracking-wide mb-2">
           PISS PARTY: Watersports e Corredor Liberado
         </h3>
         <p class="text-gray-300 font-barlow text-sm md:text-base leading-relaxed mb-3">
@@ -68,7 +68,7 @@ export const eventosSabadoGuide = {
         <div class="flex items-center gap-2 text-xs font-oswald text-[#e00000] uppercase tracking-widest mb-1">
           <span>👊 3º Sábado do Mês • Evento FISTING NIGHT</span>
         </div>
-        <h3 class="font-alfa text-xl text-white uppercase tracking-wide mb-2">
+        <h3 class="font-oswald font-bold uppercase tracking-wider text-xl text-white uppercase tracking-wide mb-2">
           FISTING NIGHT: O Encontro da Comunidade Fister
         </h3>
         <p class="text-gray-300 font-barlow text-sm md:text-base leading-relaxed mb-3">
@@ -85,7 +85,7 @@ export const eventosSabadoGuide = {
         <div class="flex items-center gap-2 text-xs font-oswald text-[#22c55e] uppercase tracking-widest mb-1">
           <span>🐽 4º Sábado do Mês • Evento PIG RUSH</span>
         </div>
-        <h3 class="font-alfa text-xl text-white uppercase tracking-wide mb-2">
+        <h3 class="font-oswald font-bold uppercase tracking-wider text-xl text-white uppercase tracking-wide mb-2">
           PIG RUSH: Sujeira Consentida e Energia Primitiva
         </h3>
         <p class="text-gray-300 font-barlow text-sm md:text-base leading-relaxed mb-3">
@@ -102,7 +102,7 @@ export const eventosSabadoGuide = {
         <div class="flex items-center gap-2 text-xs font-oswald text-[#38bdf8] uppercase tracking-widest mb-1">
           <span>⚔️ 5º Sábado do Mês (Especial) • Evento NOVATOS</span>
         </div>
-        <h3 class="font-alfa text-xl text-white uppercase tracking-wide mb-2">
+        <h3 class="font-oswald font-bold uppercase tracking-wider text-xl text-white uppercase tracking-wide mb-2">
           NOVATOS: Porta de Entrada para o Fetiche
         </h3>
         <p class="text-gray-300 font-barlow text-sm md:text-base leading-relaxed mb-3">
@@ -116,7 +116,7 @@ export const eventosSabadoGuide = {
     </div>
 
     <div class="my-8 p-6 rounded-xl bg-[#0a0a0a] border border-white/15">
-      <h3 class="font-alfa text-lg text-white uppercase tracking-wide mb-2 flex items-center gap-2">
+      <h3 class="font-oswald font-bold uppercase tracking-wider text-lg text-white uppercase tracking-wide mb-2 flex items-center gap-2">
         <span>💡 Dicas Importantes para os Sábados</span>
       </h3>
       <p class="text-gray-400 font-barlow text-sm leading-relaxed mb-2">
@@ -127,20 +127,58 @@ export const eventosSabadoGuide = {
       </p>
     </div>
 
-    <div class="my-8 text-center">
+    <div class="my-10 text-center not-prose">
       <a 
         href="/agenda"
-        class="inline-flex items-center gap-2 bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-black py-4 px-8 rounded-xl shadow-[0_0_25px_rgba(255,77,0,0.4)] hover:bg-white hover:text-[#ff4d00] transition-all text-sm md:text-base"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn-action inline-flex items-center justify-center gap-2 bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-black py-4 px-8 rounded-xl border-2 border-[#ff4d00] hover:bg-black hover:text-[#ff4d00] hover:border-[#ff4d00] transition-all text-base md:text-lg shadow-[0_0_25px_rgba(255,77,0,0.35)] active:scale-95 cursor-pointer select-none"
       >
         <span>Ver Próximos Sábados na Agenda Oficial</span>
       </a>
     </div>
 
-    <div class="mt-14 pt-8 border-t border-white/10 text-xs font-barlow text-gray-400 space-y-1">
-      <p><strong>📍 RG Bar Club</strong> — Rua Rio Grande, 33, Vila Mariana, São Paulo/SP</p>
-      <p><strong>⏰ Funcionamento aos Sábados:</strong> das 18:00 às 02:00 (Entrada até 01:00)</p>
-      <p><strong>🌐 Programação Completa:</strong> <a href="/agenda" class="text-[#ff4d00] underline">rgbarclub.com/agenda</a></p>
-      <p class="text-xs text-gray-500 italic mt-3">Conteúdo revisado e atualizado em outubro de 2026.</p>
+        <div class="mt-14 pt-8 border-t border-white/15 not-prose">
+      <div class="p-6 md:p-8 rounded-2xl bg-black/80 border border-[#ff4d00]/30 shadow-[0_4px_30px_rgba(255,77,0,0.1)]">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="text-2xl">📍</span>
+          <h4 class="font-oswald font-bold text-xl md:text-2xl text-white uppercase tracking-wider">
+            RG BAR CLUB • SÃO PAULO
+          </h4>
+        </div>
+        
+        <div class="space-y-3 font-barlow text-base md:text-lg text-gray-200 leading-relaxed">
+          <p class="flex items-start gap-2">
+            <span class="text-[#ff4d00] font-bold">📍</span>
+            <span><strong>Endereço:</strong> Rua Rio Grande, 33 - Vila Mariana, São Paulo/SP (A 500m do Metrô Ana Rosa).</span>
+          </p>
+          <p class="flex items-start gap-2">
+            <span class="text-[#ff4d00] font-bold">⏰</span>
+            <span><strong>Funcionamento:</strong> Quarta a Domingo a partir das 18h.<br/>
+            <span class="text-gray-400 text-sm md:text-base">• Quartas, Quintas e Sextas: 18h às 23h (Entrada até 22h)<br/>
+            • Sábados: 18h às 02h (Entrada até 01h)<br/>
+            • Domingos: 18h às 02h (Entrada até 21h)<br/>
+            • Segundas e Terças: Fechado para manutenção e higienização.</span>
+            </span>
+          </p>
+          <p class="flex items-start gap-2">
+            <span class="text-[#ff4d00] font-bold">💬</span>
+            <span><strong>WhatsApp Oficial:</strong> <a href="https://wa.me/5511926596659" target="_blank" rel="noopener noreferrer" class="text-[#ff4d00] hover:underline font-bold">(11) 92659-6659</a></span>
+          </p>
+          <p class="flex items-start gap-2">
+            <span class="text-[#ff4d00] font-bold">✉️</span>
+            <span><strong>E-mail:</strong> <a href="mailto:rgbarclubleather@gmail.com" class="text-[#ff4d00] hover:underline">rgbarclubleather@gmail.com</a></span>
+          </p>
+          <p class="flex items-start gap-2">
+            <span class="text-[#ff4d00] font-bold">🌐</span>
+            <span><strong>Programação & Regras:</strong> <a href="/agenda" class="text-[#ff4d00] hover:underline font-bold">Agenda Completa</a> • <a href="/regras" class="text-[#ff4d00] hover:underline font-bold">Regras do Clube</a></span>
+          </p>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-white/10 text-xs md:text-sm text-gray-500 font-barlow italic">
+          Conteúdo revisado e atualizado em outubro de 2026 • RG Bar Club — Tradição, Liberdade e Discrição.
+        </div>
+      </div>
     </div>
   `
 };
