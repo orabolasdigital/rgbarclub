@@ -238,22 +238,11 @@ export function runHomeLogic() {
         if (diff < 0) return 'EVENTO EM ANDAMENTO';
 
         if (isToday) {
-            const h = Math.floor(diff / 3600000);
-            const m = Math.floor((diff % 3600000) / 60000);
-            const s = Math.floor((diff % 60000) / 1000);
+            const h = Math.floor(diff / 3600000).toString().padStart(2, '0');
+            const m = Math.floor((diff % 3600000) / 60000).toString().padStart(2, '0');
+            const s = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
 
-            let parts: string[] = [];
-            if (h > 0) parts.push(`${h} ${h === 1 ? 'hora' : 'horas'}`);
-            if (m > 0) parts.push(`${m} ${m === 1 ? 'minuto' : 'minutos'}`);
-            if (s > 0 || (h === 0 && m === 0)) parts.push(`${s} ${s === 1 ? 'segundo' : 'segundos'}`);
-
-            let textTime = '';
-            if (parts.length === 3) textTime = `${parts[0]}, ${parts[1]} e ${parts[2]}`;
-            else if (parts.length === 2) textTime = `${parts[0]} e ${parts[1]}`;
-            else textTime = parts[0] || '0 segundos';
-
-            const verb = (h > 1 || (h === 0 && m > 1) || (h === 0 && m === 0 && s !== 1)) ? 'Faltam' : 'Falta';
-            return `${verb} ${textTime}`.toUpperCase();
+            return `ABRIMOS EM: ${h}:${m}:${s}`;
         } else {
             if (diffDays <= 1) return 'FALTA 1 DIA';
             return `FALTAM ${diffDays} DIAS`;
