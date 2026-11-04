@@ -66,7 +66,7 @@ const DEFAULT_CONFIG: SobreConfig = {
   ],
   legacyTitle: 'COMUNIDADE E LEGADO',
   legacyText: 'Ao longo dos anos, o RG formou uma comunidade que combina veteranos, curiosos e novos frequentadores. O ambiente é conhecido por sua fraternidade e pelo senso de pertencimento construído entre quem frequenta a casa com regularidade.\n\nO RG Bar Club segue sua trajetória como um ESPAÇO SINGULAR EM SÃO PAULO, unindo história, discrição, estrutura e identidade. É um clube construído por homens e para homens.',
-  impactPhrase: 'O que se faz aqui, \nfica aqui',
+  impactPhrase: 'O QUE ACONTECE AQUI, FICA AQUI.',
   impactSubtitle: '',
   impactBgImage: '',
   impactAnimate: true,
@@ -104,14 +104,16 @@ const TypewriterText = ({ text }: { text: string }) => {
   const [displayedIndex, setDisplayedIndex] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Remove aspas do início e do fim caso existam
+  const cleanText = (text || '').replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim();
+
   useEffect(() => {
     setDisplayedIndex(0);
     setIsDeleting(false);
-  }, [text]);
+  }, [cleanText]);
 
   useEffect(() => {
     let timer: any;
-    const cleanText = text.trim();
     const targetLength = cleanText.length;
 
     if (!isDeleting) {
@@ -138,19 +140,19 @@ const TypewriterText = ({ text }: { text: string }) => {
     }
 
     return () => clearTimeout(timer);
-  }, [displayedIndex, isDeleting, text]);
+  }, [displayedIndex, isDeleting, cleanText]);
 
-  const currentString = text.trim().slice(0, displayedIndex);
+  const currentString = cleanText.slice(0, displayedIndex);
 
   return (
-    <span className="relative inline-block whitespace-pre-wrap leading-tight">
+    <span className="relative inline-block whitespace-nowrap leading-none tracking-wider">
       {currentString}
-      <span className="inline-block w-2.5 md:w-3.5 h-[0.85em] bg-[#ff4d00] ml-2 align-middle animate-pulse shadow-[0_0_15px_#ff4d00]"></span>
+      <span className="inline-block w-2 sm:w-2.5 md:w-3.5 h-[0.8em] bg-[#ff4d00] ml-1.5 md:ml-2 align-baseline animate-pulse shadow-[0_0_15px_#ff4d00]"></span>
     </span>
   );
 };
 
-// Componente para a Frase de Impacto com Luzes em Movimento e Fonte dos Títulos (Oswald)
+// Componente para a Frase de Impacto com Luzes em Movimento e Faixa Estreita de Linha Única
 const ImpactPhrase = ({ 
   text, 
   subtitle, 
@@ -162,18 +164,18 @@ const ImpactPhrase = ({
   animate?: boolean; 
 }) => {
   return (
-    <div className="relative w-full py-24 md:py-36 border-y border-white/10 flex items-center justify-center px-4 overflow-hidden bg-[#030303]">
+    <div className="relative w-full py-10 md:py-14 border-y border-white/10 flex items-center justify-center px-4 overflow-hidden bg-[#030303]">
        {/* Feixes de luzes dinâmicos passando no fundo (Sweeping Club Lights) */}
        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
           {/* Feixe 1: luz ampla atravessando da esquerda para a direita */}
-          <div className="absolute -inset-y-24 -left-1/2 w-3/4 opacity-30 bg-gradient-to-r from-transparent via-[#ff4d00]/30 to-transparent transform -skew-x-20 animate-light-beam-1 blur-3xl"></div>
+          <div className="absolute -inset-y-16 -left-1/2 w-3/4 opacity-30 bg-gradient-to-r from-transparent via-[#ff4d00]/30 to-transparent transform -skew-x-20 animate-light-beam-1 blur-3xl"></div>
 
           {/* Feixe 2: luz âmbar em contra-fluxo mais lenta */}
-          <div className="absolute -inset-y-24 -right-1/2 w-2/3 opacity-25 bg-gradient-to-r from-transparent via-[#ff8800]/25 to-transparent transform skew-x-20 animate-light-beam-2 blur-3xl"></div>
+          <div className="absolute -inset-y-16 -right-1/2 w-2/3 opacity-25 bg-gradient-to-r from-transparent via-[#ff8800]/25 to-transparent transform skew-x-20 animate-light-beam-2 blur-3xl"></div>
 
           {/* Spotlights focais pulsando em movimento */}
-          <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-80 h-80 rounded-full bg-[#ff4d00]/15 blur-[100px] animate-club-spotlight"></div>
-          <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-96 h-96 rounded-full bg-[#ff3300]/10 blur-[110px] animate-club-spotlight-alt"></div>
+          <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-72 h-72 rounded-full bg-[#ff4d00]/15 blur-[90px] animate-club-spotlight"></div>
+          <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-80 h-80 rounded-full bg-[#ff3300]/10 blur-[100px] animate-club-spotlight-alt"></div>
           
           {/* Linhas luminosas nas bordas superior e inferior */}
           <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#ff4d00] to-transparent animate-pulse opacity-50"></div>
@@ -192,13 +194,13 @@ const ImpactPhrase = ({
          </div>
        )}
 
-       <div className="text-center max-w-5xl mx-auto relative z-20 flex flex-col items-center gap-4">
-          <h2 className="font-oswald font-bold text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-white tracking-wider drop-shadow-[0_4px_30px_rgba(255,77,0,0.6)] cursor-default leading-tight uppercase max-w-4xl px-4 min-h-[1.4em]">
+       <div className="text-center w-full max-w-7xl mx-auto relative z-20 flex flex-col items-center justify-center">
+          <h2 className="font-oswald font-bold text-2xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl text-white tracking-wider drop-shadow-[0_4px_30px_rgba(255,77,0,0.6)] cursor-default leading-none uppercase w-full px-2 whitespace-nowrap overflow-hidden text-ellipsis flex items-center justify-center min-h-[1.2em]">
              <TypewriterText text={text} />
           </h2>
 
           {subtitle && (
-            <p className="font-oswald text-gray-300 text-sm md:text-base lg:text-lg uppercase tracking-[0.25em] mt-4 max-w-xl text-center">
+            <p className="font-oswald text-gray-300 text-xs sm:text-sm md:text-base uppercase tracking-[0.25em] mt-3 max-w-xl text-center">
               {subtitle}
             </p>
           )}
