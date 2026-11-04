@@ -183,11 +183,11 @@ export function initHomeLogic() {
 
   const radarStates = {
       MAINTENANCE: { icon: 'gear', title: 'FECHADO PARA MANUTENÇÃO', sub: '', color: '#666' },
-      PREPARING: { icon: 'gear', title: 'ESTAMOS NOS PREPARANDO', sub: 'ORGANIZANDO O CLUBE PARA MAIS TARDE', color: '#ff4d00' },
-      OPENING: { icon: 'gear', title: 'DAQUI A POUCO ABRIMOS!', sub: 'QUASE TUDO PRONTO PARA RECEBER VOCÊ', color: '#ff9b0d' },
-      OPERATING: { icon: 'graph', title: 'CLUBE EM OPERAÇÃO', sub: 'O CLIMA ESTÁ PEGANDO FOGO', color: '#ff4d00' },
-      CLOSING: { icon: 'sleep', title: 'ORGANIZANDO PARA AMANHÃ', sub: 'ATÉ BREVE! ESTAMOS ORGANIZANDO A CASA', color: '#e67e22' },
-      RESTING: { icon: 'battery', title: 'ESTAMOS DESCANSANDO', sub: 'RECARREGANDO AS ENERGIAS', color: '#333' }
+      PREPARING: { icon: 'gear', title: 'ESTAMOS NOS PREPARANDO', sub: '', color: '#ff4d00' },
+      OPENING: { icon: 'gear', title: 'DAQUI A POUCO ABRIMOS!', sub: '', color: '#ff9b0d' },
+      OPERATING: { icon: 'graph', title: 'CLUBE EM OPERAÇÃO', sub: '', color: '#ff4d00' },
+      CLOSING: { icon: 'sleep', title: 'ORGANIZANDO PARA AMANHÃ', sub: '', color: '#e67e22' },
+      RESTING: { icon: 'battery', title: 'ABRIREMOS EM BREVE', sub: '', color: '#ff4d00' }
   };
 
   const radarSvgs = {
@@ -237,7 +237,7 @@ export function initHomeLogic() {
       // Configurações do painel admin
       const preCfg = w.HOME_CONFIG?.radarBeforeOpen || { startTime: '17:00', endTime: '18:00', text: 'ABRIMOS EM 1 HORA!', icon: 'gear' };
       const postCfg = w.HOME_CONFIG?.radarAfterClose || { startTime: '23:00', endTime: '01:00', text: 'ACABAMOS DE FECHAR!', icon: 'sleep' };
-      const restCfg = w.HOME_CONFIG?.radarResting || { text: 'ESTAMOS DESCANSANDO', icon: 'battery' };
+      const restCfg = w.HOME_CONFIG?.radarResting || { text: 'ABRIREMOS EM BREVE', icon: 'battery' };
       const maintenanceTextCfg = w.HOME_CONFIG?.maintenanceText || 'SEGUNDA E TERÇA FECHADOS PARA DESCANSO';
 
       // Checagem se o dia de hoje está marcado como fechado (Segunda=1 e Terça=2 por padrão)
@@ -295,7 +295,7 @@ export function initHomeLogic() {
               currentState = {
                   icon: postCfg.icon || 'sleep',
                   title: postCfg.text || 'ACABAMOS DE FECHAR!',
-                  sub: 'ATÉ BREVE! ESTAMOS ORGANIZANDO A CASA',
+                  sub: '',
                   color: '#e67e22'
               };
           } else {
@@ -303,8 +303,8 @@ export function initHomeLogic() {
               showGraph = false;
               currentState = {
                   icon: restCfg.icon || 'battery',
-                  title: restCfg.text || 'ESTAMOS DESCANSANDO',
-                  sub: 'RECARREGANDO AS ENERGIAS',
+                  title: restCfg.text || 'ABRIREMOS EM BREVE',
+                  sub: '',
                   color: '#ff4d00'
               };
           }
@@ -389,25 +389,29 @@ export function initHomeLogic() {
           let iconKey = currentState.icon || 'gear';
           let svgIcon = radarSvgs[iconKey as keyof typeof radarSvgs] || radarSvgs.gear;
 
-          main.innerHTML = `
-              <div class="state-content flex flex-col items-center justify-center w-full max-w-lg mx-auto py-6">
-                  <div style="transform: scale(1.3); margin-bottom: 25px; filter: drop-shadow(0 0 12px ${currentState.color}60);">
-                      ${svgIcon}
+          // Trava de estabilidade: só recria o DOM se o estado ou título mudou, garantindo animação de floating 100% fluida e contínua
+          const stateKey = `static_${iconKey}_${currentState.title}_${currentState.color}`;
+          if (w._lastRadarStaticKey !== stateKey || !main.querySelector('.state-content')) {
+              w._lastRadarStaticKey = stateKey;
+              main.innerHTML = `
+                  <div class="state-content flex flex-col items-center justify-center w-full max-w-lg mx-auto py-6">
+                      <div class="radar-floating-icon" style="transform: scale(1.3); margin-bottom: 25px; filter: drop-shadow(0 0 12px ${currentState.color}60);">
+                          ${svgIcon}
+                      </div>
+                      <div class="font-oswald font-light text-xl md:text-2xl lg:text-3xl text-center uppercase tracking-[0.18em]" style="color: ${currentState.color}; line-height: 1.3; font-weight: 300;">
+                          ${currentState.title}
+                      </div>
                   </div>
-                  <div class="font-oswald font-light text-xl md:text-2xl lg:text-3xl text-center uppercase tracking-[0.18em]" style="color: ${currentState.color}; line-height: 1.3; font-weight: 300;">
-                      ${currentState.title}
-                  </div>
-                  ${currentState.sub ? `
-                  <div class="font-oswald uppercase text-xs md:text-sm lg:text-base mt-4 text-center tracking-widest text-gray-400 font-light">
-                      ${currentState.sub}
-                  </div>` : ''}
-              </div>
-          `;
+              `;
+          }
 
           w._lastRadarActiveIndex = -1;
           w.currentRadarVibeText = currentState.title;
           return;
       }
+
+      // Resetar chave estática quando entrar em modo gráfico
+      w._lastRadarStaticKey = null;
 
       // ============================================
       // ESTADO OPERACIONAL: EXIBE GRÁFICO INTERATIVO

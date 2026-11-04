@@ -55,7 +55,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
     // GRAFICO INTERATIVO
     radarBeforeOpen: { startTime: '16:00', endTime: '18:00', text: 'ESTAMOS NOS PREPARANDO', icon: 'gear' },
     radarAfterClose: { startTime: '23:00', endTime: '01:00', text: 'ORGANIZANDO PARA AMANHÃ', icon: 'sleep' },
-    radarResting: { text: 'ESTAMOS DESCANSANDO', icon: 'battery' },
+    radarResting: { text: 'ABRIREMOS EM BREVE', icon: 'battery' },
     maintenanceText: 'SEGUNDA E TERÇA FECHADOS PARA DESCANSO',
     radarWeeklySchedule: {
       0: [
@@ -239,7 +239,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
               data.radarAfterClose = { enabled: true, startTime: '23:00', endTime: '01:00', text: 'ORGANIZANDO PARA AMANHÃ', icon: 'sleep' };
           }
           if (!data.radarResting) {
-              data.radarResting = { text: 'ESTAMOS DESCANSANDO', icon: 'battery' };
+              data.radarResting = { text: 'ABRIREMOS EM BREVE', icon: 'battery' };
           }
           if (!data.carouselTitle) data.carouselTitle = 'PRÓXIMOS EVENTOS';
           if (!data.carouselSubtitle) data.carouselSubtitle = 'GARANTA SEU INGRESSO ANTECIPADO';
@@ -578,7 +578,7 @@ export function AdminHomeConfig({ onBack }: { onBack: () => void }) {
               <h4 className="font-oswald text-[#ff4d00] uppercase text-sm mb-3">Mensagem Enquanto Fechado (Fora dos horários acima)</h4>
               <div className="space-y-3 grid md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Aviso Base (ex: Estamos descansando)</label>
+                  <label className="block font-oswald text-gray-500 uppercase text-[10px] mb-1">Aviso Base (ex: Abriremos em breve)</label>
                   <input type="text" value={(formData as any).radarResting?.text || ''} onChange={e => setFormData({...formData, radarResting: {...((formData as any).radarResting || {}), text: e.target.value}})} className="w-full bg-black border border-white/20 p-2 text-white focus:border-[#ff4d00] outline-none" />
                 </div>
                 <div>

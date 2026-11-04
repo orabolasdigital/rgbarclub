@@ -581,10 +581,10 @@ input, textarea { -webkit-user-select: auto; user-select: auto; }
 
 .state-content { text-align: center; margin-top: 30px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .svg-icon { width: 80px; height: 80px; fill: var(--primary-orange); margin-bottom: 10px; filter: drop-shadow(0 4px 10px rgba(255,77,0,0.2)); }
-.rotate { animation: rotateIcon 4s linear infinite; } .pulse-icon { animation: pulseIcon 2.5s ease-in-out infinite; } .float { animation: floatIcon 3s ease-in-out infinite; }
+.rotate { animation: rotateIcon 4s linear infinite; } .pulse-icon { animation: pulseIcon 2.5s ease-in-out infinite; } .float { animation: floatIcon 4.5s ease-in-out infinite; will-change: transform; }
 @keyframes rotateIcon { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes pulseIcon { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: 0.8; } }
-@keyframes floatIcon { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes floatIcon { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 
 .title-closed { font-family: var(--font-alfa); font-size: clamp(1.3rem, 5cqi, 2.1rem); color: var(--primary-orange); text-transform: uppercase; line-height: 1.1; }
 .subtitle-text { font-family: var(--font-barlow); font-weight: 300; font-size: clamp(0.95rem, 3.5cqi, 1.3rem); color: var(--primary-glow); text-transform: uppercase; letter-spacing: 2px; position: relative; display: inline-block; }
