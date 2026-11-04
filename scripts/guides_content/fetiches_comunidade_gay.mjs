@@ -1,0 +1,121 @@
+export const fetichesComunidadeGayGuide = {
+  id: 'stm00HRDqtDWglZSOXQk',
+  title: 'FETICHES NA COMUNIDADE GAY',
+  dataUltimaAtualizacao: new Date('2026-10-25T14:00:00Z').getTime(),
+  excerpt: 'Entenda os fetiches na comunidade gay e entre homens discretos: psicologia do desejo, desmistificação de tabus, BDSM, couro, watersports e consentimento no RG Bar Club.',
+  content: `
+    <p class="text-gray-300 leading-relaxed mb-6 text-base md:text-lg font-barlow">
+      Falar de fetiche na comunidade masculina e gay é falar de imaginação, liberdade e autenticidade. Longe de ser uma "anomalia" ou motivo de vergonha, o fetiche é uma das manifestações mais sofisticadas e criativas da sexualidade humana: uma ponte que transforma fantasias íntimas em momentos palpáveis de prazer, conexão e catarse.
+    </p>
+
+    <p class="text-gray-300 leading-relaxed mb-6 text-base md:text-lg font-barlow">
+      Ao longo de décadas conversando com homens que frequentam o RG Bar Club — desde gays assumidos até homens que se identificam socialmente como heterossexuais ou casados —, percebemos que o fetiche atua como um poderoso equalizador: dentro do clube, as amarras do mundo exterior caem por terra e o desejo puro assume o comando.
+    </p>
+
+    <div class="my-8 p-6 rounded-2xl bg-[#0F0F0F] border border-[#ff4d00]/30 shadow-[0_4px_25px_rgba(255,77,0,0.15)]">
+      <h3 class="font-alfa text-xl text-[#ff4d00] uppercase tracking-wide mb-3 flex items-center gap-2">
+        <span>🧠 O Que Move o Homem ao Fetiche?</span>
+      </h3>
+      <ul class="space-y-2 text-gray-200 font-barlow text-sm md:text-base">
+        <li class="flex items-center gap-2">⚡ <strong>Descarga de Controle:</strong> Homens em cargos de alta liderança frequentemente adoram se submeter, entregando o controle do próprio corpo para relaxar a mente.</li>
+        <li class="flex items-center gap-2">🔥 <strong>Sensações Amplificadas:</strong> Materiais como couro, borracha e tecidos pesados criam respostas táteis que a pele nua não atinge sozinha.</li>
+        <li class="flex items-center gap-2">👃 <strong>Estímulos Primitivos:</strong> O apego aos aromas naturais do corpo, ao suor viril e à respiração ofegante conecta com instintos ancestrais.</li>
+        <li class="flex items-center gap-2">🛡️ <strong>Anonimato e Segurança:</strong> Viver a fantasia sem o perigo de exposição pessoal ou chantagens externas.</li>
+      </ul>
+    </div>
+
+    <h2 class="font-alfa text-2xl md:text-3xl text-white uppercase tracking-wider mt-12 mb-6 border-b border-white/10 pb-3">
+      🔥 As 4 Grandes Famílias de Fetiche
+    </h2>
+
+    <div class="space-y-6">
+      <!-- 1. PODER E CONTROLE -->
+      <div class="p-6 rounded-xl bg-black/60 border border-white/10 hover:border-[#ff4d00]/50 transition-colors">
+        <div class="flex items-center gap-2 text-xs font-oswald text-[#a855f7] uppercase tracking-widest mb-1">
+          <span>Família 1 • Dinâmicas de Poder</span>
+        </div>
+        <h3 class="font-alfa text-xl text-white uppercase tracking-wide mb-2">
+          BDSM, Dominação, Submissão e Jogos de Venda
+        </h3>
+        <p class="text-gray-300 font-barlow text-sm md:text-base leading-relaxed mb-3">
+          Envolve papéis acordados onde um parceiro comanda e o outro se entrega. Inclui amarrações (bondage), imobilização em cruzes, palmadas, comando de voz ou perda sensorial temporária com vendas nos olhos (como na famosa dinâmica Blind Bottom).
+        </p>
+        <p class="text-xs font-barlow text-[#ff4d00]">
+          <strong>No RG Bar Club:</strong> Noites dedicadas como <em>Hard Play</em> (1º sábado) e <em>Blind Control</em> (2ª sexta).
+        </p>
+      </div>
+
+      <!-- 2. VESTUÁRIO E TEXTURAS -->
+      <div class="p-6 rounded-xl bg-black/60 border border-white/10 hover:border-[#ff4d00]/50 transition-colors">
+        <div class="flex items-center gap-2 text-xs font-oswald text-[#38bdf8] uppercase tracking-widest mb-1">
+          <span>Família 2 • Vestuário e Materiais</span>
+        </div>
+        <h3 class="font-alfa text-xl text-white uppercase tracking-wide mb-2">
+          Couro, Látex, Sportswear e Cuecas
+        </h3>
+        <p class="text-gray-300 font-barlow text-sm md:text-base leading-relaxed mb-3">
+          Aqui a estética visual e o cheiro do material desempenham papel central. O contato com jaquetas pesadas, quepes militares, botas de cano alto ou a elasticidade de jockstraps e cuecas marcadas cria um estímulo visual e tátil imediato.
+        </p>
+        <p class="text-xs font-barlow text-[#ff4d00]">
+          <strong>No RG Bar Club:</strong> Eventos como <em>Leather Code</em> (3ª sexta) e <em>Stank Gear</em> (todas as quintas).
+        </p>
+      </div>
+
+      <!-- 3. CORPO E FLUIDOS -->
+      <div class="p-6 rounded-xl bg-black/60 border border-white/10 hover:border-[#ff4d00]/50 transition-colors">
+        <div class="flex items-center gap-2 text-xs font-oswald text-[#eab308] uppercase tracking-widest mb-1">
+          <span>Família 3 • Fluidos e Desinibição</span>
+        </div>
+        <h3 class="font-alfa text-xl text-white uppercase tracking-wide mb-2">
+          Watersports (Piss), Suor e Cultura Pig
+        </h3>
+        <p class="text-gray-300 font-barlow text-sm md:text-base leading-relaxed mb-3">
+          Fetiches que desafiam os tabus da limpeza convencional e celebram os fluidos do corpo masculino. A urina compartilhada em banhos dourados, o cheiro de suor após esforço físico e a liberdade de se sujar consensualmente representam uma ruptura libertadora com a rotina.
+        </p>
+        <p class="text-xs font-barlow text-[#ff4d00]">
+          <strong>No RG Bar Club:</strong> <em>Piss Party</em> (2º sábado) e <em>Pig Rush</em> (4º sábado).
+        </p>
+      </div>
+
+      <!-- 4. INTENSIDADE FÍSICA -->
+      <div class="p-6 rounded-xl bg-black/60 border border-white/10 hover:border-[#ff4d00]/50 transition-colors">
+        <div class="flex items-center gap-2 text-xs font-oswald text-[#dc2626] uppercase tracking-widest mb-1">
+          <span>Família 4 • Intensidade e Técnica</span>
+        </div>
+        <h3 class="font-alfa text-xl text-white uppercase tracking-wide mb-2">
+          Fisting e Experiências Coletivas
+        </h3>
+        <p class="text-gray-300 font-barlow text-sm md:text-base leading-relaxed mb-3">
+          Práticas que demandam sintonia física avançada, paciência, respiração ritmada e confiança absoluta. O fisting transforma o sexo em um ritual meditativo de superação e cumplicidade entre dois homens adultos.
+        </p>
+        <p class="text-xs font-barlow text-[#ff4d00]">
+          <strong>No RG Bar Club:</strong> <em>Full Fisters</em> (1ª sexta) e <em>Fisting Night</em> (3º sábado).
+        </p>
+      </div>
+    </div>
+
+    <h2 class="font-alfa text-2xl md:text-3xl text-white uppercase tracking-wider mt-14 mb-6 border-b border-white/10 pb-3">
+      🔐 Como Iniciar Sem Medo ou Culpa
+    </h2>
+
+    <p class="text-gray-300 font-barlow text-sm md:text-base leading-relaxed mb-6">
+      O primeiro passo é reconhecer que ter desejos diferentes do convencional é parte natural da sua identidade. No RG Bar Club, você nunca será obrigado a nada: pode simplesmente circular, tomar uma cerveja, observar como os veteranos agem e se aproximar somente quando se sentir 100% confortável.
+    </p>
+
+    <div class="my-8 text-center">
+      <a 
+        href="/agenda"
+        class="inline-flex items-center gap-2 bg-[#ff4d00] text-black font-oswald uppercase tracking-widest font-black py-4 px-8 rounded-xl shadow-[0_0_25px_rgba(255,77,0,0.4)] hover:bg-white hover:text-[#ff4d00] transition-all text-sm md:text-base"
+      >
+        <span>Descubra a Noite Certa Para Seu Fetiche</span>
+      </a>
+    </div>
+
+    <div class="mt-14 pt-8 border-t border-white/10 text-xs font-barlow text-gray-400 space-y-1">
+      <p><strong>📍 RG Bar Club</strong> — Rua Rio Grande, 33, Vila Mariana, São Paulo/SP</p>
+      <p><strong>⏰ Funcionamento:</strong> Quarta a Domingo a partir das 18h (Segunda e Terça: Fechado)</p>
+      <p><strong>🌐 Programação Completa:</strong> <a href="/agenda" class="text-[#ff4d00] underline">rgbarclub.com/agenda</a></p>
+      <p class="text-xs text-gray-500 italic mt-3">Conteúdo revisado e atualizado em outubro de 2026.</p>
+    </div>
+  `
+};
