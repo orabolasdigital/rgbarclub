@@ -528,6 +528,36 @@ export function EventDetails() {
     }
   };
 
+  
+  const getEventScheduleFormatted = () => {
+    let start = (event?.startTime || '').trim();
+    let end = (event?.endTime || '').trim();
+
+    if (!start && event?.time) {
+      const timeMatch = event.time.match(/(\d{1,2}(?::\d{2}|h)?)/gi);
+      if (timeMatch && timeMatch.length >= 1) {
+        start = timeMatch[0];
+        if (!end && timeMatch.length >= 2) {
+          end = timeMatch[1];
+        }
+      }
+    }
+
+    start = start || '18:00';
+    end = end || '23:00';
+
+    const formatTimeItem = (t: string) => {
+      const clean = t.toLowerCase().replace('h', '').trim();
+      if (!clean.includes(':')) {
+        return `${clean.padStart(2, '0')}:00`;
+      }
+      const [h, m] = clean.split(':');
+      return `${h.padStart(2, '0')}:${(m || '00').padEnd(2, '0')}`;
+    };
+
+    return `${formatTimeItem(start)} às ${formatTimeItem(end)}`;
+  };
+
   const resolvedEventImage = sanitizeImageUrl((passedDate && (event as any).dateImages?.[passedDate]) || (event as any).socialShareImage || event.imageUrl);
 
   return (
@@ -547,7 +577,7 @@ export function EventDetails() {
       </div>
 
       {/* Banner Hero */}
-      <section className="relative w-full h-auto md:h-[100vh] min-h-[400px] md:min-h-[600px] flex flex-col items-center justify-center pt-[92px] pb-12 md:pt-24 md:pb-24 px-4 overflow-hidden shadow-[0_10px_60px_rgba(0,0,0,1)]">
+      <section className="relative w-full h-auto min-h-[420px] md:min-h-[520px] flex flex-col items-center justify-center pt-[92px] pb-8 md:pt-24 md:pb-12 px-4 overflow-hidden shadow-[0_10px_60px_rgba(0,0,0,1)]">
         <style>{`
            .animated-particles {
              background-image: radial-gradient(white 1px, transparent 1px);
@@ -609,12 +639,35 @@ export function EventDetails() {
             </h1>
           </div>
 
-          {/* Subtitle / Details */}
-          <p className="font-oswald text-gray-300 text-sm md:text-base uppercase tracking-widest text-center mb-8 bg-black/60 backdrop-blur-sm border border-white/10 py-3 px-6 rounded-md shadow-[0_0_20px_rgba(0,0,0,1)] flex flex-col md:flex-row items-center justify-center gap-2">
-            <span>{event.time || event.startTime} às {event.endTime || '23:00'} | Entrada até {event.endTime ? parseInt(event.endTime.split(':')[0]) - 1 + ':00' : '22:00'}</span>
-            <span className="hidden md:inline opacity-50 mx-2">|</span>
-            <span className="text-rg-orange font-bold tracking-widest" style={{ color: event.color || '#ff4d00' }}>{frequencyText || new Date(passedDate || event.date || new Date()).toLocaleDateString('pt-BR', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
-          </p>
+          {/* Subtitle / Details com horário aumentado e tag de frequência destacada */}
+          <div className="flex flex-col md:flex-row items-center justify-center gap-3 md:gap-4 mb-8 bg-black/75 backdrop-blur-md border border-white/15 py-3.5 px-6 rounded-lg shadow-[0_4px_30px_rgba(0,0,0,0.8)]">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-white font-oswald uppercase tracking-wider">
+              <i className="ph ph-clock text-xl md:text-2xl text-rg-orange shrink-0" style={{ color: event.color || '#ff4d00' }}></i>
+              <span className="font-bold text-white text-base md:text-xl">
+                {getEventScheduleFormatted()}
+              </span>
+              <span className="text-white/40 text-sm md:text-base mx-1 hidden sm:inline">•</span>
+              <span className="text-gray-300 text-sm md:text-base normal-case tracking-normal">
+                Entrada até 1 hora antes de fechar
+              </span>
+            </div>
+
+            <span className="hidden md:inline text-white/30 text-lg">|</span>
+
+            {/* Tag destacada com a frequência */}
+            <div 
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs md:text-sm font-oswald uppercase font-bold tracking-widest shadow-md border"
+              style={{
+                backgroundColor: `${event.color || '#ff4d00'}25`,
+                borderColor: event.color || '#ff4d00',
+                color: '#ffffff',
+                boxShadow: `0 0 15px ${event.color || '#ff4d00'}30`
+              }}
+            >
+              <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: event.color || '#ff4d00' }}></span>
+              <span>{frequencyText || new Date(passedDate || event.date || new Date()).toLocaleDateString('pt-BR', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+            </div>
+          </div>
 
           <Button 
             onClick={scrollToCheckout}
@@ -630,130 +683,9 @@ export function EventDetails() {
       </section>
 
       {/* Main Content Sections */}
-      <section className="w-full max-w-[1000px] mx-auto px-4 py-6 md:py-16 flex flex-col gap-6 md:gap-12 relative z-20 mt-6 md:mt-[-180px]">
+      <section className="w-full max-w-[1000px] mx-auto px-4 py-4 md:py-6 flex flex-col gap-6 md:gap-10 relative z-20 mt-2 md:mt-4">
         
-{/* DETALHES DO EVENTO (Ficha Técnica & Conteúdo do Evento Cadastrado) */}
-        {(event.description || event.highlight || (event as any).challenge || (event as any).promotion || (event as any).audience) && (
-          <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden group hover:border-rg-orange/30 transition-colors shadow-2xl">
-            <div className="flex items-center justify-between mb-6 border-b border-white/10 pb-4">
-              <div className="flex items-center gap-3">
-                <i className="ph ph-sparkle text-2xl text-rg-orange"></i>
-                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">
-                  Informações da Noite
-                </h3>
-              </div>
-              {(event as any).audience && (
-                <div className="inline-flex items-center gap-2 bg-[#ff4d00]/10 border border-[#ff4d00]/30 px-3 py-1 text-xs font-oswald text-[#ff4d00] uppercase tracking-wider rounded">
-                  <i className="ph ph-users-three"></i>
-                  <span>Público: {(event as any).audience}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              {/* Valores Comparativos: Antecipado vs Portaria */}
-              <div className="bg-white/[0.02] border border-white/5 p-4 rounded-lg flex flex-col justify-center">
-                <span className="text-xs font-oswald uppercase tracking-widest text-white/50 mb-1">Entrada Antecipada (Online)</span>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-alfa text-white tracking-wider">
-                    R$ {Number(event.priceAdvance || 50).toFixed(2).replace('.', ',')}
-                  </span>
-                  {event.priceDoor && Number(event.priceDoor) > Number(event.priceAdvance || 50) && (
-                    <span className="text-xs font-oswald bg-[#39b54a]/20 border border-[#39b54a]/40 text-[#39b54a] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-                      Economize R$ {(Number(event.priceDoor) - Number(event.priceAdvance || 50)).toFixed(0)}
-                    </span>
-                  )}
-                </div>
-                {event.priceDoor && (
-                  <span className="text-xs font-oswald text-white/40 mt-1 uppercase tracking-wider">
-                    Na portaria: R$ {Number(event.priceDoor).toFixed(2).replace('.', ',')}
-                  </span>
-                )}
-              </div>
-
-              {/* Horários Oficiais */}
-              <div className="bg-white/[0.02] border border-white/5 p-4 rounded-lg flex flex-col justify-center">
-                <span className="text-xs font-oswald uppercase tracking-widest text-white/50 mb-1">Horário de Funcionamento</span>
-                <div className="flex items-center gap-2 text-white font-oswald text-lg">
-                  <i className="ph ph-clock text-rg-orange"></i>
-                  <span>{event.time || event.startTime || '18:00'} às {event.endTime || '23:00'}</span>
-                </div>
-                <span className="text-xs font-oswald text-white/40 mt-1 uppercase tracking-wider">
-                  Entrada permitida até {event.endTime ? parseInt(event.endTime.split(':')[0]) - 1 + ':00' : '22:00'}
-                </span>
-              </div>
-            </div>
-
-            {/* Destaque & Descrição */}
-            {event.highlight && (
-              <div className="mb-4 bg-[#ff4d00]/5 border-l-2 border-[#ff4d00] p-4">
-                <span className="text-xs font-oswald text-[#ff4d00] uppercase tracking-widest block mb-1">Destaque da Noite</span>
-                <p className="text-white/90 text-sm leading-relaxed font-sans">{event.highlight}</p>
-              </div>
-            )}
-
-            {event.description && (
-              <div className="mb-6">
-                <p className="text-white/80 text-sm md:text-base leading-relaxed font-sans whitespace-pre-line">
-                  {event.description}
-                </p>
-              </div>
-            )}
-
-            {/* Desafio da Noite & Promoção */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {(event as any).challenge && (
-                <div className="bg-black/40 border border-white/10 p-4 rounded-lg flex items-start gap-3">
-                  <i className="ph ph-fire text-2xl text-rg-orange shrink-0 mt-0.5"></i>
-                  <div>
-                    <h4 className="text-xs font-oswald uppercase tracking-widest text-rg-orange mb-1">Desafio da Noite</h4>
-                    <p className="text-white/80 text-xs md:text-sm">{(event as any).challenge}</p>
-                  </div>
-                </div>
-              )}
-
-              {(() => {
-                const promo = (event as any).promotion || '';
-                const promoLower = promo.toLowerCase();
-                const isPrimeiraHoraOuSemanal = 
-                  promoLower.includes('1ª hora') || 
-                  promoLower.includes('primeira hora') || 
-                  promoLower.includes('18h às 19h') || 
-                  promoLower.includes('18h as 19h') ||
-                  promoLower.includes('quarta') || 
-                  promoLower.includes('domingo');
-                  
-                if (!promo || isPrimeiraHoraOuSemanal) return null;
-
-                return (
-                  <div className="bg-black/40 border border-white/10 p-4 rounded-lg flex items-start gap-3">
-                    <i className="ph ph-tag text-2xl text-[#39b54a] shrink-0 mt-0.5"></i>
-                    <div>
-                      <h4 className="text-xs font-oswald uppercase tracking-widest text-[#39b54a] mb-1">Promoção Especial</h4>
-                      <p className="text-white/80 text-xs md:text-sm">{promo}</p>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* Hashtags */}
-            {(event as any).hashtags && (
-              <div className="mt-6 pt-4 border-t border-white/5 flex flex-wrap gap-2">
-                {(Array.isArray((event as any).hashtags)
-                  ? (event as any).hashtags.join(' ')
-                  : String((event as any).hashtags || '')
-                ).replace(/,/g, ' ').split(' ').filter(Boolean).map((ht: string, idx: number) => (
-                  <span key={idx} className="text-xs font-oswald text-white/40 hover:text-rg-orange transition-colors">
-                    {ht.startsWith('#') ? ht : '#' + ht}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Row 1: Included & Separated */}
+{/* Row 1: Included & Separated */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Incluso */}
           <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden group hover:border-rg-orange/30 transition-colors shadow-2xl">
@@ -761,7 +693,7 @@ export function EventDetails() {
                <Check size={28} weight="bold" className="text-rg-orange" />
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Incluso no Valor</h3>
             </div>
-            <ul className="flex flex-col gap-4 font-barlow text-gray-400 text-sm md:text-base">
+            <ul className="flex flex-col gap-4 font-barlow text-gray-300 text-base md:text-lg">
               {eventConfig?.includedList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                 <li key={idx} className="flex items-start gap-3"><Check size={20} className="text-rg-orange shrink-0 mt-0.5" /> {item}</li>
               ))}
@@ -774,7 +706,7 @@ export function EventDetails() {
                <Plus size={28} weight="bold" className="text-rg-orange" />
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Pago à parte</h3>
             </div>
-            <ul className="flex flex-col gap-4 font-barlow text-gray-400 text-sm md:text-base">
+            <ul className="flex flex-col gap-4 font-barlow text-gray-300 text-base md:text-lg">
               {eventConfig?.notIncludedList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                 <li key={idx} className="flex items-start gap-3"><Plus size={20} className="text-rg-orange shrink-0 mt-0.5" /> {item}</li>
               ))}
@@ -790,13 +722,13 @@ export function EventDetails() {
             <div className="flex flex-col gap-2 w-full md:w-3/5">
               <span className="font-barlow text-gray-400 italic text-sm text-center md:text-left">{eventConfig?.ticketBlockText || 'Tipo de ingresso'}</span>
               <h2 className="font-oswald text-2xl md:text-4xl text-rg-orange font-bold uppercase tracking-wide text-center md:text-left">{eventConfig?.ticketBlockTitle || 'Entrada Antecipada'}</h2>
-              <ul className="text-gray-400 font-barlow text-xs md:text-sm mt-1 md:mt-3 flex flex-col gap-1 md:gap-1.5 italic w-full text-center md:text-left">
+              <ul className="text-gray-300 font-barlow text-sm md:text-base mt-2 md:mt-3 flex flex-col gap-1.5 md:gap-2 italic w-full text-center md:text-left">
                 {eventConfig?.ticketRulesList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((rule: string, rIdx: number) => (
                   <li key={rIdx}>• {rule}</li>
                 ))}
               </ul>
               {eventConfig?.ticketAuxText && (
-                <p className="text-gray-500 font-barlow text-[11px] md:text-xs mt-2 italic text-center md:text-left">
+                <p className="text-gray-400 font-barlow text-xs md:text-sm mt-2.5 italic text-center md:text-left">
                   {eventConfig.ticketAuxText}
                 </p>
               )}
@@ -829,7 +761,7 @@ export function EventDetails() {
              <i className="ph ph-buildings text-3xl text-rg-orange"></i>
              <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Estrutura do Clube</h3>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 font-barlow text-gray-400 text-sm md:text-base">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 font-barlow text-gray-200 text-base md:text-lg">
              {eventConfig?.structureList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                <div key={idx} className="flex items-center gap-3 bg-white/5 p-3 rounded-sm"><span className="w-1.5 h-1.5 shrink-0 rounded-full bg-rg-orange"></span> {item}</div>
              ))}
@@ -839,7 +771,7 @@ export function EventDetails() {
         {/* Buttons: Members & Rules */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
            {/* Members Button */}
-           <Link to="/membros" className="w-full flex items-center justify-center gap-3 border border-rg-orange/30 hover:border-rg-orange bg-rg-orange/5 hover:bg-rg-orange text-rg-orange hover:text-black font-alfa py-5 uppercase tracking-widest transition-all duration-300 shadow-lg">
+           <Link to="/promocoes" className="w-full flex items-center justify-center gap-3 border border-rg-orange/30 hover:border-rg-orange bg-rg-orange/5 hover:bg-rg-orange text-rg-orange hover:text-black font-alfa py-5 uppercase tracking-widest transition-all duration-300 shadow-lg">
               <i className="ph ph-star text-2xl"></i> Vantagens de Membros
            </Link>
            {/* Rules Button */}
@@ -856,7 +788,7 @@ export function EventDetails() {
                <MapPin size={28} weight="bold" className="text-rg-orange" />
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Onde Estamos</h3>
             </div>
-            <div className="grid grid-cols-1 font-barlow text-gray-400 text-sm md:text-base">
+            <div className="grid grid-cols-1 font-barlow text-gray-200 text-base md:text-lg">
                <div className="flex items-center gap-3 bg-white/5 p-3 rounded-sm">
                   <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-rg-orange"></span> 
                   <span><strong className="text-white">Rua Rio Grande, 33</strong> - Vila Mariana (8 min a pé do Metrô Ana Rosa)</span>
@@ -870,7 +802,7 @@ export function EventDetails() {
                <Info size={28} weight="bold" className="text-rg-orange" />
                <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Avisos Importantes</h3>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 font-barlow text-gray-400 text-sm md:text-base">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 font-barlow text-gray-200 text-base md:text-lg">
                {eventConfig?.noticesList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                  <div key={idx} className="flex items-center gap-3 bg-white/5 p-3 rounded-sm"><span className="w-1.5 h-1.5 shrink-0 rounded-full bg-rg-orange"></span> {item}</div>
                ))}
@@ -885,7 +817,7 @@ export function EventDetails() {
              <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Restrições do Clube</h3>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-barlow text-gray-300 text-sm md:text-base">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-barlow text-gray-200 text-base md:text-lg">
              {eventConfig?.restrictionsList?.split(/\\n|\n/).map((i: string) => i.trim()).filter(Boolean).map((item: string, idx: number) => (
                <div key={idx} className="flex items-start gap-4 bg-white/5 p-4 rounded-sm hover:bg-white/10 transition-colors">
                   <span className="w-1.5 h-1.5 shrink-0 mt-2 rounded-full bg-rg-orange shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span> 
