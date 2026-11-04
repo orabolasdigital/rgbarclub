@@ -324,7 +324,7 @@ export function Sobre() {
         >
             <h1 className="font-alfa text-4xl md:text-6xl text-[#ff4d00] uppercase tracking-tighter text-center max-w-4xl px-4 drop-shadow-[0_0_20px_rgba(255,77,0,0.3)] flex flex-col items-center">
                 RG BAR CLUB
-                <span className="text-white mt-1">{count} ANOS</span>
+                <span className="font-alfa text-white mt-1 text-3xl md:text-5xl tracking-tighter" style={{ fontFamily: "var(--font-alfa, 'Alfa Slab One', cursive)" }}>{count} ANOS</span>
             </h1>
         </div>
 

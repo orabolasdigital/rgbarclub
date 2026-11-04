@@ -461,7 +461,7 @@ a[class*="bg-rg-orange"] {
 #google_translate_element { display: none !important; }
 .goog-text-highlight { background: transparent !important; box-shadow: none !important; }
 
-.font-alfa { font-family: var(--font-alfa) !important; }
+.font-alfa, [class*="font-alfa"] { font-family: var(--font-alfa, "Alfa Slab One", cursive) !important; }
 
 /* =========================================================================
     0. CONSENTIMENTO (+18) E ANTI-CÓPIA
