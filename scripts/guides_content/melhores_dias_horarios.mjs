@@ -12,6 +12,9 @@ export const melhoresDiasHorariosGuide = {
       Como a casa conta com uma programação temática rotativa e públicos muito fiéis a cada estilo de fetiche, preparamos este roteiro com as características de fluxo, horários de pico e a atmosfera de cada dia de funcionamento.
     </p>
 
+    <!-- Portal do Gráfico de Frequência por Dia e Horário -->
+    <div id="rgFrequencyChartPortal" class="my-8"></div>
+
     <div class="my-8 p-6 rounded-2xl bg-[#0F0F0F] border border-[#ff4d00]/30 shadow-[0_4px_25px_rgba(255,77,0,0.15)]">
       <h3 class="font-alfa text-xl text-[#ff4d00] uppercase tracking-wide mb-3 flex items-center gap-2">
         <span>⏰ Horários de Pico em Resumo</span>

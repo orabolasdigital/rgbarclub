@@ -8,6 +8,7 @@ import { CaretLeft, Heart, ShareNetwork, WhatsappLogo, FacebookLogo, TwitterLogo
 import { useTranslation } from '../contexts/LanguageContext';
 import { createPortal } from 'react-dom';
 import { ClubGalleryCarousel } from '../components/ClubGalleryCarousel';
+import { ClubFrequencyChart } from '../components/ClubFrequencyChart';
 
 interface Guide {
   id: string;
@@ -46,6 +47,19 @@ export function GuideDetails() {
   const [sendingComment, setSendingComment] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const [carouselTarget, setCarouselTarget] = useState<HTMLElement | null>(null);
+  const [frequencyChartTarget, setFrequencyChartTarget] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (guide?.slug === 'osmelhoresdiasehorarios' || guide?.id === 'LyNieoNDlhLov4ZQr2bv') {
+      const timer = setTimeout(() => {
+        const el = document.getElementById('rgFrequencyChartPortal');
+        if (el) setFrequencyChartTarget(el);
+      }, 50);
+      return () => clearTimeout(timer);
+    } else {
+      setFrequencyChartTarget(null);
+    }
+  }, [guide]);
 
   useEffect(() => {
     if (guide?.slug === 'pordentrodorgbarclub' || guide?.id === 'BnTPYsEIzCk5TUMTXtrb') {
@@ -384,6 +398,12 @@ export function GuideDetails() {
                    {(!carouselTarget && (guide.slug === 'pordentrodorgbarclub' || guide.id === 'BnTPYsEIzCk5TUMTXtrb')) && (
                       <div className="my-8 w-full not-prose">
                          <ClubGalleryCarousel />
+                      </div>
+                   )}
+                   {frequencyChartTarget && createPortal(<ClubFrequencyChart />, frequencyChartTarget)}
+                   {(!frequencyChartTarget && (guide.slug === 'osmelhoresdiasehorarios' || guide.id === 'LyNieoNDlhLov4ZQr2bv')) && (
+                      <div className="my-8 w-full not-prose">
+                         <ClubFrequencyChart />
                       </div>
                    )}
                    {guide.html && (
