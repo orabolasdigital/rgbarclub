@@ -1358,14 +1358,48 @@ export function PDVConsumo({
             }
           }
 
-          // AUTO-RECUPERAÇÃO: se for cliente novo / primeiro cadastro ou ingresso antecipado e o creditoVoucher não tiver entrado
+          // REGRA DE NÃO-CUMULATIVIDADE: Ingressos promocionais (First Time, etc.) anulam qualquer voucher de consumação!
+          const isPromoIngresso = isIngressoPromoComanda(comanda);
+
+          if (isPromoIngresso && (Number(comanda?.creditoVoucher || 0) > 0 || comanda?.codigoVoucherAplicado)) {
+            try {
+              const { updateDoc: upDFb, doc: docFb } = await import("firebase/firestore");
+              const { db: firestoreDb } = await import("../../../lib/firebase");
+              console.log("[PDVConsumo] Expurgando voucher indevido de comanda promocional:", comanda.id);
+              await upDFb(docFb(firestoreDb, 'comandas', comanda.id), {
+                creditoVoucher: 0,
+                voucherConsumacao: 0,
+                codigoVoucherAplicado: null
+              });
+              if (comanda.armarioNumero || comanda.armarioId) {
+                const targetArmStr = String(comanda.armarioNumero || comanda.armarioId).padStart(3, "0");
+                await upDFb(docFb(firestoreDb, 'pdv_armarios', targetArmStr), {
+                  creditoVoucher: 0,
+                  voucherConsumacao: 0,
+                  codigoConsumacao: null,
+                  codigoVoucherAplicado: null
+                }).catch(() => {});
+              }
+              setComanda((prev: any) => prev ? ({
+                ...prev,
+                creditoVoucher: 0,
+                voucherConsumacao: 0,
+                codigoVoucherAplicado: null
+              }) : prev);
+            } catch (errExpurgo) {
+              console.error("Erro no expurgo do voucher da comanda promo:", errExpurgo);
+            }
+          }
+
+          // AUTO-RECUPERAÇÃO: apenas para ingressos normais não-promocionais
           const isPrimeiroCadastroCliente = !!(
             comanda &&
+            !isPromoIngresso &&
             Number(comanda.creditoVoucher || 0) <= 0 &&
             (comanda.isNovoCliente || comanda.primeiroCadastro || (comanda.totalVisitas === 0 && !isVipVitalicio(comanda)))
           );
 
-          if (comanda && Number(comanda.creditoVoucher || 0) <= 0 && (comanda.ingresso?.codigoSite || isPrimeiroCadastroCliente)) {
+          if (comanda && !isPromoIngresso && Number(comanda.creditoVoucher || 0) <= 0 && (comanda.ingresso?.codigoSite || isPrimeiroCadastroCliente)) {
             try {
               const { collection: colFb, query: qFb, where: whFb, getDocs: getDFb, updateDoc: upDFb, doc: docFb } = await import("firebase/firestore");
               const { db: firestoreDb } = await import("../../../lib/firebase");
@@ -1429,6 +1463,10 @@ export function PDVConsumo({
 
   const handleApplyVoucher = async () => {
      if (!comanda || !clientVoucher) return;
+     if (isIngressoPromoComanda(comanda)) {
+       alert("Ingresso Promocional: Não é permitido aplicar voucher de consumação cumulativamente com ingressos promocionais (ex: First Time).");
+       return;
+     }
      const newItem = {
         id: Math.random().toString(),
         produtoId: 'voucher_30',
@@ -2691,7 +2729,7 @@ export function PDVConsumo({
             </div>
 
             {/* Banner de Voucher Consumação Ativo na Comanda */}
-            {Number(comanda?.creditoVoucher || 0) > 0 && (
+            {!isIngressoPromoComanda(comanda) && Number(comanda?.creditoVoucher || 0) > 0 && (
               <div className={`mt-2 flex items-center justify-between p-2 rounded border text-xs ${
                 isLight 
                   ? "bg-emerald-50 border-emerald-300 text-emerald-900 shadow-sm" 
@@ -2716,15 +2754,24 @@ export function PDVConsumo({
 
             {/* Mini-banners opcionais se houver Voucher ou Promoção */}
             {clientVoucher && (
-              <div className="mt-1.5 flex items-center justify-between gap-2 p-1.5 rounded bg-green-500/10 border border-green-500/30 text-xs">
-                <span className="text-green-500 font-bold truncate">🎟️ Voucher $30: {clientVoucher.codigoVoucher}</span>
-                <button 
-                  onClick={(e) => { e.stopPropagation(); handleApplyVoucher(); }}
-                  className="bg-green-600 hover:bg-green-500 text-white font-oswald uppercase text-[10px] font-bold px-2 py-0.5 rounded tracking-wider shrink-0 cursor-pointer"
-                >
-                  Aplicar (-R$ 30)
-                </button>
-              </div>
+              isIngressoPromoComanda(comanda) ? (
+                <div className="mt-1.5 p-1.5 rounded bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 flex items-center gap-1.5">
+                  <span className="shrink-0">⚠️</span>
+                  <span className="font-barlow text-[11px] truncate">
+                    Voucher {clientVoucher.codigoVoucher} não cumulativo com ingresso promocional
+                  </span>
+                </div>
+              ) : (
+                <div className="mt-1.5 flex items-center justify-between gap-2 p-1.5 rounded bg-green-500/10 border border-green-500/30 text-xs">
+                  <span className="text-green-500 font-bold truncate">🎟️ Voucher $30: {clientVoucher.codigoVoucher}</span>
+                  <button 
+                    onClick={(e) => { e.stopPropagation(); handleApplyVoucher(); }}
+                    className="bg-green-600 hover:bg-green-500 text-white font-oswald uppercase text-[10px] font-bold px-2 py-0.5 rounded tracking-wider shrink-0 cursor-pointer"
+                  >
+                    Aplicar (-R$ 30)
+                  </button>
+                </div>
+              )
             )}
 
             {((comanda?.creditoPromocional || 0) > 0 || comanda?.ingresso?.subTipo?.toUpperCase() === 'INTERATIVO' || comanda?.ingresso?.subTipo?.toUpperCase() === 'DESAFIO') && (() => {

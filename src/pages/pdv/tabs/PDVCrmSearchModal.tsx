@@ -1719,8 +1719,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     // Estrelinha na tag quando o cliente tiver mais de 15 visitas em 90 dias
     const hasStarVisitsVal = (clientVisits90Days >= 15);
 
-    // Identificar Voucher de Consumação do Site Antecipado / Primeiro Cadastro (Cliente Novo)
-    const isPrimeiroCadastroOuNovo = (
+    // REGRA DE NÃO-CUMULATIVIDADE E VOUCHERS:
+    // Toda vez que um cliente entrar com ingresso promocional (ex: First Time, Novatos, etc.),
+    // é ANULADO qualquer outro benefício ou promoção cumulativa, inclusive o voucher de consumação de R$ 30.
+    const isPrimeiroCadastroOuNovo = !isPromoVal && (
        isNovoClienteVal ||
        armario?.isNovoCliente ||
        reservaInfo?.primeiroCadastro ||
@@ -1728,7 +1730,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        (clientVisitsCount === 0 && !isVitalicio)
     );
 
-    const hasConsumoVoucherFromSite = (
+    const hasConsumoVoucherFromSite = !isPromoVal && (
        (tipoIngresso === 'site' || !!codigoSite || isPrimeiroCadastroOuNovo || isAntecipadoVal) && (
           (reservaInfo?.voucherConsumacao && Number(reservaInfo.voucherConsumacao) > 0 && !reservaInfo?.voucherConsumacaoUsado) ||
           (reservaInfo?.primeiroCadastro && !reservaInfo?.voucherConsumacaoUsado) ||
@@ -1738,15 +1740,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        )
     );
 
-    const siteConsumoValor = hasConsumoVoucherFromSite 
+    const siteConsumoValor = (!isPromoVal && hasConsumoVoucherFromSite)
        ? (Number(reservaInfo?.voucherConsumacao) || Number(armario?.voucherConsumacao) || 30) 
        : 0;
-    const siteConsumoCodigo = hasConsumoVoucherFromSite
+    const siteConsumoCodigo = (!isPromoVal && hasConsumoVoucherFromSite)
        ? (reservaInfo?.codigoConsumacao || armario?.codigoConsumacao || `CONSUMA30-${codigoSite || targetArmarioNumero}`)
        : null;
 
-    const finalCreditoVoucher = voucherValidado ? 30 : siteConsumoValor;
-    const finalCodigoVoucherAplicado = voucherValidado ? inputCodigoVoucher : siteConsumoCodigo;
+    const finalCreditoVoucher = isPromoVal ? 0 : (voucherValidado ? 30 : siteConsumoValor);
+    const finalCodigoVoucherAplicado = isPromoVal ? null : (voucherValidado ? inputCodigoVoucher : siteConsumoCodigo);
 
     const batch = writeBatch(db);
     const comandaRef = doc(collection(db, 'comandas'));
@@ -2746,7 +2748,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                      </button>
                      <button
                        type="button"
-                       onClick={() => { setTipoIngresso('promo'); setSubTipoPromo('DESAFIO'); }}
+                       onClick={() => { setTipoIngresso('promo'); setSubTipoPromo('FIRST TIME'); setVoucherValidado(false); setInputCodigoVoucher(''); }}
                        className={`p-4 rounded border-2 flex flex-col items-center justify-center gap-2 transition-colors ${tipoIngresso === 'promo' ? 'bg-green-500/20 border-green-500 text-green-400' : 'bg-black border-white/10 text-gray-400 hover:border-white/30 hover:text-white'}`}
                      >
                        <Tag size={32} weight={tipoIngresso === 'promo' ? 'fill' : 'regular'} />
@@ -2777,6 +2779,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                 {tipoIngresso === 'promo' && (
                    <div>
                      <label className="block font-oswald uppercase tracking-widest text-xs text-gray-400 mb-2 mt-4">Categoria Promo</label>
+                     <div className="mb-3 p-2.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs flex items-center gap-2">
+                       <span className="text-base shrink-0">⚠️</span>
+                       <div>
+                         <strong className="font-oswald uppercase tracking-wider block text-amber-400">Regra de Ingresso Promocional:</strong>
+                         <span className="font-barlow text-[11px] text-amber-200/90 leading-tight block">
+                           Ingressos promocionais (ex: First Time R$ 45) anulam automaticamente o voucher de consumação (R$ 30) e outros benefícios cumulativos.
+                         </span>
+                       </div>
+                     </div>
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                        {(() => {
                          const now = new Date();
