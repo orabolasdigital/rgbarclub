@@ -1158,3 +1158,49 @@ footer { width: 100%; padding: 50px 20px 30px; background-color: var(--bg-dark);
   border-color: #000000 !important;
   color: var(--theme-color-primary, #ff4d00) !important;
 }
+
+
+/* Animação de luzes passando no fundo (Sweeping Club Lights) */
+@keyframes lightBeam1 {
+  0% { transform: translateX(-150%) skewX(-20deg); opacity: 0; }
+  20% { opacity: 0.4; }
+  80% { opacity: 0.4; }
+  100% { transform: translateX(350%) skewX(-20deg); opacity: 0; }
+}
+
+@keyframes lightBeam2 {
+  0% { transform: translateX(150%) skewX(20deg); opacity: 0; }
+  20% { opacity: 0.3; }
+  80% { opacity: 0.3; }
+  100% { transform: translateX(-350%) skewX(20deg); opacity: 0; }
+}
+
+@keyframes clubSpotlight {
+  0%, 100% { transform: translate(-30%, -20%) scale(1); opacity: 0.15; }
+  50% { transform: translate(30%, 20%) scale(1.35); opacity: 0.35; }
+}
+
+@keyframes clubSpotlightAlt {
+  0%, 100% { transform: translate(25%, 25%) scale(1.25); opacity: 0.25; }
+  50% { transform: translate(-25%, -25%) scale(0.9); opacity: 0.10; }
+}
+
+.animate-light-beam-1 {
+  animation: lightBeam1 7s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-light-beam-2 {
+  animation: lightBeam2 9s ease-in-out infinite 2.5s;
+  will-change: transform, opacity;
+}
+
+.animate-club-spotlight {
+  animation: clubSpotlight 6s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.animate-club-spotlight-alt {
+  animation: clubSpotlightAlt 8s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
