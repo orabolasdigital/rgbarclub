@@ -349,8 +349,7 @@ export function Sobre() {
                    className="w-full lg:w-1/2 p-2 border border-white/10 bg-black"
                 >
                     <div className="relative aspect-[4/3] overflow-hidden group">
-                       <img src={config.historyImage || null} alt="História do RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
-                       <div className="absolute inset-0 bg-black/30 group-hover:bg-transparent transition-colors duration-500"></div>
+                       <img src={config.historyImage || null} alt="História do RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700" />
                     </div>
                 </div>
                 
@@ -389,23 +388,19 @@ export function Sobre() {
                     {Array.isArray(config.discreteImage) ? (
                         <div className="grid grid-cols-2 gap-2">
                            <div className="col-span-2 relative aspect-[2/1] overflow-hidden group p-1 border border-[#ff4d00]/30 bg-black">
-                               <img src={config.discreteImage[0]} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
-                               <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
+                               <img src={config.discreteImage[0]} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700" />
                            </div>
                            <div className="relative aspect-[4/3] overflow-hidden group p-1 border border-[#ff4d00]/30 bg-black">
-                               <img src={config.discreteImage[1]} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
-                               <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
+                               <img src={config.discreteImage[1]} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700" />
                            </div>
                            <div className="relative aspect-[4/3] overflow-hidden group p-1 border border-[#ff4d00]/30 bg-black">
-                               <img src={config.discreteImage[2]} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
-                               <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
+                               <img src={config.discreteImage[2]} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700" />
                            </div>
                         </div>
                     ) : (
                         <div className="p-2 border border-[#ff4d00]/30 bg-black">
                             <div className="relative aspect-[4/3] overflow-hidden group">
-                               <img src={config.discreteImage || ''} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700 grayscale group-hover:grayscale-0" />
-                               <div className="absolute inset-0 bg-[#ff4d00]/10 group-hover:bg-transparent transition-colors duration-500"></div>
+                               <img src={config.discreteImage || ''} alt="Discrição RG" className="w-full h-full object-cover scale-100 group-hover:scale-105 transition-transform duration-700" />
                             </div>
                         </div>
                     )}
@@ -459,7 +454,7 @@ export function Sobre() {
                           >
                              <div className="w-56 aspect-[3/4] md:w-64 md:aspect-[3/4] rounded-sm overflow-hidden mb-6 border-4 border-[#111] group relative">
                                 {member.image ? (
-                                   <img src={member.image} alt={member.name} className="w-full h-full object-cover grayscale transition-all duration-500 group-hover:grayscale-0 group-hover:scale-105" />
+                                   <img src={member.image} alt={member.name} className="w-full h-full object-cover transition-all duration-500 group-hover:scale-105" />
                                 ) : (
                                    <div className="w-full h-full bg-[#111] flex items-center justify-center text-gray-700">
                                        <i className="ph ph-user text-5xl"></i>
