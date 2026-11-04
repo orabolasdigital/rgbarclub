@@ -51,6 +51,10 @@ export function GuideDetails() {
   const [frequencyChartTarget, setFrequencyChartTarget] = useState<HTMLElement | null>(null);
   const [hankyTableTarget, setHankyTableTarget] = useState<HTMLElement | null>(null);
 
+  const { translateDoc, translateList, t } = useTranslation();
+  const guide = rawGuide ? translateDoc(rawGuide, ['title', 'content', 'excerpt', 'html', 'category']) : null;
+  const translatedAllGuides = translateList(allGuides, ['title', 'excerpt']);
+
   useEffect(() => {
     if (guide?.slug === 'codigohankylinguagemsecreta' || guide?.id === 'wlVam7tbatiDCF9QDhvD') {
       const timer = setTimeout(() => {
@@ -86,10 +90,6 @@ export function GuideDetails() {
       setCarouselTarget(null);
     }
   }, [guide]);
-
-  const { translateDoc, translateList, t } = useTranslation();
-  const guide = rawGuide ? translateDoc(rawGuide, ['title', 'content', 'excerpt', 'html', 'category']) : null;
-  const translatedAllGuides = translateList(allGuides, ['title', 'excerpt']);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
