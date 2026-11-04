@@ -2,7 +2,7 @@ export const porDentroDoRgGuide = {
   id: 'BnTPYsEIzCk5TUMTXtrb',
   title: 'POR DENTRO DO RG BAR CLUB',
   dataUltimaAtualizacao: new Date('2026-10-25T14:00:00Z').getTime(),
-  excerpt: 'Guia completo para sua primeira visita ao RG Bar Club: estrutura em 4 pavimentos, darkrooms, labirinto, armários, dress code naturista e regras de conduta.',
+  excerpt: 'Guia completo para sua primeira visita ao RG Bar Club: estrutura em 4 pavimentos, carrossel de fotos reais da Galeria, darkrooms, armários e regras de conduta.',
   content: `
     <p class="text-gray-300 leading-relaxed mb-6 text-base md:text-lg font-barlow">
       Se você está planejando sua primeira visita ao <strong>RG Bar Club</strong> ou quer entender a fundo como a casa está estruturada, este guia reúne tudo o que você precisa saber para chegar com a mente aberta, seguro e pronto para desfrutar do espaço.
@@ -23,6 +23,16 @@ export const porDentroDoRgGuide = {
         <li class="flex items-center gap-2">🚿 <strong>Áreas Especiais:</strong> Cabines privativas, glória holes, corredor de banho e áreas para dinâmicas coletivas.</li>
       </ul>
     </div>
+
+    <!-- SEÇÃO DO CARROSSEL DE IMAGENS DO CLUBE -->
+    <h2 class="font-alfa text-2xl md:text-3xl text-white uppercase tracking-wider mt-12 mb-4 border-b border-white/10 pb-3">
+      📸 Conheça os Ambientes: Fotos Reais do Clube
+    </h2>
+    <p class="text-gray-300 leading-relaxed mb-6 text-base md:text-lg font-barlow">
+      Veja em detalhes as fotos da nossa estrutura física puxadas diretamente da <strong>Galeria Oficial do RG Bar Club</strong>. Navegue pelas fotos para conhecer o bar, os vestiários, as duchas, a Arena Hard, o Sling e as áreas privativas:
+    </p>
+
+    <div id="rgClubGalleryCarousel"></div>
 
     <h2 class="font-alfa text-2xl md:text-3xl text-white uppercase tracking-wider mt-12 mb-6 border-b border-white/10 pb-3">
       🔥 Passo a Passo de Uma Noite no RG

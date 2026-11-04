@@ -6,6 +6,8 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { SEO } from '../components/seo/SEO';
 import { CaretLeft, Heart, ShareNetwork, WhatsappLogo, FacebookLogo, TwitterLogo, CopySimple } from '@phosphor-icons/react';
 import { useTranslation } from '../contexts/LanguageContext';
+import { createPortal } from 'react-dom';
+import { ClubGalleryCarousel } from '../components/ClubGalleryCarousel';
 
 interface Guide {
   id: string;
@@ -43,6 +45,19 @@ export function GuideDetails() {
   const [commentText, setCommentText] = useState("");
   const [sendingComment, setSendingComment] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+  const [carouselTarget, setCarouselTarget] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (guide?.slug === 'pordentrodorgbarclub' || guide?.id === 'BnTPYsEIzCk5TUMTXtrb') {
+      const timer = setTimeout(() => {
+        const el = document.getElementById('rgClubGalleryCarousel');
+        if (el) setCarouselTarget(el);
+      }, 50);
+      return () => clearTimeout(timer);
+    } else {
+      setCarouselTarget(null);
+    }
+  }, [guide]);
 
   const { translateDoc, translateList, t } = useTranslation();
   const guide = rawGuide ? translateDoc(rawGuide, ['title', 'content', 'excerpt', 'html', 'category']) : null;
@@ -365,6 +380,12 @@ export function GuideDetails() {
                       className="prose prose-invert prose-p:font-barlow prose-p:text-gray-300 prose-p:text-lg prose-p:leading-relaxed prose-headings:font-alfa prose-headings:text-rg-orange prose-a:text-rg-orange max-w-none prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
                       dangerouslySetInnerHTML={{ __html: guide.content }} 
                    />
+                   {carouselTarget && createPortal(<ClubGalleryCarousel />, carouselTarget)}
+                   {(!carouselTarget && (guide.slug === 'pordentrodorgbarclub' || guide.id === 'BnTPYsEIzCk5TUMTXtrb')) && (
+                      <div className="my-8 w-full not-prose">
+                         <ClubGalleryCarousel />
+                      </div>
+                   )}
                    {guide.html && (
                       <div className="mt-8 pt-8 border-t border-white/10" dangerouslySetInnerHTML={{ __html: guide.html }} />
                    )}
