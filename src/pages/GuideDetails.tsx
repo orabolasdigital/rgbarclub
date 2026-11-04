@@ -9,6 +9,7 @@ import { useTranslation } from '../contexts/LanguageContext';
 import { createPortal } from 'react-dom';
 import { ClubGalleryCarousel } from '../components/ClubGalleryCarousel';
 import { ClubFrequencyChart } from '../components/ClubFrequencyChart';
+import { HankyCodeTable } from '../components/HankyCodeTable';
 
 interface Guide {
   id: string;
@@ -48,6 +49,19 @@ export function GuideDetails() {
   const contentRef = useRef<HTMLDivElement>(null);
   const [carouselTarget, setCarouselTarget] = useState<HTMLElement | null>(null);
   const [frequencyChartTarget, setFrequencyChartTarget] = useState<HTMLElement | null>(null);
+  const [hankyTableTarget, setHankyTableTarget] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (guide?.slug === 'codigohankylinguagemsecreta' || guide?.id === 'wlVam7tbatiDCF9QDhvD') {
+      const timer = setTimeout(() => {
+        const el = document.getElementById('rgHankyTablePortal');
+        if (el) setHankyTableTarget(el);
+      }, 50);
+      return () => clearTimeout(timer);
+    } else {
+      setHankyTableTarget(null);
+    }
+  }, [guide]);
 
   useEffect(() => {
     if (guide?.slug === 'osmelhoresdiasehorarios' || guide?.id === 'LyNieoNDlhLov4ZQr2bv') {
@@ -146,76 +160,7 @@ export function GuideDetails() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Suporte interativo a busca e filtros rápidos da Tabela do Código Hanky
-  useEffect(() => {
-    if (!guide) return;
-    const timer = setTimeout(() => {
-      const searchInput = document.getElementById('hankySearchInput') as HTMLInputElement | null;
-      const countBadge = document.getElementById('hankyMatchCount');
-      const filterButtons = document.querySelectorAll('.hanky-filter-btn');
-      const clearBtn = document.getElementById('hankyClearBtn');
-
-      if (!searchInput) return;
-
-      let currentCategory = 'all';
-
-      const filterRows = () => {
-        const term = searchInput.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-        const rows = document.querySelectorAll('.hanky-container tbody tr');
-        let matches = 0;
-        rows.forEach((row: any) => {
-          const rowCat = row.getAttribute('data-cat') || 'all';
-          const matchesCat = currentCategory === 'all' || rowCat.includes(currentCategory);
-          const text = (row.textContent || '').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-          const matchesTerm = !term || text.includes(term);
-
-          if (matchesCat && matchesTerm) {
-            row.style.display = '';
-            matches++;
-          } else {
-            row.style.display = 'none';
-          }
-        });
-        if (countBadge) {
-          countBadge.textContent = `${matches} de 52 opções`;
-        }
-      };
-
-      (window as any).__filterHanky = (val: string) => {
-        if (searchInput) searchInput.value = val;
-        filterRows();
-      };
-
-      (window as any).__setHankyCategory = (cat: string) => {
-        currentCategory = cat;
-        filterButtons.forEach((btn: any) => {
-          if (btn.getAttribute('data-cat') === cat) {
-            btn.classList.add('bg-[#ff4d00]', 'text-black', 'border-[#ff4d00]');
-            btn.classList.remove('bg-black/60', 'text-gray-300', 'border-white/20');
-          } else {
-            btn.classList.remove('bg-[#ff4d00]', 'text-black', 'border-[#ff4d00]');
-            btn.classList.add('bg-black/60', 'text-gray-300', 'border-white/20');
-          }
-        });
-        filterRows();
-      };
-
-      searchInput.addEventListener('input', filterRows);
-      clearBtn?.addEventListener('click', () => {
-        searchInput.value = '';
-        (window as any).__setHankyCategory('all');
-      });
-
-      filterButtons.forEach((btn: any) => {
-        btn.addEventListener('click', () => {
-          const cat = btn.getAttribute('data-cat') || 'all';
-          (window as any).__setHankyCategory(cat);
-        });
-      });
-    }, 150);
-
-    return () => clearTimeout(timer);
-  }, [guide]);
+  // Tabela do Código Hanky agora gerenciada nativamente via componente React HankyCodeTable
 
   const handleLike = async () => {
      if (!guide || hasLiked) return;
@@ -404,6 +349,12 @@ export function GuideDetails() {
                    {(!frequencyChartTarget && (guide.slug === 'osmelhoresdiasehorarios' || guide.id === 'LyNieoNDlhLov4ZQr2bv')) && (
                       <div className="my-8 w-full not-prose">
                          <ClubFrequencyChart />
+                      </div>
+                   )}
+                   {hankyTableTarget && createPortal(<HankyCodeTable />, hankyTableTarget)}
+                   {(!hankyTableTarget && (guide.slug === 'codigohankylinguagemsecreta' || guide.id === 'wlVam7tbatiDCF9QDhvD')) && (
+                      <div className="my-8 w-full not-prose">
+                         <HankyCodeTable />
                       </div>
                    )}
                    {guide.html && (
