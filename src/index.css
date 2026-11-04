@@ -1204,3 +1204,186 @@ footer { width: 100%; padding: 50px 20px 30px; background-color: var(--bg-dark);
   animation: clubSpotlightAlt 8s ease-in-out infinite alternate;
   will-change: transform, opacity;
 }
+
+/* =========================================================
+   TABELA OFICIAL CÓDIGO HANKY (RG BAR CLUB)
+   ========================================================= */
+.hanky-container {
+  width: 100% !important;
+  max-width: 1200px !important;
+  margin: 0 auto !important;
+  padding: 10px 0 !important;
+  box-sizing: border-box !important;
+}
+
+.hanky-container table {
+  width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+  background-color: #000000 !important;
+  border: 2px solid var(--theme-color-primary, #ff4d00) !important;
+  box-shadow: 0 0 25px rgba(255, 77, 0, 0.2) !important;
+  margin: 0 !important;
+}
+
+.hanky-container thead th {
+  background: var(--theme-color-primary, #ff4d00) !important;
+  color: #000000 !important;
+  font-family: var(--font-oswald, 'Oswald', sans-serif) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 1px !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  padding: 14px 8px !important;
+  text-align: center !important;
+  border: 1px solid #000000 !important;
+  line-height: 1.2 !important;
+}
+
+.hanky-container thead th small {
+  display: block;
+  font-family: var(--font-barlow, 'Barlow Condensed', sans-serif);
+  font-weight: 600;
+  font-size: 12px;
+  opacity: 0.9;
+  margin-top: 4px;
+  letter-spacing: 0.5px;
+}
+
+.hanky-container tbody td {
+  padding: 12px 10px !important;
+  font-family: var(--font-barlow, 'Barlow Condensed', sans-serif) !important;
+  font-size: 16px !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  border: 1px solid rgba(0, 0, 0, 0.3) !important;
+  word-wrap: break-word !important;
+  line-height: 1.3 !important;
+}
+
+.hanky-container tbody td:first-child {
+  font-family: var(--font-oswald, 'Oswald', sans-serif) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1px !important;
+  text-transform: uppercase !important;
+}
+
+.hanky-container tbody tr {
+  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.25s ease !important;
+}
+
+@media (hover: hover) {
+  .hanky-container tbody tr:hover {
+    transform: scale(1.018) !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.9) !important;
+    z-index: 20 !important;
+    position: relative !important;
+    outline: 2px solid #ff9b0d !important;
+  }
+}
+
+.hanky-container tr.pattern-row { 
+  background: #000000 !important; 
+  color: #FFFFFF !important; 
+}
+
+.hanky-container .color-cell {
+  background-size: 24px 24px !important; 
+  background-repeat: repeat !important;
+  background-position: center !important;
+  position: relative !important; 
+}
+
+.hanky-container .color-label {
+  display: inline-block; 
+  padding: 4px 8px; 
+  border-radius: 0;
+  font-family: var(--font-oswald, 'Oswald', sans-serif);
+  font-size: 11px; 
+  font-weight: 700;
+  letter-spacing: 1px;
+  background: rgba(0,0,0,0.85); 
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.25);
+  text-transform: uppercase;
+}
+
+/* Transformação em Cards para Mobile (< 860px) */
+@media (max-width: 860px) {
+  .hanky-container table, 
+  .hanky-container thead, 
+  .hanky-container tbody, 
+  .hanky-container th, 
+  .hanky-container td, 
+  .hanky-container tr {
+    display: block !important;
+  }
+
+  .hanky-container thead tr {
+    position: absolute !important;
+    top: -9999px !important;
+    left: -9999px !important;
+  }
+
+  .hanky-container table {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .hanky-container tbody tr {
+    margin-bottom: 20px !important;
+    border: 2px solid var(--theme-color-primary, #ff4d00) !important;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.6) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    border-radius: 6px !important;
+  }
+
+  .hanky-container tbody tr:active {
+    transform: scale(0.98) !important;
+    outline: 1px solid #ff9b0d !important;
+  }
+
+  .hanky-container tbody td {
+    border: none !important;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.15) !important;
+    text-align: left !important;
+    padding: 12px 15px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    min-height: auto !important;
+  }
+
+  .hanky-container tbody td:last-child {
+    border-bottom: none !important;
+  }
+
+  .hanky-container td:nth-of-type(1)::before { content: "SIGLA"; font-family: var(--font-oswald, 'Oswald', sans-serif); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; opacity: 0.6; }
+  .hanky-container td:nth-of-type(2)::before { content: "SIGNIFICADO"; font-family: var(--font-oswald, 'Oswald', sans-serif); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; opacity: 0.6; }
+  .hanky-container td:nth-of-type(3)::before { content: "COR"; font-family: var(--font-oswald, 'Oswald', sans-serif); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; opacity: 0.6; }
+  .hanky-container td:nth-of-type(4)::before { content: "ATIVO (DOMINADOR / FORNECE)"; font-family: var(--font-oswald, 'Oswald', sans-serif); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; opacity: 0.6; }
+  .hanky-container td:nth-of-type(5)::before { content: "PASSIVO (SUBMISSO / RECEBE)"; font-family: var(--font-oswald, 'Oswald', sans-serif); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; opacity: 0.6; }
+
+  .hanky-container tbody td:first-child {
+    font-size: 24px !important;
+    background: rgba(0,0,0,0.15) !important;
+  }
+
+  .hanky-container .color-cell {
+    padding-top: 20px !important;
+    padding-bottom: 20px !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  
+  .hanky-container tr[style*="color:#000"] td {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.2) !important;
+  }
+  .hanky-container tr[style*="color:#FFF"] td {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+  }
+}
