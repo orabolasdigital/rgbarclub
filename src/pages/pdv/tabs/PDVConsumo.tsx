@@ -54,6 +54,20 @@ import { registrarAuditoria } from '../utils/auditoria';
 import { ValidatedInput } from '../../../components/ValidatedInput';
 import { validateName, validatePhone, validateEmail, formatPhone, formatName } from '../../../lib/validations';
 import { arePhonesEquivalent, areEmailsEquivalent, checkStrictContactDuplicate, isVipVitalicio, isStaffOrBlockedAdminContact } from '../../../utils/crm';
+
+export const isIngressoPromoComanda = (cmd: any) => {
+  if (!cmd) return false;
+  const subTipo = String(cmd.ingresso?.subTipo || cmd.subTipoIngresso || '').toUpperCase();
+  const tipo = String(cmd.ingresso?.tipo || cmd.tipoIngresso || '').toUpperCase();
+  return (
+    tipo === 'PROMO' ||
+    !!cmd.isPromo ||
+    subTipo.includes('FIRST') ||
+    subTipo.includes('PROMO') ||
+    subTipo.includes('NOVATO')
+  );
+};
+
 // Controle Inteligente de Fracionamento de Estoque por Embalagem:
 // - Lata, Caixinha, Pet, Long Neck, Garrafa, Unidade: Venda 1:1, sem fracionamento.
 // - Copo: Fracionamento por 4 (1 garrafa = 4 copos).
