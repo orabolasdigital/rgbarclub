@@ -129,8 +129,8 @@ export function Checkout() {
     }
 
     try {
-      setLoading(true);
-      const res = await fetch('/api/tickets/validate-buyer', {
+      // Consulta informativa em background para verificar primeiro cadastro e conceder voucher bônus, sem travar o cliente
+      fetch('/api/tickets/validate-buyer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -142,24 +142,17 @@ export function Checkout() {
           eventDate: itemData.eventDate || null,
           eventTitle: itemData.title || null
         })
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.valid === false) {
-        setErrorMsg(data.message || data.error || 'Estes dados já foram utilizados para comprar ingresso deste evento nesta data. Forneça dados novos.');
-        setLoading(false);
-        return;
-      }
-
-      const isFirst = !!data.isFirstPurchase;
-      setIsFirstPurchase(isFirst);
-      if (isFirst) {
-        setBonusEnabled(true);
-      }
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (data?.isFirstPurchase) {
+            setIsFirstPurchase(true);
+            setBonusEnabled(true);
+          }
+        })
+        .catch(() => {});
     } catch (e: any) {
-      console.warn('[VALIDATE BUYER ERROR]', e);
-    } finally {
-      setLoading(false);
+      console.warn('[VALIDATE BUYER BACKGROUND INFO]', e);
     }
 
     const tagsContato = ['SITE', 'INGRESSOS', 'ATIVO', 'MEMBRO'];

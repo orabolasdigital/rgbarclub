@@ -127,7 +127,8 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
           setValidatingBuyer(true);
           setErrorMsg('');
 
-          const res = await fetch('/api/tickets/validate-buyer', {
+          // Consulta informativa em background para verificar primeiro cadastro e conceder voucher bônus, sem travar o cliente
+          fetch('/api/tickets/validate-buyer', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -139,22 +140,17 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
               firstName: firstName.trim(),
               lastName: lastName.trim()
             })
-          });
-
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || data.valid === false) {
-            setErrorMsg(data.message || data.error || 'Estes dados já foram utilizados para comprar ingresso deste evento nesta data. Forneça dados novos.');
-            setValidatingBuyer(false);
-            return;
-          }
-
-          const isFirst = !!data.isFirstPurchase;
-          setIsFirstPurchase(isFirst);
-          if (isFirst) {
-            setBonusEnabled(true);
-          }
+          })
+            .then(r => r.json())
+            .then(data => {
+              if (data?.isFirstPurchase) {
+                setIsFirstPurchase(true);
+                setBonusEnabled(true);
+              }
+            })
+            .catch(() => {});
         } catch (e: any) {
-          console.warn('[VALIDATE BUYER ERROR]', e);
+          console.warn('[VALIDATE BUYER BACKGROUND INFO]', e);
         } finally {
           setValidatingBuyer(false);
         }
@@ -501,11 +497,11 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                     variant="primary"
                     fullWidth
                     size="lg"
-                    disabled={validatingBuyer}
+                    
                     className="shadow-[0_4px_20px_rgba(255,77,0,0.25)]"
                     icon={<i className="ph ph-arrow-right"></i>}
                   >
-                    {validatingBuyer ? 'VALIDANDO DADOS...' : 'CONTINUAR'}
+                    CONTINUAR
                   </Button>
                 </div>
               </div>

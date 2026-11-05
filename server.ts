@@ -9201,13 +9201,7 @@ async function verifyEmailDeliverability(rawEmail: string): Promise<{
       };
     }
 
-    // Validação de provedores/servidores de e-mail permitidos
-    if (!ALLOWED_EMAIL_DOMAINS.has(domain)) {
-      return {
-        valid: false,
-        reason: "O servidor de e-mail não é válido. Provedores aceitos: Gmail, Outlook, Hotmail, Yahoo, iCloud, UOL, BOL, Terra, Globo, iG, Live, MSN ou AOL."
-      };
-    }
+    // Provedores comuns validados, domínios personalizados e corporativos também são aceitos
 
     // 2. Bloqueio de domínios descartáveis/temporários
     if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
@@ -9217,12 +9211,8 @@ async function verifyEmailDeliverability(rawEmail: string): Promise<{
       };
     }
 
-    // 3. Provedores oficiais de alta reputação (iCloud, Gmail, Outlook, Yahoo, Hotmail) são sempre válidos e não sofrem com timeout de DNS
-    if (ALLOWED_EMAIL_DOMAINS.has(domain)) {
-      return { valid: true };
-    }
-
-    // 4. Verificação de existência do servidor de e-mail (DNS MX Records) para domínios corporativos/personalizados
+    // 3. Verificação de existência do servidor de e-mail (DNS MX Records)
+    // Permite saber se o domínio existe e aceita mensagens sem incomodar o usuário com códigos extras
     const hasMx = await new Promise<boolean>((resolve) => {
       const timeout = setTimeout(() => resolve(true), 3500); // Fail-open rápido se DNS demorar
       dns.promises.resolveMx(domain)
@@ -9316,71 +9306,60 @@ async function checkDuplicateTicketBuyer(db: any, params: {
       };
     }
 
-    // Se não há uma data alvo especificada, não podemos inferir duplicidade de data
+    // Buscar compras existentes
+    const comprasSnap = await db.collection("compras").get();
+
     if (!targetDate) {
       return { hasDuplicate: false };
     }
 
-    // Buscar compras existentes
-    const comprasSnap = await db.collection("compras").get();
-    const now = Date.now();
-
     for (const docSnap of comprasSnap.docs) {
       const c = docSnap.data();
 
-      // Ignorar compras canceladas/rejeitadas
+      // APENAS compras efetivamente APROVADAS/PAGAS contam como ingresso comprado!
+      // Compras pendentes, iniciadas ou não finalizadas NÃO bloqueiam nova tentativa do cliente!
       const status = (c.statusPagamento || c.status || "").toLowerCase();
-      if (['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(status)) {
+      const isPaid = ['approved', 'pago', 'aprovado'].includes(status);
+      if (!isPaid) {
         continue;
       }
 
-      // 1. Data do evento na compra existente
+      // 1. Verificar data do evento (deve corresponder estritamente à data do evento solicitado)
       const evDate = (c.eventDate || "").split('T')[0].trim();
       const evDateBR = (c.dateStr || "").split('T')[0].trim();
-      
-      // Validação estrita: somente bloqueia se for rigorosamente para a MESMA DATA do evento
-      const isSameDate = (evDate && (evDate === targetDate || evDate === targetDateBR)) || 
-                         (evDateBR && (evDateBR === targetDate || evDateBR === targetDateBR));
-
-      if (!isSameDate) {
-        // Datas diferentes NUNCA bloqueiam compras de clientes recorrentes
+      const matchDate = (targetDate && (evDate === targetDate || evDate === targetDateBR || evDateBR === targetDate || evDateBR === targetDateBR));
+      if (!matchDate) {
         continue;
       }
 
-      // 2. Se status for pendente, só conta se foi gerado há menos de 20 minutos (evitar travar compras abandonadas)
-      if (['pending', 'pendente'].includes(status)) {
-        const createdAt = c.createdAt ? new Date(c.createdAt).getTime() : 0;
-        if (createdAt && (now - createdAt) > 20 * 60 * 1000) {
-          continue; // PIX expirado ou não pago, liberar para nova tentativa
+      // 2. Se a data coincide com ingresso já pago, checar duplicidade de documento/email/whatsapp
+      if (matchDate) {
+        // Verificar e-mail
+        const docEmail = (c.email || c.clienteEmail || c.customerDetails?.email || "").trim().toLowerCase();
+        if (cleanEmail && docEmail && docEmail === cleanEmail) {
+          return {
+            hasDuplicate: true,
+            reason: `Já existe uma compra de ingresso para este evento nesta data com o e-mail informado (${params.email}). Forneça dados novos para continuar.`
+          };
         }
-      }
 
-      // 3. Verificar dados de contato
-      // Verificar e-mail
-      const docEmail = (c.email || c.clienteEmail || c.customerDetails?.email || "").trim().toLowerCase();
-      if (cleanEmail && docEmail && docEmail === cleanEmail) {
-        return {
-          hasDuplicate: true,
-          reason: `Já existe uma compra de ingresso para este evento nesta data com o e-mail informado (${params.email}). Forneça dados novos para continuar.`
-        };
-      }
+        // Verificar WhatsApp / Telefone
+        const docPhone = String(c.whatsapp || c.clienteWhatsapp || c.celular || c.customerDetails?.phone || "").replace(/\D/g, "");
+        if (cleanPhone && docPhone && docPhone.length >= 8 && (docPhone === cleanPhone || docPhone.endsWith(cleanPhone.slice(-8)))) {
+          return {
+            hasDuplicate: true,
+            reason: `Já existe uma compra de ingresso para este evento nesta data com o WhatsApp informado (${params.phone}). Forneça dados novos para continuar.`
+          };
+        }
 
-      // Verificar WhatsApp / Telefone
-      const docPhone = String(c.whatsapp || c.clienteWhatsapp || c.celular || c.customerDetails?.phone || "").replace(/\D/g, "");
-      if (cleanPhone && docPhone && docPhone.length >= 8 && (docPhone === cleanPhone || docPhone.endsWith(cleanPhone.slice(-8)))) {
-        return {
-          hasDuplicate: true,
-          reason: `Já existe uma compra de ingresso para este evento nesta data com o WhatsApp informado (${params.phone}). Forneça dados novos para continuar.`
-        };
-      }
-
-      // Verificar CPF / Documento
-      const docCpf = String(c.clienteCpf || c.customerDetails?.document || "").replace(/\D/g, "");
-      if (cleanCpf && docCpf && docCpf.length === 11 && docCpf === cleanCpf) {
-        return {
-          hasDuplicate: true,
-          reason: `Já existe uma compra de ingresso para este evento nesta data com o CPF informado. Forneça dados novos para continuar.`
-        };
+        // Verificar CPF / Documento
+        const docCpf = String(c.clienteCpf || c.customerDetails?.document || "").replace(/\D/g, "");
+        if (cleanCpf && docCpf && docCpf.length === 11 && docCpf === cleanCpf) {
+          return {
+            hasDuplicate: true,
+            reason: `Já existe uma compra de ingresso para este evento nesta data com o CPF informado. Forneça dados novos para continuar.`
+          };
+        }
       }
     }
 
@@ -9486,65 +9465,43 @@ async function checkIfFirstTimeBuyer(
   }
 }
 
-// Endpoint para validação prévia em tempo real no frontend
+// Endpoint para validação prévia e detecção de primeiro comprador no frontend
 app.post("/api/tickets/validate-buyer", async (req, res) => {
   try {
     const { email, phone, document, eventDate, eventTitle, firstName, lastName } = req.body;
 
-    // 0. Bloqueio de Lista Negra
+    // 0. Bloqueio estrito apenas para Lista Negra (fraude conhecida)
     const blockCheck = isBlockedCustomer({ email, phone, document, firstName, lastName });
     if (blockCheck.blocked) {
-      return res.status(400).json({
+      return res.status(403).json({
         valid: false,
+        blocked: true,
         error: "Cadastro não autorizado para compras no site.",
         message: "Cadastro não autorizado para compras no site."
       });
     }
 
-    // 1. Verificação de autenticidade e entregabilidade do e-mail
-    if (email) {
-      const emailDeliverability = await verifyEmailDeliverability(email);
-      if (!emailDeliverability.valid) {
-        return res.status(400).json({
-          valid: false,
-          error: emailDeliverability.reason,
-          message: emailDeliverability.reason,
-          suggestion: emailDeliverability.suggestion
-        });
-      }
-    }
+    let isFirstPurchase = false;
+    try {
+      const admin = await getFirebaseAdmin();
+      const db = await getFirestoreDB(admin);
 
-    const admin = await getFirebaseAdmin();
-    const db = await getFirestoreDB(admin);
-
-    const check = await checkDuplicateTicketBuyer(db, {
-      email,
-      phone,
-      document,
-      eventDate,
-      eventTitle
-    });
-
-    if (check.hasDuplicate) {
-      return res.status(400).json({
-        valid: false,
-        error: check.reason,
-        message: check.reason
+      isFirstPurchase = await checkIfFirstTimeBuyer(db, {
+        email,
+        phone,
+        document,
+        firstName,
+        lastName
       });
+    } catch (dbErr) {
+      console.warn("[VALIDATE BUYER DB LOOKUP WARN]", dbErr);
     }
-
-    const isFirstPurchase = await checkIfFirstTimeBuyer(db, {
-      email,
-      phone,
-      document,
-      firstName,
-      lastName
-    });
 
     return res.json({ valid: true, isFirstPurchase });
   } catch (err: any) {
     console.error("[VALIDATE BUYER ENDPOINT ERROR]", err);
-    return res.status(500).json({ error: "Erro ao validar dados do comprador.", details: err?.message });
+    // Fail-open: nunca travar compras em caso de erro interno
+    return res.json({ valid: true, isFirstPurchase: false });
   }
 });
 
