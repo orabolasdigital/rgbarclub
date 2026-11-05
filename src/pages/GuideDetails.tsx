@@ -547,54 +547,33 @@ export function GuideDetails() {
                 Este texto foi atualizado em {new Date(guide.dataUltimaAtualizacao).toLocaleDateString('pt-BR')}.
              </p>
            )}
-           <div className="flex flex-col md:flex-row items-start gap-8">
-               {/* Coluna Esquerda: Envie seu Comentário + Horários Oficiais de Funcionamento */}
-               <div className="flex-1 w-full flex flex-col gap-6">
-                   <div className="bg-zinc-950/40 border border-white/5 rounded-xl p-5">
+           <div className="flex flex-col md:flex-row items-stretch gap-6">
+               {/* Coluna Esquerda: Envie seu Comentário */}
+               <div className="flex-1 w-full bg-zinc-950/80 border border-white/10 rounded-xl p-5 flex flex-col justify-between shadow-lg">
+                   <div>
                        <h3 className="font-oswald text-lg text-rg-orange uppercase tracking-widest mb-1">Envie seu comentário</h3>
-                       <p className="font-barlow text-sm text-gray-500 mb-4">
+                       <p className="font-barlow text-sm text-gray-400 mb-4">
                           Sua mensagem será enviada para o nosso WhatsApp e registrada.
                        </p>
-                       <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 w-full max-w-sm">
-                           <input 
-                             type="text" 
-                             value={commentText}
-                             onChange={e => setCommentText(e.target.value)}
-                             placeholder="Escreva sua sugestão ou comentário..." 
-                             required
-                             className="flex-1 bg-transparent border-b border-white/20 px-2 py-1 text-sm text-white font-barlow outline-none focus:border-rg-orange transition-colors"
-                           />
-                           <button 
-                             type="submit" 
-                             disabled={sendingComment}
-                             className="text-[#25D366] hover:text-white transition-colors flex items-center gap-1 p-1 disabled:opacity-50 font-oswald uppercase text-xs cursor-pointer"
-                             title="Enviar WhatsApp"
-                           >
-                             <WhatsappLogo size={20} /> ENVIAR
-                           </button>
-                       </form>
                    </div>
-
-                   {/* Horários Oficiais de Funcionamento (posicionado abaixo do comentário para preencher e equilibrar) */}
-                   <div className="bg-zinc-950/80 border border-white/10 rounded-xl p-5 flex flex-col gap-2.5 shadow-md">
-                      <div className="flex items-center gap-2 text-rg-orange font-oswald uppercase tracking-wider text-sm font-bold">
-                         <Clock size={18} weight="fill" />
-                         <span>Horários Oficiais de Funcionamento</span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
-                         <div className="text-zinc-300 flex justify-between items-center text-xs bg-black/60 px-3 py-2 rounded border border-white/5">
-                            <span className="text-zinc-400">Qua, Qui, Sex e Dom:</span>
-                            <span className="font-bold text-white">18:00 às 23:00 <span className="text-zinc-400 font-normal text-[11px]">(Entrada até 22h)</span></span>
-                         </div>
-                         <div className="text-zinc-300 flex justify-between items-center text-xs bg-black/60 px-3 py-2 rounded border border-white/5">
-                            <span className="text-zinc-400">Sábados:</span>
-                            <span className="font-bold text-white">18:00 às 02:00 <span className="text-zinc-400 font-normal text-[11px]">(Entrada até 01h)</span></span>
-                         </div>
-                      </div>
-                      <div className="text-zinc-500 text-[11px] italic mt-0.5">
-                         * Segundas e Terças: Fechado para descanso e manutenção.
-                      </div>
-                   </div>
+                   <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 w-full max-w-sm mt-2">
+                       <input 
+                         type="text" 
+                         value={commentText}
+                         onChange={e => setCommentText(e.target.value)}
+                         placeholder="Escreva sua sugestão ou comentário..." 
+                         required
+                         className="flex-1 bg-transparent border-b border-white/20 px-2 py-1 text-sm text-white font-barlow outline-none focus:border-rg-orange transition-colors"
+                       />
+                       <button 
+                         type="submit" 
+                         disabled={sendingComment}
+                         className="text-[#25D366] hover:text-white transition-colors flex items-center gap-1 p-1 disabled:opacity-50 font-oswald uppercase text-xs cursor-pointer"
+                         title="Enviar WhatsApp"
+                       >
+                         <WhatsappLogo size={20} /> ENVIAR
+                       </button>
+                   </form>
                </div>
                
                {/* Coluna Direita: Contatos Oficiais RG Bar Club (sem site e sem horários) */}
