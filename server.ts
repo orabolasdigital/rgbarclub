@@ -9555,7 +9555,7 @@ app.post("/api/tickets/lookup-customer", async (req, res) => {
 // Endpoint para validação prévia e detecção de primeiro comprador no frontend
 app.post("/api/tickets/validate-buyer", async (req, res) => {
   try {
-    const { email, phone, document, eventDate, eventTitle, firstName, lastName } = req.body;
+    const { email, phone, document, eventDate, eventTitle, firstName, lastName } = req.body || {};
 
     // 0. Bloqueio estrito apenas para Lista Negra (fraude conhecida)
     const blockCheck = isBlockedCustomer({ email, phone, document, firstName, lastName });

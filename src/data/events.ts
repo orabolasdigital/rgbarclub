@@ -249,7 +249,12 @@ export const EVENTS_DB: Record<EventKey, EventData> = {
         description: 'Um evento desenhado para quem curte se entregar ou comandar em grupos, garantindo segurança e consentimento em todos os momentos.',
         tags: ['Grupo', 'Multiparceiros', 'Orgy']
     },
-     às 01h\,
+    'Red Night': {
+        id: 'Red Night',
+        name: 'Red Night',
+        emoji: '🔴',
+        time: '18h às 01h',
+        entryLimit: '00h',
         sitePrice: 60,
         doorPrice: 70,
         color: '#ff0a54',

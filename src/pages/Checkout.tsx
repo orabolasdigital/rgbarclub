@@ -200,15 +200,22 @@ export function Checkout() {
         })
       });
 
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.valid === false) {
-        setErrorMsg(data.error || data.message || 'Já existe um ingresso comprado para este evento nesta data com este CPF. A compra é nominal e individual (1 por CPF).');
-        return;
-      }
-
-      if (data.isFirstPurchase) {
-        setIsFirstPurchase(true);
-        setBonusEnabled(true);
+      if (res.status === 400 || res.status === 403) {
+        const data = await res.json().catch(() => ({}));
+        if (data && (data.error || data.message)) {
+          setErrorMsg(data.error || data.message);
+          return;
+        }
+      } else if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (data && data.valid === false && (data.error || data.message)) {
+          setErrorMsg(data.error || data.message);
+          return;
+        }
+        if (data?.isFirstPurchase) {
+          setIsFirstPurchase(true);
+          setBonusEnabled(true);
+        }
       }
     } catch (e: any) {
       console.warn('[VALIDATE BUYER ERROR]', e);
