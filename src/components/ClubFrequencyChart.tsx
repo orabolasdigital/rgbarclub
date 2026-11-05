@@ -166,7 +166,7 @@ export function ClubFrequencyChart() {
       {/* Cabeçalho do Gráfico */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-5 border-b border-white/10">
         <div>
-          <h3 className="font-alfa text-xl sm:text-2xl text-white uppercase tracking-wide flex items-center gap-2">
+          <h3 className="font-oswald font-bold text-xl sm:text-2xl text-white uppercase tracking-wide flex items-center gap-2">
             <Fire size={24} className="text-[#ff4d00]" weight="fill" />
             <span>Frequência de Movimento & Horários de Pico</span>
           </h3>
@@ -322,7 +322,7 @@ export function ClubFrequencyChart() {
           <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-3xl mb-2">
             🔒
           </div>
-          <h4 className="font-alfa text-xl text-white uppercase tracking-wide">
+          <h4 className="font-oswald font-bold text-xl text-white uppercase tracking-wide">
             Clube Fechado ({currentSchedule.label}-Feira)
           </h4>
           <p className="font-barlow text-base text-gray-300 max-w-lg leading-relaxed">

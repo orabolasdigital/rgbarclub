@@ -47,49 +47,103 @@ export function GuideDetails() {
   const [commentText, setCommentText] = useState("");
   const [sendingComment, setSendingComment] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
-  const [carouselTarget, setCarouselTarget] = useState<HTMLElement | null>(null);
-  const [frequencyChartTarget, setFrequencyChartTarget] = useState<HTMLElement | null>(null);
-  const [hankyTableTarget, setHankyTableTarget] = useState<HTMLElement | null>(null);
 
   const { translateDoc, translateList, t } = useTranslation();
   const guide = rawGuide ? translateDoc(rawGuide, ['title', 'content', 'excerpt', 'html', 'category']) : null;
   const translatedAllGuides = translateList(allGuides, ['title', 'excerpt']);
 
-  useEffect(() => {
-    if (guide?.slug === 'codigohankylinguagemsecreta' || guide?.id === 'wlVam7tbatiDCF9QDhvD') {
-      const timer = setTimeout(() => {
-        const el = document.getElementById('rgHankyTablePortal');
-        if (el) setHankyTableTarget(el);
-      }, 50);
-      return () => clearTimeout(timer);
-    } else {
-      setHankyTableTarget(null);
-    }
-  }, [guide]);
+  const renderGuideBody = () => {
+    if (!guide) return null;
+    const content = guide.content || '';
 
-  useEffect(() => {
-    if (guide?.slug === 'osmelhoresdiasehorarios' || guide?.id === 'LyNieoNDlhLov4ZQr2bv') {
-      const timer = setTimeout(() => {
-        const el = document.getElementById('rgFrequencyChartPortal');
-        if (el) setFrequencyChartTarget(el);
-      }, 50);
-      return () => clearTimeout(timer);
-    } else {
-      setFrequencyChartTarget(null);
-    }
-  }, [guide]);
+    // Interatividade 1: Gráfico de Frequência do Clube
+    if (guide.slug === 'osmelhoresdiasehorarios' || guide.id === 'LyNieoNDlhLov4ZQr2bv' || content.includes('id="rgFrequencyChartPortal"')) {
+      const portalMarker = '<div id="rgFrequencyChartPortal"';
+      if (content.includes(portalMarker)) {
+        const idx = content.indexOf(portalMarker);
+        const closeDivIdx = content.indexOf('</div>', idx);
+        const partBefore = content.substring(0, idx);
+        const partAfter = closeDivIdx !== -1 ? content.substring(closeDivIdx + 6) : content.substring(idx);
 
-  useEffect(() => {
-    if (guide?.slug === 'pordentrodorgbarclub' || guide?.id === 'BnTPYsEIzCk5TUMTXtrb') {
-      const timer = setTimeout(() => {
-        const el = document.getElementById('rgClubGalleryCarousel');
-        if (el) setCarouselTarget(el);
-      }, 50);
-      return () => clearTimeout(timer);
-    } else {
-      setCarouselTarget(null);
+        return (
+          <>
+            <div 
+              className="prose prose-invert max-w-none prose-p:font-barlow prose-p:text-gray-200 prose-p:text-lg sm:prose-p:text-xl prose-p:leading-relaxed prose-headings:font-oswald prose-headings:font-bold prose-headings:uppercase prose-headings:tracking-wide prose-headings:text-white prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-3 prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:text-[#ff4d00] prose-strong:text-white prose-strong:font-bold prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
+              dangerouslySetInnerHTML={{ __html: partBefore }} 
+            />
+            <div className="my-8 w-full not-prose">
+              <ClubFrequencyChart />
+            </div>
+            <div 
+              className="prose prose-invert max-w-none prose-p:font-barlow prose-p:text-gray-200 prose-p:text-lg sm:prose-p:text-xl prose-p:leading-relaxed prose-headings:font-oswald prose-headings:font-bold prose-headings:uppercase prose-headings:tracking-wide prose-headings:text-white prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-3 prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:text-[#ff4d00] prose-strong:text-white prose-strong:font-bold prose-img:rounded-md prose-img:border prose-img:border-white/10 custom-wysiwyg-content"
+              dangerouslySetInnerHTML={{ __html: partAfter }} 
+            />
+          </>
+        );
+      }
     }
-  }, [guide]);
+
+    // Interatividade 2: Carrossel Oficial da Galeria
+    if (guide.slug === 'pordentrodorgbarclub' || guide.id === 'BnTPYsEIzCk5TUMTXtrb' || content.includes('id="rgClubGalleryCarousel"')) {
+      const portalMarker = '<div id="rgClubGalleryCarousel"';
+      if (content.includes(portalMarker)) {
+        const idx = content.indexOf(portalMarker);
+        const closeDivIdx = content.indexOf('</div>', idx);
+        const partBefore = content.substring(0, idx);
+        const partAfter = closeDivIdx !== -1 ? content.substring(closeDivIdx + 6) : content.substring(idx);
+
+        return (
+          <>
+            <div 
+              className="prose prose-invert max-w-none prose-p:font-barlow prose-p:text-gray-200 prose-p:text-lg sm:prose-p:text-xl prose-p:leading-relaxed prose-headings:font-oswald prose-headings:font-bold prose-headings:uppercase prose-headings:tracking-wide prose-headings:text-white prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-3 prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:text-[#ff4d00] prose-strong:text-white prose-strong:font-bold prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
+              dangerouslySetInnerHTML={{ __html: partBefore }} 
+            />
+            <div className="my-8 w-full not-prose">
+              <ClubGalleryCarousel />
+            </div>
+            <div 
+              className="prose prose-invert max-w-none prose-p:font-barlow prose-p:text-gray-200 prose-p:text-lg sm:prose-p:text-xl prose-p:leading-relaxed prose-headings:font-oswald prose-headings:font-bold prose-headings:uppercase prose-headings:tracking-wide prose-headings:text-white prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-3 prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:text-[#ff4d00] prose-strong:text-white prose-strong:font-bold prose-img:rounded-md prose-img:border prose-img:border-white/10 custom-wysiwyg-content"
+              dangerouslySetInnerHTML={{ __html: partAfter }} 
+            />
+          </>
+        );
+      }
+    }
+
+    // Interatividade 3: Tabela do Código Hanky
+    if (guide.slug === 'codigohankylinguagemsecreta' || guide.id === 'wlVam7tbatiDCF9QDhvD' || content.includes('id="rgHankyTablePortal"')) {
+      const portalMarker = '<div id="rgHankyTablePortal"';
+      if (content.includes(portalMarker)) {
+        const idx = content.indexOf(portalMarker);
+        const closeDivIdx = content.indexOf('</div>', idx);
+        const partBefore = content.substring(0, idx);
+        const partAfter = closeDivIdx !== -1 ? content.substring(closeDivIdx + 6) : content.substring(idx);
+
+        return (
+          <>
+            <div 
+              className="prose prose-invert max-w-none prose-p:font-barlow prose-p:text-gray-200 prose-p:text-lg sm:prose-p:text-xl prose-p:leading-relaxed prose-headings:font-oswald prose-headings:font-bold prose-headings:uppercase prose-headings:tracking-wide prose-headings:text-white prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-3 prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:text-[#ff4d00] prose-strong:text-white prose-strong:font-bold prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
+              dangerouslySetInnerHTML={{ __html: partBefore }} 
+            />
+            <div className="my-8 w-full not-prose">
+              <HankyCodeTable />
+            </div>
+            <div 
+              className="prose prose-invert max-w-none prose-p:font-barlow prose-p:text-gray-200 prose-p:text-lg sm:prose-p:text-xl prose-p:leading-relaxed prose-headings:font-oswald prose-headings:font-bold prose-headings:uppercase prose-headings:tracking-wide prose-headings:text-white prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-3 prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:text-[#ff4d00] prose-strong:text-white prose-strong:font-bold prose-img:rounded-md prose-img:border prose-img:border-white/10 custom-wysiwyg-content"
+              dangerouslySetInnerHTML={{ __html: partAfter }} 
+            />
+          </>
+        );
+      }
+    }
+
+    return (
+      <div 
+        className="prose prose-invert max-w-none prose-p:font-barlow prose-p:text-gray-200 prose-p:text-lg sm:prose-p:text-xl prose-p:leading-relaxed prose-headings:font-oswald prose-headings:font-bold prose-headings:uppercase prose-headings:tracking-wide prose-headings:text-white prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-3 prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:text-[#ff4d00] prose-strong:text-white prose-strong:font-bold prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
+        dangerouslySetInnerHTML={{ __html: content }} 
+      />
+    );
+  };
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -335,28 +389,7 @@ export function GuideDetails() {
                 </div>
             ) : (
                 <>
-                   <div 
-                      className="prose prose-invert max-w-none prose-p:font-barlow prose-p:text-gray-200 prose-p:text-lg sm:prose-p:text-xl prose-p:leading-relaxed prose-headings:font-oswald prose-headings:font-bold prose-headings:uppercase prose-headings:tracking-wide prose-headings:text-white prose-h2:text-2xl sm:prose-h2:text-3xl prose-h2:border-b prose-h2:border-white/10 prose-h2:pb-3 prose-h3:text-xl sm:prose-h3:text-2xl prose-h3:text-[#ff4d00] prose-strong:text-white prose-strong:font-bold prose-img:rounded-md prose-img:border prose-img:border-white/10 mt-4 custom-wysiwyg-content"
-                      dangerouslySetInnerHTML={{ __html: guide.content }} 
-                   />
-                   {carouselTarget && createPortal(<ClubGalleryCarousel />, carouselTarget)}
-                   {(!carouselTarget && (guide.slug === 'pordentrodorgbarclub' || guide.id === 'BnTPYsEIzCk5TUMTXtrb')) && (
-                      <div className="my-8 w-full not-prose">
-                         <ClubGalleryCarousel />
-                      </div>
-                   )}
-                   {frequencyChartTarget && createPortal(<ClubFrequencyChart />, frequencyChartTarget)}
-                   {(!frequencyChartTarget && (guide.slug === 'osmelhoresdiasehorarios' || guide.id === 'LyNieoNDlhLov4ZQr2bv')) && (
-                      <div className="my-8 w-full not-prose">
-                         <ClubFrequencyChart />
-                      </div>
-                   )}
-                   {hankyTableTarget && createPortal(<HankyCodeTable />, hankyTableTarget)}
-                   {(!hankyTableTarget && (guide.slug === 'codigohankylinguagemsecreta' || guide.id === 'wlVam7tbatiDCF9QDhvD')) && (
-                      <div className="my-8 w-full not-prose">
-                         <HankyCodeTable />
-                      </div>
-                   )}
+                   {renderGuideBody()}
                    {guide.html && (
                       <div className="mt-8 pt-8 border-t border-white/10" dangerouslySetInnerHTML={{ __html: guide.html }} />
                    )}
