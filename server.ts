@@ -10168,6 +10168,17 @@ app.post("/api/tickets/validate-buyer", async (req, res) => {
   }
 });
 
+/**
+ * ============================================================================
+ * CRITICAL PAYMENT PIPELINE — LOCKED & SHIELDED
+ * NÃO ALTERAR ESTE BLOCO SEM AUTORIZAÇÃO EXPRESSA
+ * 
+ * 1. O pipeline principal do Mercado Pago (payment.create) deve ser isolado
+ *    de efeitos colaterais pós-pagamento (CRM sync, reserva de armário, etc).
+ * 2. Nenhuma falha em rotinas secundárias pode impedir a entrega do status
+ *    e dados do PIX/cartão ao comprador.
+ * ============================================================================
+ */
 app.post("/api/mercadopago/create-payment", async (req, res) => {
   let step = "STEP 1: Entrada da requisição";
   try {
@@ -10513,23 +10524,31 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
       if (type === "evento") {
         await db.collection("orders").doc(external_reference).update(orderUpdate);
         
-        // Sincronizar ao CRM
-        const singleItem = Array.isArray(items) ? items[0] : items;
-        const itemTitle = singleItem?.title || "Ingresso";
-        await syncPurchaseToCRM(
-          db,
-          { firstName, lastName, email, phone: cleanPhone, document: documentStr },
-          "evento",
-          itemTitle,
-          Number(totalAmount),
-          createdPayment.status,
-          generatedVoucherCode,
-          { isFirstPurchase, codigoConsumacao, voucherConsumacao: bonusConsumacaoAmount }
-        );
+        // Sincronizar ao CRM (isolado e protegido contra exceções)
+        try {
+          const singleItem = Array.isArray(items) ? items[0] : items;
+          const itemTitle = singleItem?.title || "Ingresso";
+          await syncPurchaseToCRM(
+            db,
+            { firstName, lastName, email, phone: cleanPhone, document: documentStr },
+            "evento",
+            itemTitle,
+            Number(totalAmount),
+            createdPayment.status,
+            generatedVoucherCode,
+            { isFirstPurchase, codigoConsumacao, voucherConsumacao: bonusConsumacaoAmount }
+          );
+        } catch (crmErr) {
+          console.error("[POST-PAYMENT CRM SYNC ERROR - ISOLATED]", crmErr);
+        }
 
-        // Se for aprovado, reservar armário
+        // Se for aprovado, reservar armário (isolado e protegido contra exceções)
         if (createdPayment.status === 'approved') {
-          await reserveLockerForApprovedTicket(db, { firstName, lastName, email, phone: cleanPhone, document: documentStr }, generatedVoucherCode, eventDate);
+          try {
+            await reserveLockerForApprovedTicket(db, { firstName, lastName, email, phone: cleanPhone, document: documentStr }, generatedVoucherCode, eventDate);
+          } catch (lockerErr) {
+            console.error("[POST-PAYMENT LOCKER ERROR - ISOLATED]", lockerErr);
+          }
         }
       } else {
         await db.collection("orders_store").doc(external_reference).update(orderUpdate);

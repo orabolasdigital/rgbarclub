@@ -1,5 +1,13 @@
 /**
- * FLUXO DE PAGAMENTO ESTÁVEL — NÃO ALTERAR SEM AUTORIZAÇÃO
+ * ============================================================================
+ * FLUXO DE PAGAMENTO ESTÁVEL E BLINDADO — NÃO ALTERAR SEM AUTORIZAÇÃO EXPRESSA
+ * 
+ * 1. Todos os hooks do React (useState, useEffect, useMemo) DEVEM permanecer no topo
+ *    incondicionalmente, antes de qualquer retorno antecipado (ex: if (!isOpen) return null;).
+ * 2. Validações prévias e busca de cadastro operam com timeouts curtos (AbortController)
+ *    e fail-open para garantir que lentidões de rede NUNCA travem o cliente de comprar.
+ * 3. A inicialização e customização do Mercado Pago são imutáveis e memoizadas.
+ * ============================================================================
  */
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -95,11 +103,15 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
     if (!hasFullCpf && !hasFullEmail && !hasFullPhone) return;
 
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2500);
       const res = await fetch('/api/tickets/lookup-customer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ document: cleanDoc, email: cleanEmail, phone: cleanPhone })
+        body: JSON.stringify({ document: cleanDoc, email: cleanEmail, phone: cleanPhone }),
+        signal: controller.signal
       });
+      clearTimeout(timeoutId);
       const data = await res.json().catch(() => ({}));
       if (data && data.found && data.contact) {
         const c = data.contact;
@@ -201,6 +213,8 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
           const cleanEmail = email.toLowerCase().trim();
           const cleanPhone = phone.replace(/\D/g, '');
 
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 3500);
           const res = await fetch('/api/tickets/validate-buyer', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -212,8 +226,10 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
               eventTitle: itemData.title || null,
               firstName: firstName.trim(),
               lastName: lastName.trim()
-            })
+            }),
+            signal: controller.signal
           });
+          clearTimeout(timeoutId);
 
           if (res.status === 400 || res.status === 403) {
             const data = await res.json().catch(() => ({}));
