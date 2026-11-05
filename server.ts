@@ -9217,8 +9217,12 @@ async function verifyEmailDeliverability(rawEmail: string): Promise<{
       };
     }
 
-    // 3. Verificação de existência do servidor de e-mail (DNS MX Records)
-    // Permite saber se o domínio existe e aceita mensagens sem incomodar o usuário com códigos extras
+    // 3. Provedores oficiais de alta reputação (iCloud, Gmail, Outlook, Yahoo, Hotmail) são sempre válidos e não sofrem com timeout de DNS
+    if (ALLOWED_EMAIL_DOMAINS.has(domain)) {
+      return { valid: true };
+    }
+
+    // 4. Verificação de existência do servidor de e-mail (DNS MX Records) para domínios corporativos/personalizados
     const hasMx = await new Promise<boolean>((resolve) => {
       const timeout = setTimeout(() => resolve(true), 3500); // Fail-open rápido se DNS demorar
       dns.promises.resolveMx(domain)
