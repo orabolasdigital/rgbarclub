@@ -12,6 +12,9 @@ interface SEOProps {
   ogTitle?: string;
   ogDescription?: string;
   noindex?: boolean;
+  geoRegion?: string;
+  geoPlacename?: string;
+  geoPosition?: string;
 }
 
 export const SEO: React.FC<SEOProps> = ({ 
@@ -24,7 +27,10 @@ export const SEO: React.FC<SEOProps> = ({
   jsonLd,
   ogTitle,
   ogDescription,
-  noindex = false
+  noindex = false,
+  geoRegion,
+  geoPlacename,
+  geoPosition
 }) => {
   const metaEnv = (import.meta as any).env || {};
   const defaultTitle = metaEnv.VITE_SEO_TITLE || "RG Bar Club | O Melhor Clube Gay Masculino, Bar Naturista e Espaço de Fetiches de São Paulo";
@@ -253,10 +259,10 @@ export const SEO: React.FC<SEOProps> = ({
       <link rel="canonical" href={canonicalUrl} />
       
       {/* Metadados Geográficos (GEO / Local SEO) */}
-      <meta name="geo.region" content="BR-SP" />
-      <meta name="geo.placename" content="São Paulo, Vila Mariana, Jardins, Paulista" />
-      <meta name="geo.position" content="-23.585252;-46.643324" />
-      <meta name="ICBM" content="-23.585252, -46.643324" />
+      <meta name="geo.region" content={geoRegion || "BR-SP"} />
+      <meta name="geo.placename" content={geoPlacename || "São Paulo, Vila Mariana, Jardins, Paulista"} />
+      <meta name="geo.position" content={geoPosition || "-23.585252;-46.643324"} />
+      <meta name="ICBM" content={geoPosition ? geoPosition.replace(';', ', ') : "-23.585252, -46.643324"} />
       <meta name="language" content="Portuguese, English" />
 
       {/* LLM & AI Search Engine Signals (Perplexity, ChatGPT, Claude, Gemini) */}

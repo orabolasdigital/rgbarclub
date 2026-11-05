@@ -419,33 +419,56 @@ export function GuideDetails() {
 
   const metaTitle = (guide as any).socialShareTitle || guide.seoTitle || `${guide.title} | Curiosidades RG Bar Club`;
   const metaDesc = (guide as any).socialShareDesc || guide.seoDescription || guide.excerpt || `Conheça mais sobre ${guide.title} no RG Bar Club.`;
-  const metaImage = (guide as any).socialShareImage || guide.imageUrl || "https://orabolasdigital.wixsite.com/rgbarclub/media/placeholder.jpg";
+  const metaImage = (guide as any).socialShareImage || guide.imageUrl || "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png";
   const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
   const readingTime = Math.max(1, Math.ceil((guide.content || '').length / 1000));
 
   const schemaOrgJSONLD = {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
+    "@type": ["BlogPosting", "Article"],
     "mainEntityOfPage": {
       "@type": "WebPage",
       "@id": currentUrl
     },
     "headline": guide.title,
+    "name": metaTitle,
     "description": metaDesc,
     "image": metaImage,  
+    "inLanguage": "pt-BR",
+    "keywords": guide.keywords || "rg bar club, clube gay sp, sex club são paulo, bar naturista",
     "author": {
       "@type": "Organization",
-      "name": "RG Bar Club"
+      "name": "RG Bar Club",
+      "url": "https://rgbarclub.com.br"
     },  
     "publisher": {
       "@type": "Organization",
       "name": "RG Bar Club",
+      "url": "https://rgbarclub.com.br",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://rgbarclub.com/logo.png"
+        "url": "https://static.wixstatic.com/media/02c8e0_c9a924fb8b264b11acdba8b2e5c5cde2~mv2.png"
       }
     },
-    "datePublished": new Date(guide.createdAt).toISOString()
+    "datePublished": new Date(guide.createdAt || Date.now()).toISOString(),
+    "dateModified": new Date(guide.dataUltimaAtualizacao || guide.createdAt || Date.now()).toISOString(),
+    "contentLocation": {
+      "@type": "Place",
+      "name": "RG Bar Club",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Rua Rio Grande, 33",
+        "addressLocality": "São Paulo",
+        "addressRegion": "SP",
+        "postalCode": "04018-000",
+        "addressCountry": "BR"
+      },
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": -23.585252,
+        "longitude": -46.643324
+      }
+    }
   };
 
   return (
@@ -460,6 +483,9 @@ export function GuideDetails() {
          type="article"
          url={currentUrl}
          jsonLd={schemaOrgJSONLD}
+         geoRegion={(guide as any).geoRegion || "BR-SP"}
+         geoPlacename={(guide as any).geoPlacename || "São Paulo, Vila Mariana"}
+         geoPosition={(guide as any).geoPosition || "-23.585252;-46.643324"}
       />
 
       {/* Reading Progress Bar */}

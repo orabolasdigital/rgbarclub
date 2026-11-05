@@ -106,12 +106,17 @@ export function AdminGuiasEditor({
     setSaving(true);
     try {
       const updated = { ...formData };
-      updated.dataPublicacaoOriginal = Date.now(); // Automatic publication date
+      updated.dataPublicacaoOriginal = updated.dataPublicacaoOriginal || Date.now();
       
       if (!updated.excerpt && updated.content) {
         const textOnly = updated.content.replace(/<[^>]*>?/gm, "").trim();
         updated.excerpt = textOnly.substring(0, 150) + (textOnly.length > 150 ? "..." : "");
       }
+
+      if (!updated.geoRegion) updated.geoRegion = "BR-SP";
+      if (!updated.geoPlacename) updated.geoPlacename = "São Paulo, Vila Mariana";
+      if (!updated.geoPosition) updated.geoPosition = "-23.585252;-46.643324";
+      if (!updated.geoAddress) updated.geoAddress = "Rua Rio Grande, 33 - Vila Mariana, São Paulo/SP, 04018-000";
       
       await onSave(updated);
     } catch (e) {
@@ -643,6 +648,66 @@ export function AdminGuiasEditor({
                     onChange={(e) => handleChange("keywords", e.target.value)}
                     className="bg-[#111] border border-white/10 p-2 text-white text-sm"
                   />
+                </div>
+
+                <div className="border-t border-white/10 pt-4 mt-2">
+                  <h4 className="text-sm font-oswald text-[#ff4d00] uppercase tracking-wider mb-3">
+                    Indexação Geográfica (GEO / Local SEO)
+                  </h4>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-400 font-oswald uppercase tracking-widest">
+                        Região (ex: BR-SP)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="BR-SP"
+                        value={formData.geoRegion || ""}
+                        onChange={(e) => handleChange("geoRegion", e.target.value)}
+                        className="bg-[#111] border border-white/10 p-2 text-white text-sm"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-400 font-oswald uppercase tracking-widest">
+                        Localidade / Cidade
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="São Paulo, Vila Mariana"
+                        value={formData.geoPlacename || ""}
+                        onChange={(e) => handleChange("geoPlacename", e.target.value)}
+                        className="bg-[#111] border border-white/10 p-2 text-white text-sm"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-400 font-oswald uppercase tracking-widest">
+                        Coordenadas GEO (Lat;Long)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="-23.585252;-46.643324"
+                        value={formData.geoPosition || ""}
+                        onChange={(e) => handleChange("geoPosition", e.target.value)}
+                        className="bg-[#111] border border-white/10 p-2 text-white text-sm"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs text-gray-400 font-oswald uppercase tracking-widest">
+                        Endereço Físico Referencial
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Rua Rio Grande, 33 - Vila Mariana, São Paulo/SP"
+                        value={formData.geoAddress || ""}
+                        onChange={(e) => handleChange("geoAddress", e.target.value)}
+                        className="bg-[#111] border border-white/10 p-2 text-white text-sm"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div className="border-t border-white/10 pt-4 mt-2">
