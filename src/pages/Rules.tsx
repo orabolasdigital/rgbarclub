@@ -9,6 +9,55 @@ import { DEFAULT_RULES_DATA } from '../data/defaultRules';
 import { PromoBannerRenderer } from '../components/PromoBannerRenderer';
 import { SEO } from '../components/seo/SEO';
 
+// Função para formatar o texto das regras com espaçamento entre frases e destaque de subtítulos
+function formatRuleContent(rawContent: string): string {
+  if (!rawContent) return '';
+  
+  // Se já for HTML com estrutura rica (divs/headings/classes), mantém intacto
+  if (rawContent.includes('<div') || rawContent.includes('<h3') || (rawContent.includes('<p') && rawContent.includes('class='))) {
+    return rawContent;
+  }
+
+  // Divide o texto por quebras de linha e organiza em seções lógicas
+  const lines = rawContent.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const sections: { title?: string; paragraphs: string[] }[] = [];
+  let currentSection: { title?: string; paragraphs: string[] } = { paragraphs: [] };
+
+  for (const line of lines) {
+    if (line.startsWith('*') || line.startsWith('•') || line.startsWith('-')) {
+      if (currentSection.title || currentSection.paragraphs.length > 0) {
+        sections.push(currentSection);
+      }
+      const rawTitle = line.replace(/^[\*\•\-]\s*/, '').replace(/:$/, '').trim();
+      currentSection = { title: rawTitle, paragraphs: [] };
+    } else {
+      currentSection.paragraphs.push(line);
+    }
+  }
+  if (currentSection.title || currentSection.paragraphs.length > 0) {
+    sections.push(currentSection);
+  }
+
+  return sections.map(sec => {
+    let html = '<div class="space-y-3.5 pt-1">';
+    if (sec.title) {
+      html += `<h3 class="text-[#ff4d00] font-oswald text-lg md:text-xl font-bold uppercase tracking-wider flex items-center gap-2.5 mb-3">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#ff4d00] shrink-0 shadow-[0_0_8px_rgba(255,77,0,0.8)]"></span>
+        ${sec.title}
+      </h3>`;
+    }
+    for (const p of sec.paragraphs) {
+      // Separa frases para que cada uma tenha sua própria linha e respiro visual
+      const sentences = p.split(/(?<=[.!?])\s+(?=[A-Z0-9ÁÉÍÓÚÀÂÊÔÃÕ"“'])/).filter(Boolean);
+      for (const s of sentences) {
+        html += `<p class="text-gray-200 font-barlow text-lg md:text-xl leading-relaxed mb-3">${s.trim()}</p>`;
+      }
+    }
+    html += '</div>';
+    return html;
+  }).join('<div class="my-6 border-b border-white/10"></div>');
+}
+
 export function Rules() {
   const [blocks, setBlocks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,17 +82,13 @@ export function Rules() {
         }
       } catch (error) {
         console.error('Error fetching rules:', error);
+        setBlocks(DEFAULT_RULES_DATA);
       } finally {
         setLoading(false);
       }
     };
     fetchRules();
   }, []);
-
-  const fadeUpVariant = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.175, 0.885, 0.32, 1.275] } }
-  };
 
   if (loading) {
     return (
@@ -56,8 +101,8 @@ export function Rules() {
   return (
     <div className="w-full flex-grow flex flex-col items-center">
       <SEO 
-         title={config.seoTitle || "Regras"} 
-         description={config.seoDescription || "Conheça as regras e normas de convivência do RG Bar Club."} 
+         title={config.seoTitle || "Regras de Convivência e Segurança"} 
+         description={config.seoDescription || "Conheça as regras oficiais, conduta e normas de segurança do RG Bar Club."} 
          keywords={config.seoKeywords}
          image={config.seoImage}
          ogTitle={config.ogTitle}
@@ -75,24 +120,27 @@ export function Rules() {
             return (
               <article 
                 key={block.id}
-                className="bg-[#0a0a0a] border border-white/10 hover:border-[#ff4d00]/50 shadow-inner hover:shadow-[0_0_20px_rgba(255,77,0,0.15)] transition-all duration-300 p-8 flex flex-col gap-6 rounded-md"
+                className="bg-[#080808] border border-white/10 hover:border-[#ff4d00]/50 shadow-2xl hover:shadow-[0_0_30px_rgba(255,77,0,0.15)] transition-all duration-300 p-6 md:p-10 flex flex-col gap-6 rounded-xl text-left"
               >
-                  <div className="flex flex-row items-center gap-3 border-b border-white/10 pb-4 w-full justify-start">
+                  <div className="flex flex-row items-center gap-3.5 border-b border-white/10 pb-5 w-full justify-start">
                       <div className="flex items-center justify-center shrink-0 text-[#ff4d00]">
-                        <IconComponent className="w-6 h-6 md:w-8 md:h-8" weight="duotone" />
+                        <IconComponent className="w-7 h-7 md:w-9 md:h-9" weight="duotone" />
                       </div>
-                      <h2 className="text-xl md:text-2xl font-barlow font-bold text-white uppercase leading-none tracking-wide">
+                      <h2 className="text-xl md:text-2xl font-oswald font-bold text-white uppercase leading-none tracking-wide">
                           {block.title}
                       </h2>
                   </div>
                   
-                  <div className="text-gray-300 font-barlow text-base md:text-lg leading-relaxed flex flex-col w-full html-content text-justify" dangerouslySetInnerHTML={{ __html: block.content }} />
+                  <div 
+                    className="text-gray-200 font-barlow text-lg md:text-xl leading-relaxed flex flex-col w-full text-left" 
+                    dangerouslySetInnerHTML={{ __html: formatRuleContent(block.content) }} 
+                  />
                   
                   {block.buttonText && block.buttonLink && (
-                    <div className="mt-4 pt-4 flex justify-start">
+                    <div className="mt-4 pt-4 border-t border-white/5 flex justify-start">
                       <Button 
                         href={block.buttonLink} 
-                        className="w-full md:w-auto !py-4 !text-base !bg-black !text-[#ff4d00] border border-[#ff4d00] hover:!bg-[#ff4d00] hover:!text-black transition-colors duration-300 whitespace-nowrap"
+                        className="w-full sm:w-auto !py-4 !px-8 !text-base md:!text-lg font-bold font-oswald uppercase tracking-wider !bg-black !text-[#ff4d00] border-2 border-[#ff4d00] hover:!bg-[#ff4d00] hover:!text-black transition-all duration-300 shadow-lg whitespace-nowrap"
                       >
                         {block.buttonText}
                       </Button>

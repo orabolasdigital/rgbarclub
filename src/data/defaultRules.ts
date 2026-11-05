@@ -3,67 +3,145 @@ export const DEFAULT_RULES_DATA = [
     id: "1",
     title: "Entrada e Identificação",
     icon: "IdentificationCard",
-    content: "* Idade mínima\nA entrada no RG Bar Club é permitida exclusivamente para maiores de 18 anos.\n\n* Documento obrigatório\nÉ obrigatória a apresentação de documento oficial com foto na entrada.\nSão aceitos documentos físicos ou versões digitais apresentadas diretamente pelos aplicativos oficiais dos órgãos emissores.\nNão são aceitas fotos, prints, cópias xerox ou imagens do documento salvas no celular."
+    content: `* Idade Mínima
+A entrada no RG Bar Club é permitida exclusivamente para homens maiores de 18 anos.
+O acesso de menores de idade é terminantemente proibido em qualquer dia ou circunstância.
+
+* Documento Oficial com Foto
+A apresentação de documento oficial com foto é obrigatória na recepção para todos os frequentadores.
+São aceitos documentos físicos originais ou versões digitais oficiais apresentadas diretamente nos aplicativos governamentais (como CNH Digital ou RG Digital).
+Não são aceitas fotos da galeria, capturas de tela (prints), cópias xerox ou imagens salvas no celular.`
   },
   {
     id: "2",
-    title: "Privacidade",
+    title: "Privacidade e Sigilo",
     icon: "EyeClosed",
-    content: "* Celulares, câmeras e dispositivos de imagem\nNão é permitido o uso de celulares, câmeras ou qualquer outro dispositivo que possa violar a privacidade dos frequentadores.\nO acesso e uso de aparelhos celulares é permitido apenas nas áreas de recepção e vestiário.\nÉ proibido fotografar, filmar ou registrar qualquer frequentador, ambiente interno ou situação dentro das áreas de convivência do clube."
+    content: `* Celulares, Câmeras e Gravações
+A privacidade, o anonimato e a discrição de todos os frequentadores são valores inegociáveis no RG Bar Club.
+É terminantemente proibido fotografar, filmar ou gravar áudio em qualquer dependência interna do clube.
+O uso de aparelhos celulares é restrito exclusivamente às áreas da recepção e do vestiário.
+Nas áreas de convivência, bar, labirinto, cabines e darkrooms, os celulares devem permanecer guardados e trancados no armário.
+Qualquer violação à privacidade alheia resultará em expulsão imediata do espaço e banimento permanente do cadastro.`
   },
   {
     id: "3",
-    title: "Dress Code",
+    title: "Dress Code e Vestimentas",
     icon: "TShirt",
-    content: "* Clube naturista\nO RG Bar Club é um clube naturista. Isso significa que todos os frequentadores permanecem de cueca e sapatos ou totalmente nus.\nPreservamos a liberdade, o respeito e a naturalidade para que todos se sintam à vontade em um ambiente aberto, seguro e acolhedor.\nNão é permitido circular pelo clube com roupas totais, como calças, camisetas, bermudas ou shorts.\n\n* Dress codes temáticos\nEm algumas festas temáticas, a entrada é permitida apenas para frequentadores que estejam com as vestimentas apropriadas ao tema do evento.\nUm exemplo são as noites de couro/leather, em que todos precisam estar vestidos a caráter para participar.\nCaso o frequentador não esteja dentro do dress code obrigatório da festa, a entrada poderá ser recusada."
+    content: `* Clube Naturista
+O RG Bar Club é um clube naturista masculino voltado para liberdade, autenticidade e convivência desinibida.
+Nas áreas internas, todos os frequentadores permanecem de cueca, jockstrap, sunga, harness ou totalmente nus.
+O uso de calçados (tênis, botas, sapatos ou chinelos) é obrigatório por rígidas normas de higiene e segurança física.
+Não é permitido circular pelo clube vestindo roupas completas convencionais, como calças, camisetas, bermudas ou shorts.
+
+* Dress Codes Temáticos
+Em eventos temáticos específicos (como festas de Leather/Couro, Gear, BDSM, Fetish ou Cuecas), o traje temático da noite é obrigatório.
+Consulte antecipadamente a programação da agenda para comparecer alinhado ao dress code do evento.
+Caso o frequentador não esteja vestido conforme o traje obrigatório da festa temática, a entrada poderá ser recusada.`
   },
   {
     id: "4",
-    title: "Consentimento e Práticas Sexuais",
+    title: "Consentimento e Práticas Eróticas",
     icon: "Handshake",
-    content: "* Consentimento obrigatório\nToda prática sexual dentro do clube deve ser consensual.\nNão são permitidas atitudes violentas, opressoras, invasivas ou qualquer comportamento que gere desconforto a outro frequentador.\nCaso se sinta incomodado, desrespeitado ou em situação desconfortável, procure imediatamente um colaborador do clube.\n\n* Preservativos e lubrificantes\nO clube disponibiliza preservativos e lubrificantes para os frequentadores.\nO uso desses itens é de responsabilidade individual de cada pessoa. O não uso não é de responsabilidade do clube."
+    content: `* Consentimento Obrigatório e Respeito
+Toda e qualquer interação erótica, fetiche ou prática sexual dentro do clube deve ser 100% consensual.
+"Não" significa "Não" em qualquer circunstância.
+Não são toleradas atitudes invasivas, toques sem permissão expressa, insistências desrespeitosas ou qualquer ato violento.
+Caso se sinta desconfortável, desrespeitado ou presencie abusos, procure imediatamente a recepção ou a equipe de segurança.
+
+* Preservativos e Lubrificantes
+O clube disponibiliza preservativos e sachês de lubrificante gratuitamente em dispensers pelas dependências.
+A prática do sexo seguro é incentivada, sendo o autocuidado uma responsabilidade individual de cada pessoa.`
   },
   {
     id: "5",
     title: "Objetos Pessoais, Guarda-Volumes e Acessórios",
     icon: "LockKey",
-    content: "* Responsabilidade por objetos pessoais\nO RG Bar Club não se responsabiliza por objetos pessoais que não forem guardados corretamente nos guarda-volumes.\nObjetos encontrados no clube devem ser entregues aos colaboradores.\nEm caso de perda, o frequentador pode entrar em contato com o clube para verificar se o item foi localizado e guardado.\n\n* Itens esquecidos ou não devolvidos\nCaso o frequentador deixe para trás ou não devolva itens como chaves de armários, toalhas, chinelos ou outros materiais de uso interno, o clube poderá tentar contato para solicitar a devolução.\nCaso a devolução não aconteça ou o contato não seja possível, o valor correspondente ao item poderá ser cobrado na próxima visita.\nA recusa no pagamento poderá resultar na inativação do cadastro do frequentador.\n\n* Locação de toys e acessórios\nO RG Bar Club oferece locação de toys, dildos e acessórios, como coletes, calças e outros itens disponíveis na recepção.\nTodos os acessórios alugados são para uso exclusivo dentro do clube.\nNão alugamos acessórios para uso fora do local, e não é permitido levar qualquer item alugado para casa.\nCaso algum item alugado seja retirado do clube ou não seja devolvido, o RG Bar Club poderá entrar em contato para solicitar a devolução imediata e aplicar as cobranças cabíveis pelo uso indevido ou pela perda do item.\nO descumprimento dessa regra poderá resultar na inativação do cadastro do cliente."
+    content: `* Armários Guarda-Volumes com Chave
+Cada cliente recebe uma chave individual de armário na portaria para guardar suas roupas e pertences com total segurança.
+O RG Bar Club não se responsabiliza por pertences ou valores deixados fora dos armários trancados.
+Mantenha a chave do seu armário sempre presa ao corpo durante toda a sua estadia.
+
+* Devolução de Chaves e Itens do Clube
+Na saída do clube, a chave do armário, toalhas higienizadas e materiais de uso interno devem ser devolvidos na recepção.
+A perda ou extravio da chave do armário acarretará na cobrança da taxa de reposição do miolo e chaveiro.
+Itens esquecidos e encontrados são guardados em nosso setor de achados e perdidos; caso esqueça algo, contate nosso WhatsApp oficial.
+
+* Locação de Toys, Dildos e Acessórios Fetiche
+O clube oferece serviço de locação de toys, dildos e indumentárias (coletes, calças de couro, arreios e acessórios).
+Todos os acessórios alugados são de uso estritamente exclusivo nas dependências internas do clube durante o evento.
+É terminantemente proibido levar qualquer acessório ou item alugado para fora do clube.
+A não devolução ou danos aos itens alugados acarretará na cobrança integral do produto e na inativação do cadastro.`
   },
   {
     id: "6",
-    title: "Higiene e Limpeza",
+    title: "Higiene, Limpeza e Cuidados Coletivos",
     icon: "Drop",
-    content: "* Responsabilidade individual\nCada frequentador é responsável por manter a higiene pessoal e respeitar os ambientes do clube.\nÉ importante evitar sujeiras como bebidas derramadas, excesso de lubrificante, fluidos corporais ou qualquer situação que prejudique o uso coletivo dos espaços.\nCaso seja necessário, solicite ajuda a um colaborador para limpeza ou retirada de materiais de limpeza na recepção."
+    content: `* Consciência e Preservação dos Espaços
+A manutenção de um ambiente limpo, higiênico e acolhedor depende da colaboração de cada frequentador.
+Pedimos máxima atenção para evitar bebidas derramadas, excessos de produtos ou descarte de lixo fora das lixeiras apropriadas.
+Disponibilizamos lixeiras em todos os ambientes para o descarte imediato de preservativos, lenços e embalagens.
+Temos duchas aquecidas, toalhas limpas e dispensers de sabonete líquido disponíveis no vestiário.
+Caso identifique qualquer área que necessite de higienização imediata, informe prontamente nossa equipe de apoio.`
   },
   {
     id: "7",
-    title: "Consumo de Álcool e Boa Convivência",
+    title: "Consumo de Bebidas e Convivência Harmoniosa",
     icon: "Martini",
-    content: "* Consumo com moderação\nO consumo de bebidas alcoólicas é permitido, desde que aconteça com moderação, respeito e boa convivência.\nEm caso de brigas, desentendimentos, abuso de álcool, comportamento inconveniente ou atitudes que coloquem outras pessoas em desconforto, o frequentador poderá ser retirado do clube."
+    content: `* Moderação no Consumo de Álcool
+O bar dispõe de cervejas especiais, drinks autorais, destilados e opções não alcoólicas.
+O consumo de álcool deve ocorrer com moderação, respeito e boa convivência.
+Não toleramos brigas, discussões, provocações ou perturbação da ordem.
+Frequentadores em estado de embriaguez inconveniente ou que gerem desconforto coletivo serão convidados a se retirar imediatamente.`
   },
   {
     id: "8",
-    title: "Cobrança de Serviços, Programas ou Favores",
+    title: "Proibição de Comércio Sexual e Serviços Remunerados",
     icon: "ProhibitInset",
-    content: "* Proibido oferecer ou cobrar serviços\nNão é permitido oferecer, negociar ou cobrar por programas, favores sexuais ou qualquer tipo de serviço dentro do clube.\nCaso algum frequentador seja incomodado por esse tipo de abordagem, deverá informar imediatamente um colaborador."
+    content: `* Espaço Exclusivo de Lazer e Socialização
+O RG Bar Club é um ambiente voltado exclusivamente ao lazer, fetiche, diversão e socialização espontânea entre homens.
+É expressamente proibido oferecer, negociar ou cobrar por programas sexuais, favores remunerados ou acompanhamento comercial.
+Caso qualquer frequentador seja abordado com propostas financeiras, deverá comunicar a equipe imediatamente.
+O descumprimento desta norma acarretará na retirada compulsória e no banimento definitivo do clube.`
   },
   {
     id: "9",
-    title: "Proibições Gerais",
+    title: "Proibições Gerais e Segurança",
     icon: "WarningCircle",
-    content: "* Armas e objetos cortantes\nÉ proibido portar armas de fogo, facas, canivetes, giletes, objetos perfurantes, vidros cortantes ou qualquer item que possa oferecer risco aos frequentadores.\nO RG Bar Club se reserva o direito de revistar mochilas e bolsas na entrada.\n\n* Drogas\nÉ proibido o tráfico de drogas dentro ou nas dependências do clube.\n\n* Discriminação\nO RG Bar Club não tolera nenhum tipo de discriminação, preconceito, racismo, LGBTfobia, gordofobia, xenofobia, capacitismo ou qualquer forma de desrespeito.\nAtitudes discriminatórias poderão resultar na retirada imediata do frequentador e na inativação do cadastro."
+    content: `* Armas e Objetos Cortantes
+É terminantemente proibido portar armas de fogo, armas brancas, canivetes, giletes, estiletes ou quaisquer objetos cortantes.
+O RG Bar Club reserva-se o direito de revistar bolsas e mochilas na portaria para salvaguarda de todos.
+
+* Substâncias Ilícitas
+É expressamente proibido o porte, consumo ou tráfico de substâncias ilícitas dentro de todo o perímetro do clube.
+
+* Tolerância Zero com Preconceitos
+O RG Bar Club não tolera nenhum tipo de discriminação, racismo, homofobia, transfobia, sorofobia, gordofobia, xenofobia, capacitismo ou assédio.
+Atitudes discriminatórias resultarão na retirada imediata do local e no banimento permanente de nossas dependências.`
   },
   {
     id: "10",
-    title: "Modalidades de Entrada",
+    title: "Modalidades de Entrada e Ingressos",
     icon: "Ticket",
-    content: "O RG Bar Club possui duas modalidades de entrada: ingresso antecipado pelo site e ingresso no balcão.\n\n* Ingresso antecipado pelo site\nO ingresso antecipado deve ser adquirido exclusivamente pelo site oficial do RG Bar Club.\nNão realizamos venda antecipada por WhatsApp, transferência, chave Pix, redes sociais ou qualquer outro canal fora do site.\nPara validar a entrada, é obrigatório apresentar na recepção o voucher com QR Code enviado por e-mail após a compra.\nO ingresso antecipado possui valor promocional e, por esse motivo, não é passível de estorno após a compra.\nCaso o voucher com QR Code não seja apresentado na recepção, será cobrado o valor cheio da entrada do dia.\n\n* Ingresso no balcão\nO ingresso no balcão corresponde ao valor cheio definido para o evento ou dia de funcionamento.\nEssa modalidade está sujeita à lotação da casa.\nO RG Bar Club possui capacidade de até 50 membros rotativos a cada duas horas.\nQuando a casa atinge a lotação, informamos os frequentadores por meio dos canais oficiais e pedimos a compreensão de todos."
+    content: `* Ingresso Antecipado pelo Site Oficial
+O ingresso antecipado oferece valor promocional com desconto e reserva assegurada, devendo ser adquirido exclusivamente pelo site oficial.
+Não comercializamos ingressos antecipados via WhatsApp pessoal, chaves Pix soltas ou redes sociais externas.
+Para validar a entrada, é obrigatório apresentar na recepção o voucher digital com QR Code enviado para o seu e-mail.
+Por se tratar de lote promocional exclusivo com reserva garantida, ingressos antecipados não possuem estorno após a compra.
+Caso o voucher com QR Code não seja apresentado na portaria, será cobrado o valor cheio de balcão do dia.
+
+* Ingresso no Balcão (Portaria)
+O ingresso no balcão é adquirido presencialmente e corresponde ao valor integral estabelecido para o evento da noite.
+A entrada pelo balcão está sempre sujeita à disponibilidade e capacidade máxima da casa no momento da chegada.
+Operamos com capacidade rotativa controlada para assegurar conforto, privacidade e circulação fluida a todos.`
   },
   {
     id: "11",
-    title: "Benefícios para Membros",
+    title: "Vantagens e Benefícios para Membros",
     icon: "Star",
-    content: "O RG Bar Club possui benefícios exclusivos para membros cadastrados.\nOs benefícios vigentes podem variar de acordo com a programação, campanhas promocionais e regras internas do clube.\nPara consultar os benefícios disponíveis no momento, acesse a página oficial de membros.",
+    content: `* Benefícios Exclusivos do Clube
+Homens cadastrados como membros do RG Bar Club têm acesso a condições especiais, descontos e vantagens periódicas.
+Os benefícios vigentes variam de acordo com a programação semanal, campanhas sazonais e critérios de fidelidade.
+Para conferir a lista completa de benefícios em vigor, acesse nossa página oficial de membros.`,
     buttonText: "Veja todos os benefícios vigentes",
     buttonLink: "/membros"
   },
@@ -71,20 +149,32 @@ export const DEFAULT_RULES_DATA = [
     id: "12",
     title: "Primeira Vez no RG Bar Club",
     icon: "UserPlus",
-    content: "Se é a sua primeira vez visitando o RG Bar Club, você pode realizar seu cadastro pelo site e garantir um voucher de R$30 em consumação.\nO benefício é válido conforme as regras vigentes da promoção e deve ser apresentado na recepção no momento da entrada.",
-    buttonText: "Faça cadastro e garanta R$30 de consumação",
+    content: `* Bônus de Boas-Vindas
+Se você está visitando o RG Bar Club pela primeira vez, realize seu cadastro antecipado pelo site e garanta um voucher de R$ 30,00 de crédito em consumação no bar.
+O benefício é válido conforme o regulamento da promoção e deve ser apresentado na recepção no momento do check-in.`,
+    buttonText: "Cadastre-se e garanta R$ 30 de consumação",
     buttonLink: "/voucher"
   },
   {
     id: "13",
     title: "Horários de Funcionamento",
     icon: "Clock",
-    content: "* Funcionamento regular\nO RG Bar Club funciona às quartas, quintas, sextas e domingos, das 18h às 22h.\nAos sábados, o funcionamento é das 18h às 01h da manhã.\nOs horários podem ser modificados de acordo com a temática do evento, feriados, emendas de feriado ou programações especiais.\nSempre avisamos antecipadamente qualquer alteração em nossos canais oficiais.\n\n* Programação da semana\nÀs quartas, quintas e domingos, o clube realiza eventos fixos, podendo ter algumas edições especiais ao longo do mês.\nÀs sextas e sábados, a programação é voltada para eventos temáticos."
+    content: `* Dias e Horários Oficiais
+Quartas, Quintas, Sextas e Domingos: das 18h às 23h (entrada permitida até 22h).
+Sábados: das 18h às 02h da madrugada (entrada permitida até 01h).
+Segundas e Terças-feiras: clube fechado para higienização profunda, manutenção e descanso da equipe.
+Horários em feriados e vésperas especiais podem contar com extensões comemorativas, sempre divulgadas previamente na agenda do site.
+
+* Estrutura da Programação Semanal
+Quartas, quintas e domingos são dedicados aos eventos fixos de after-work executivo, noites de fetiche e BDSM.
+Sextas e sábados reúnem as grandes festas temáticas, experiências sensoriais e os eventos de maior público da noite paulistana.`
   },
   {
     id: "14",
-    title: "Observação Final",
+    title: "Compromisso de Convivência e Observação Final",
     icon: "Info",
-    content: "Ao entrar no RG Bar Club, o frequentador declara estar ciente e de acordo com as regras de funcionamento, convivência, privacidade, segurança e respeito do clube.\nO descumprimento das regras poderá resultar em advertência, retirada do local, cobrança de itens, inativação do cadastro ou adoção das medidas legais cabíveis."
+    content: `* Declaração de Ciência e Acordo
+Ao ingressar nas dependências do RG Bar Club, o frequentador declara estar ciente e de pleno acordo com todas as regras de convivência, privacidade, higiene e respeito.
+O descumprimento de qualquer uma das normas sujeita o infrator a advertência formal, retirada imediata do clube, cobrança de danos e banimento permanente do cadastro.`
   }
 ];
