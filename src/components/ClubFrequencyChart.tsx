@@ -1,320 +1,373 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Fire, Clock, Users, CalendarBlank } from '@phosphor-icons/react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
-interface SliceRule {
-  endIndexInclusive: number;
+interface DayData {
+  time: string;
+  lotacao: number; // Porcentagem (ex: 30 para 30%)
+  vibe: string;
 }
 
-const HORARIOS_BASE = ["17h", "18h", "19h", "20h", "21h", "22h", "23h", "00h", "01h", "02h", "03h"];
+interface DaySchedule {
+  key: string;
+  label: string;
+  shortLabel: string;
+  isOpen: boolean;
+  event: string;
+  hours: string;
+  peakHour: string;
+  description: string;
+  bars: DayData[];
+}
 
-const FREQUENCIAS_DEFAULT: Record<string, number[]> = {
-  "segunda": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  "terça":   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  "quarta":  [0, 5, 20, 30, 25, 15, 5, 0, 0, 0, 0],
-  "quinta":  [0, 10, 15, 25, 30, 15, 5, 0, 0, 0, 0],
-  "sexta":   [0, 5, 10, 20, 30, 20, 15, 0, 0, 0, 0],
-  "sábado":  [0, 0, 5, 10, 20, 30, 20, 10, 5, 0, 0],
-  "domingo": [0, 10, 20, 30, 20, 15, 5, 0, 0, 0, 0]
-};
-
-const SLICE_RULES: Record<string, SliceRule> = {
-  "segunda": { endIndexInclusive: 10 },
-  "terça":   { endIndexInclusive: 10 },
-  "quarta":  { endIndexInclusive: 7 },
-  "quinta":  { endIndexInclusive: 7 },
-  "sexta":   { endIndexInclusive: 7 },
-  "sábado":  { endIndexInclusive: 9 },
-  "domingo": { endIndexInclusive: 7 }
-};
-
-const DAYS_LIST = [
-  { key: 'domingo', label: 'Domingo', dayNum: 0 },
-  { key: 'segunda', label: 'Segunda', dayNum: 1 },
-  { key: 'terça',   label: 'Terça',   dayNum: 2 },
-  { key: 'quarta',  label: 'Quarta',  dayNum: 3 },
-  { key: 'quinta',  label: 'Quinta',  dayNum: 4 },
-  { key: 'sexta',   label: 'Sexta',   dayNum: 5 },
-  { key: 'sábado',  label: 'Sábado',  dayNum: 6 }
+const DEFAULT_SCHEDULE_DATA: DaySchedule[] = [
+  {
+    key: 'domingo',
+    label: 'Domingo',
+    shortLabel: 'Dom',
+    isOpen: true,
+    event: '⛓️ HARD PLAY (BDSM, Dominação & Fetiche)',
+    hours: '18h às 23h (Entrada até 22h)',
+    peakHour: 'Pico às 20h (30% de lotação)',
+    description: 'Noite dedicada aos admiradores do universo BDSM, fetiche masculino, amarras, cruzes e vivências consensuais.',
+    bars: [
+      { time: '17h', lotacao: 5,  vibe: '✨ Aquecimento' },
+      { time: '18h', lotacao: 10, vibe: '🔥 Começou a animação' },
+      { time: '19h', lotacao: 20, vibe: '🥵 Tá esquentando' },
+      { time: '20h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
+      { time: '21h', lotacao: 20, vibe: '💥 Clima super quente' },
+      { time: '22h', lotacao: 15, vibe: '🌡️ Temperatura alta' },
+      { time: '23h', lotacao: 5,  vibe: '👋 Encerramento da noite' }
+    ]
+  },
+  {
+    key: 'segunda',
+    label: 'Segunda',
+    shortLabel: 'Seg',
+    isOpen: false,
+    event: 'CLUBE FECHADO',
+    hours: 'Fechado',
+    peakHour: 'Sem funcionamento',
+    description: 'Dia reservado para descanso da equipe, higienização hospitalar rigorosa e manutenção preventiva.',
+    bars: []
+  },
+  {
+    key: 'terça',
+    label: 'Terça',
+    shortLabel: 'Ter',
+    isOpen: false,
+    event: 'CLUBE FECHADO',
+    hours: 'Fechado',
+    peakHour: 'Sem funcionamento',
+    description: 'Higienização profunda, manutenção de climatização e preparação dos 4 pavimentos para a reabertura na quarta.',
+    bars: []
+  },
+  {
+    key: 'quarta',
+    label: 'Quarta',
+    shortLabel: 'Qua',
+    isOpen: true,
+    event: '🔥 HOT ROUND (Executivos & Discretos)',
+    hours: '18h às 23h (Entrada até 22h)',
+    peakHour: 'Pico às 20h (30% de lotação)',
+    description: 'O clássico after-work do clube. Homens casados, comerciantes, engravatados e discretos logo após o expediente.',
+    bars: [
+      { time: '17h', lotacao: 5,  vibe: '✨ Aquecimento' },
+      { time: '18h', lotacao: 10, vibe: '🔥 Começou a animação' },
+      { time: '19h', lotacao: 20, vibe: '🥵 Tá esquentando' },
+      { time: '20h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
+      { time: '21h', lotacao: 25, vibe: '💥 Pegando fogo' },
+      { time: '22h', lotacao: 15, vibe: '🌡️ Temperatura alta' },
+      { time: '23h', lotacao: 5,  vibe: '👋 Encerramento da noite' }
+    ]
+  },
+  {
+    key: 'quinta',
+    label: 'Quinta',
+    shortLabel: 'Qui',
+    isOpen: true,
+    event: '💪 STANK GEAR & FEET SNIFFER',
+    hours: '18h às 23h (Entrada até 22h)',
+    peakHour: 'Pico às 21h (30% de lotação)',
+    description: 'Sportswear, suor viril, aromas corporais, a tradicional troca de cuecas e fetiches por pés.',
+    bars: [
+      { time: '17h', lotacao: 5,  vibe: '✨ Aquecimento' },
+      { time: '18h', lotacao: 10, vibe: '🔥 Começou a animação' },
+      { time: '19h', lotacao: 15, vibe: '🌡️ Temperatura aumentou' },
+      { time: '20h', lotacao: 25, vibe: '🥵 Tá quente o negócio' },
+      { time: '21h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
+      { time: '22h', lotacao: 15, vibe: '💥 Clima segue quente' },
+      { time: '23h', lotacao: 5,  vibe: '👋 Encerramento da noite' }
+    ]
+  },
+  {
+    key: 'sexta',
+    label: 'Sexta',
+    shortLabel: 'Sex',
+    isOpen: true,
+    event: '🖤 NOITES TEMÁTICAS DE SEXTA',
+    hours: '18h às 23h (Entrada até 22h)',
+    peakHour: 'Pico às 21h (30% de lotação)',
+    description: 'Full Fisters (1ª), Blind Control (2ª), Leather Code (3ª), Big Bears (4ª) e The Hunters (5ª).',
+    bars: [
+      { time: '17h', lotacao: 5,  vibe: '✨ Aquecimento' },
+      { time: '18h', lotacao: 10, vibe: '🔥 Começou a animação' },
+      { time: '19h', lotacao: 15, vibe: '🌡️ Temperatura aumentou' },
+      { time: '20h', lotacao: 20, vibe: '🥵 Tá quente o negócio' },
+      { time: '21h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
+      { time: '22h', lotacao: 20, vibe: '💥 Clima super quente' },
+      { time: '23h', lotacao: 10, vibe: '👋 Encerramento da noite' }
+    ]
+  },
+  {
+    key: 'sábado',
+    label: 'Sábado',
+    shortLabel: 'Sáb',
+    isOpen: true,
+    event: '⚡ NOITE PRINCIPAL ESTENDIDA (18h às 02h)',
+    hours: '18h às 02h (Entrada até 01h)',
+    peakHour: 'Pico às 21h e 22h (30% de lotação)',
+    description: 'Horny Gang (1º), Piss Party (2º), Fisting Night (3º), Pig Rush (4º) e Novatos (5º). Noite estendida com energia máxima até 02:00!',
+    bars: [
+      { time: '18h', lotacao: 5,  vibe: '✨ Início da noite' },
+      { time: '19h', lotacao: 10, vibe: '🔥 Começou a animação' },
+      { time: '20h', lotacao: 20, vibe: '🌡️ Temperatura aumentou' },
+      { time: '21h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
+      { time: '22h', lotacao: 30, vibe: '🌋 Auge da lotação' },
+      { time: '23h', lotacao: 20, vibe: '💥 Pista pegando fogo' },
+      { time: '00h', lotacao: 15, vibe: '✨ Madrugada aquecida' },
+      { time: '01h', lotacao: 10, vibe: '🔥 Clima de saideira' },
+      { time: '02h', lotacao: 5,  vibe: '🔒 Encerramento' }
+    ]
+  }
 ];
 
 export function ClubFrequencyChart() {
-  // Dia atual de São Paulo
   const todayKey = useMemo(() => {
     try {
       const weekday = new Intl.DateTimeFormat('pt-BR', {
         weekday: 'long',
         timeZone: 'America/Sao_Paulo'
       }).format(new Date()).toLowerCase().replace('-feira', '').trim();
-      return FREQUENCIAS_DEFAULT[weekday] ? weekday : 'quarta';
+      return DEFAULT_SCHEDULE_DATA.some(s => s.key === weekday) ? weekday : 'quarta';
     } catch {
       return 'quarta';
     }
   }, []);
 
   const [activeDay, setActiveDay] = useState<string>(todayKey);
-  const [frequencias, setFrequencias] = useState<Record<string, number[]>>(FREQUENCIAS_DEFAULT);
-  const [hoveredBar, setHoveredBar] = useState<{ index: number; x: number; y: number; val: number; label: string } | null>(null);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [scheduleData, setScheduleData] = useState<DaySchedule[]>(DEFAULT_SCHEDULE_DATA);
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  // Sincronização em tempo real com o banco de dados (espelho da home)
+  // Espelhamento com o banco de dados (config/home)
   useEffect(() => {
     const unsub = onSnapshot(doc(db, 'config', 'home'), (snap) => {
       if (snap.exists()) {
         const data = snap.data();
         if (data?.radarWeeklySchedule) {
           const schedule = data.radarWeeklySchedule;
-          const updated = { ...FREQUENCIAS_DEFAULT };
-
-          DAYS_LIST.forEach((d) => {
-            const dayBlocks = schedule[d.dayNum];
-            if (Array.isArray(dayBlocks) && dayBlocks.length > 0) {
-              const baseArr = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-              dayBlocks.forEach((block: any) => {
-                const startTime = block.start_time || block.time || '';
-                const matchH = startTime.match(/(\d{1,2})/);
-                if (matchH) {
-                  const hourStr = `${parseInt(matchH[1], 10)}h`;
-                  const idx = HORARIOS_BASE.indexOf(hourStr);
-                  if (idx !== -1) {
-                    baseArr[idx] = block.pct || block.lotacao || 0;
-                  }
-                }
-              });
-              if (baseArr.some((v) => v > 0)) {
-                updated[d.key] = baseArr;
+          setScheduleData((prev) =>
+            prev.map((dayItem, idx) => {
+              const dayNum = idx === 0 ? 0 : idx; // 0=Dom, 1=Seg, ...
+              const customBlocks = schedule[dayNum];
+              if (Array.isArray(customBlocks) && customBlocks.length > 0 && dayItem.isOpen) {
+                const mappedBars = customBlocks.map((b: any) => ({
+                  time: b.start_time || b.time || '',
+                  lotacao: b.pct || b.lotacao || 0,
+                  vibe: b.vibe || '🔥 Movimento no clube'
+                }));
+                return { ...dayItem, bars: mappedBars };
               }
-            }
-          });
-
-          setFrequencias(updated);
+              return dayItem;
+            })
+          );
         }
       }
-    }, (err) => {
-      console.warn("Uso de dados offline do radar de frequências:", err);
-    });
+    }, () => {});
 
     return () => unsub();
   }, []);
 
-  // Dados da fatia do dia ativo
-  const daySeries = useMemo(() => {
-    const rule = SLICE_RULES[activeDay] || { endIndexInclusive: 7 };
-    const end = rule.endIndexInclusive;
-    const labels = HORARIOS_BASE.slice(0, end + 1);
-    const dayData = frequencias[activeDay] || FREQUENCIAS_DEFAULT[activeDay] || [];
-    const data = dayData.slice(0, end + 1);
-    return { labels, data };
-  }, [activeDay, frequencias]);
+  const currentSchedule = useMemo(() => {
+    return scheduleData.find(s => s.key === activeDay) || scheduleData[0];
+  }, [activeDay, scheduleData]);
 
-  // Renderização de alta fidelidade no Canvas (idêntica ao Chart.js do print oficial)
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const dpr = window.devicePixelRatio || 1;
-    const width = canvas.parentElement?.clientWidth || 800;
-    const height = 450;
-
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-
-    ctx.save();
-    ctx.scale(dpr, dpr);
-
-    ctx.clearRect(0, 0, width, height);
-
-    const paddingLeft = 40;
-    const paddingRight = 20;
-    const paddingTop = 25;
-    const paddingBottom = 45;
-
-    const chartWidth = width - paddingLeft - paddingRight;
-    const chartHeight = height - paddingTop - paddingBottom;
-
-    // Escala Y (máx 60)
-    const maxY = 60;
-    const yTicks = [5, 10, 15, 20, 25, 30, 35, 45, 55];
-
-    // Desenhar Linhas de Grade e Valores do Eixo Y
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.font = 'bold 12px "Gemunu Libre", "Oswald", sans-serif';
-
-    yTicks.forEach((tickVal) => {
-      const yPos = paddingTop + chartHeight - (tickVal / maxY) * chartHeight;
-
-      // Linha de grade
-      ctx.beginPath();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.lineWidth = 1;
-      ctx.moveTo(paddingLeft, yPos);
-      ctx.lineTo(paddingLeft + chartWidth, yPos);
-      ctx.stroke();
-
-      // Rótulo numérico
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(`${tickVal}`, paddingLeft - 8, yPos);
-    });
-
-    const { labels, data } = daySeries;
-    const count = labels.length;
-    const stepX = chartWidth / count;
-    const barWidth = Math.min(stepX * 0.75, 48);
-
-    // Desenhar Barras e Rótulos do Eixo X
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ctx.font = 'bold 14px "Gemunu Libre", "Oswald", sans-serif';
-
-    labels.forEach((label, i) => {
-      const val = data[i] || 0;
-      const xCenter = paddingLeft + i * stepX + stepX / 2;
-      const barH = (val / maxY) * chartHeight;
-      const yBar = paddingTop + chartHeight - barH;
-      const xBar = xCenter - barWidth / 2;
-
-      // Barra alaranjada sólida oficial (#ff4d00)
-      if (barH > 0) {
-        ctx.fillStyle = '#ff4d00';
-        ctx.beginPath();
-        if (typeof (ctx as any).roundRect === 'function') {
-          (ctx as any).roundRect(xBar, yBar, barWidth, barH, [4, 4, 0, 0]);
-        } else {
-          ctx.rect(xBar, yBar, barWidth, barH);
-        }
-        ctx.fill();
-      }
-
-      // Rótulo do Eixo X (17h, 18h, ...)
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(label, xCenter, paddingTop + chartHeight + 12);
-    });
-
-    // Se o dia estiver fechado (Segunda e Terça com todos valores 0)
-    const isClosedDay = data.every((v) => v === 0);
-    if (isClosedDay) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-      ctx.fillRect(paddingLeft + 20, paddingTop + chartHeight / 3 - 30, chartWidth - 40, 70);
-      ctx.strokeStyle = 'rgba(255, 77, 0, 0.4)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(paddingLeft + 20, paddingTop + chartHeight / 3 - 30, chartWidth - 40, 70);
-
-      ctx.fillStyle = '#ff4d00';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = 'bold 16px "Gemunu Libre", "Oswald", sans-serif';
-      ctx.fillText('🔒 CLUBE FECHADO NESTE DIA', paddingLeft + chartWidth / 2, paddingTop + chartHeight / 3);
-      ctx.fillStyle = '#cccccc';
-      ctx.font = '12px "Gemunu Libre", "Oswald", sans-serif';
-      ctx.fillText('Manutenção, sanitização e preparação para reabertura às 18:00', paddingLeft + chartWidth / 2, paddingTop + chartHeight / 3 + 20);
-    }
-
-    ctx.restore();
-  }, [daySeries, activeDay]);
-
-  // Interação do mouse para tooltip
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    const width = rect.width;
-    const height = 450;
-    const paddingLeft = 40;
-    const paddingRight = 20;
-    const paddingTop = 25;
-    const paddingBottom = 45;
-    const chartWidth = width - paddingLeft - paddingRight;
-    const chartHeight = height - paddingTop - paddingBottom;
-    const maxY = 60;
-
-    const { labels, data } = daySeries;
-    const count = labels.length;
-    const stepX = chartWidth / count;
-    const barWidth = Math.min(stepX * 0.75, 48);
-
-    let found: any = null;
-
-    labels.forEach((label, i) => {
-      const val = data[i] || 0;
-      const xCenter = paddingLeft + i * stepX + stepX / 2;
-      const xBar = xCenter - barWidth / 2;
-      const barH = (val / maxY) * chartHeight;
-      const yBar = paddingTop + chartHeight - barH;
-
-      if (x >= xBar - 4 && x <= xBar + barWidth + 4 && y >= yBar - 10 && y <= paddingTop + chartHeight + 10) {
-        found = { index: i, x: xCenter, y: yBar, val, label };
-      }
-    });
-
-    setHoveredBar(found);
-  };
-
-  const handleMouseLeave = () => {
-    setHoveredBar(null);
-  };
+  // Escala máxima de referência
+  const maxScale = 35;
 
   return (
-    <div className="w-full max-w-[1000px] mx-auto my-8 select-none font-['Gemunu_Libre',sans-serif]">
-      {/* Abas idênticas ao layout do Wix e código original */}
-      <div className="flex justify-between items-center w-full gap-1.5 sm:gap-2 mb-4 px-1 box-border">
-        {DAYS_LIST.map((day) => {
+    <div className="w-full my-8 p-5 sm:p-7 rounded-2xl bg-[#090909] border-2 border-[#ff4d00]/30 shadow-[0_4px_30px_rgba(255,77,0,0.18)]">
+      {/* Cabeçalho do Gráfico */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-5 border-b border-white/10">
+        <div>
+          <h3 className="font-oswald font-bold text-xl sm:text-2xl text-white uppercase tracking-wide flex items-center gap-2">
+            <Fire size={24} className="text-[#ff4d00]" weight="fill" />
+            <span>Frequência de Movimento & Horários de Pico</span>
+          </h3>
+          <p className="font-barlow text-sm text-gray-400 mt-1">
+            Dados oficiais atualizados do radar interativo de presença do RG Bar Club.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 rounded-lg bg-black/60 border border-white/10 text-xs font-oswald uppercase text-gray-300">
+          <CalendarBlank size={16} className="text-[#ff4d00]" />
+          <span>Fuso Oficial: São Paulo (BRT)</span>
+        </div>
+      </div>
+
+      {/* Abas com os 7 Dias da Semana */}
+      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 mb-6">
+        {scheduleData.map((day) => {
           const isActive = day.key === activeDay;
           return (
             <button
               key={day.key}
               type="button"
-              onClick={() => setActiveDay(day.key)}
-              className={`flex-1 py-2 sm:py-2.5 px-1 sm:px-2 text-center cursor-pointer font-bold text-xs sm:text-sm rounded transition-all duration-200 select-none whitespace-nowrap border ${
+              onClick={() => {
+                setActiveDay(day.key);
+                setHoveredIndex(null);
+              }}
+              className={`flex-1 min-w-[70px] py-2.5 sm:py-3 px-2 rounded-lg text-center font-oswald text-xs sm:text-sm uppercase tracking-wider font-bold transition-all duration-200 cursor-pointer select-none border ${
                 isActive
-                  ? 'bg-[#ff4d00] text-white border-[#ff4d00] shadow-[0_0_12px_rgba(255,77,0,0.5)]'
-                  : 'bg-black text-[#ff4d00] border-black hover:border-[#ff4d00]/40'
+                  ? 'bg-[#ff4d00] text-black border-[#ff4d00] shadow-[0_0_15px_rgba(255,77,0,0.5)] scale-[1.02]'
+                  : 'bg-black text-[#ff4d00] border-white/15 hover:border-[#ff4d00]/60 hover:text-white'
               }`}
             >
-              {day.label}
+              <span className="hidden sm:inline">{day.label}</span>
+              <span className="inline sm:hidden">{day.shortLabel}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Container do Gráfico com Tooltip Flutuante */}
-      <div 
-        ref={containerRef}
-        className="w-full relative bg-transparent flex flex-col items-center justify-center"
-        style={{ minHeight: '450px' }}
-      >
-        <canvas
-          ref={canvasRef}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-          className="cursor-crosshair w-full h-[450px] block"
-        />
-
-        {/* Tooltip Dinâmico Oficial */}
-        {hoveredBar && (
-          <div
-            className="absolute pointer-events-none z-30 transition-transform duration-75 px-3 py-1.5 rounded bg-black/95 text-white border border-[#ff4d00] shadow-xl text-center text-xs sm:text-sm whitespace-nowrap"
-            style={{
-              left: `${hoveredBar.x}px`,
-              top: `${Math.max(10, hoveredBar.y - 40)}px`,
-              transform: 'translateX(-50%)'
-            }}
-          >
-            <div className="font-bold text-[#ff4d00]">
-              {hoveredBar.label}: {hoveredBar.val}% de Lotação do Clube
+      {/* Área do Gráfico / Informações */}
+      {currentSchedule.isOpen ? (
+        <div>
+          {/* Card de Resumo do Dia */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 mb-6 rounded-xl bg-black/70 border border-white/10">
+            <div className="flex items-center gap-2.5">
+              <Users size={20} className="text-[#ff4d00] shrink-0" weight="duotone" />
+              <div>
+                <span className="block text-[11px] font-oswald uppercase tracking-widest text-gray-400">Evento</span>
+                <span className="font-oswald text-xs sm:text-sm text-white uppercase font-bold">{currentSchedule.event}</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Clock size={20} className="text-[#ff4d00] shrink-0" weight="duotone" />
+              <div>
+                <span className="block text-[11px] font-oswald uppercase tracking-widest text-gray-400">Horário</span>
+                <span className="font-oswald text-xs sm:text-sm text-white">{currentSchedule.hours}</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <Fire size={20} className="text-[#ff4d00] shrink-0" weight="fill" />
+              <div>
+                <span className="block text-[11px] font-oswald uppercase tracking-widest text-gray-400">Auge do Movimento</span>
+                <span className="font-oswald text-xs sm:text-sm text-[#ff4d00] font-bold">{currentSchedule.peakHour}</span>
+              </div>
             </div>
           </div>
-        )}
-      </div>
+
+          {/* Área Visual do Gráfico de Barras LARGAS (quase encostando uma na outra) */}
+          <div className="relative w-full h-[290px] sm:h-[350px] pt-8 pb-8 px-2 sm:px-4 bg-black/80 rounded-xl border border-white/10 flex items-end justify-between gap-1.5 sm:gap-2.5 select-none">
+            {/* Linhas de Grade de Fundo (5%, 15%, 25%, 35%) */}
+            <div className="absolute inset-x-0 bottom-8 top-8 pointer-events-none flex flex-col justify-between opacity-15">
+              <div className="w-full border-b border-white border-dashed"></div>
+              <div className="w-full border-b border-white border-dashed"></div>
+              <div className="w-full border-b border-white border-dashed"></div>
+              <div className="w-full border-b border-white border-dashed"></div>
+            </div>
+
+            {/* Barras Largas do Dia */}
+            {currentSchedule.bars.map((bar, idx) => {
+              const heightPct = Math.min(100, Math.max(8, (bar.lotacao / maxScale) * 100));
+              const isPeak = bar.lotacao >= 27;
+              const isHovered = hoveredIndex === idx;
+
+              return (
+                <div
+                  key={`${bar.time}-${idx}`}
+                  className="relative flex-1 flex flex-col items-center h-full justify-end group cursor-pointer px-0.5 sm:px-1"
+                  onMouseEnter={() => setHoveredIndex(idx)}
+                  onMouseLeave={() => setHoveredIndex(null)}
+                  onClick={() => setHoveredIndex(isHovered ? null : idx)}
+                >
+                  {/* Tooltip Flutuante */}
+                  <div
+                    className={`absolute bottom-full mb-2 z-30 transition-all duration-200 pointer-events-none whitespace-nowrap ${
+                      isHovered ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-95'
+                    }`}
+                  >
+                    <div className="px-3 py-1.5 rounded-lg bg-black/95 border border-[#ff4d00] text-center shadow-[0_4px_20px_rgba(0,0,0,0.8)]">
+                      <span className="block font-oswald text-xs text-[#ff4d00] uppercase font-bold">
+                        {bar.time} • {bar.lotacao}% de Lotação do Clube
+                      </span>
+                      <span className="block font-barlow text-xs text-white">
+                        {bar.vibe}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Badge de Pico */}
+                  {isPeak && (
+                    <span className="absolute -top-6 text-[10px] font-oswald text-[#ff4d00] bg-[#ff4d00]/25 px-2 py-0.5 rounded font-black uppercase tracking-wider animate-pulse border border-[#ff4d00]/40">
+                      PICO
+                    </span>
+                  )}
+
+                  {/* A Barra Grossa / Larga Oficial (quase encostando uma na outra) */}
+                  <div
+                    className={`w-full rounded-t-md transition-all duration-300 relative ${
+                      isHovered
+                        ? 'bg-gradient-to-t from-[#ff4d00] to-[#ffaa00] shadow-[0_0_20px_#ff4d00] brightness-125'
+                        : isPeak
+                        ? 'bg-gradient-to-t from-[#e63e00] to-[#ff5500] shadow-[0_0_15px_rgba(255,77,0,0.6)]'
+                        : 'bg-gradient-to-t from-[#cc3d00] to-[#ff4d00]'
+                    }`}
+                    style={{ height: `${heightPct}%` }}
+                  >
+                    {/* Brilho no topo da barra */}
+                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-white/60 rounded-t-md" />
+                  </div>
+
+                  {/* Rótulo de Horário */}
+                  <span
+                    className={`mt-2 font-oswald text-xs sm:text-sm tracking-wider uppercase transition-colors font-bold ${
+                      isHovered || isPeak ? 'text-[#ff4d00]' : 'text-gray-300'
+                    }`}
+                  >
+                    {bar.time.toUpperCase()}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Dica da Noite Selecionada */}
+          <div className="mt-4 p-4 rounded-xl bg-black/40 border border-white/5 flex items-start gap-2.5">
+            <span className="text-[#ff4d00] text-base">💡</span>
+            <p className="font-barlow text-sm text-gray-300 leading-relaxed">
+              <strong className="text-white">Proposta do {currentSchedule.label}:</strong> {currentSchedule.description} Para garantir armário sem filas e aproveitar a casa com tranquilidade, recomendamos a chegada nas primeiras duas horas de abertura.
+            </p>
+          </div>
+        </div>
+      ) : (
+        /* Estado Fechado (Segunda e Terça) */
+        <div className="p-8 sm:p-12 text-center rounded-xl bg-black/80 border border-white/10 flex flex-col items-center justify-center gap-3">
+          <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-3xl mb-2">
+            🔒
+          </div>
+          <h4 className="font-oswald font-bold text-xl text-white uppercase tracking-wide">
+            Clube Fechado ({currentSchedule.label}-Feira)
+          </h4>
+          <p className="font-barlow text-base text-gray-300 max-w-lg leading-relaxed">
+            {currentSchedule.description}
+          </p>
+          <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#ff4d00]/15 border border-[#ff4d00]/30 text-[#ff4d00] font-oswald text-xs uppercase tracking-widest font-bold">
+            Reabrimos Quarta-Feira às 18:00 com o Hot Round
+          </div>
+        </div>
+      )}
     </div>
   );
 }
