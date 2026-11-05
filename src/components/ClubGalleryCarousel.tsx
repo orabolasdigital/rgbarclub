@@ -80,14 +80,12 @@ export function ClubGalleryCarousel() {
     return () => clearInterval(interval);
   }, [isHovered, slides.length]);
 
-  // Centralizar o thumbnail ativo no scroll horizontal (SEM rolar a página principal)
+  // Centralizar o thumbnail ativo no scroll horizontal
   useEffect(() => {
     if (!thumbnailScrollRef.current) return;
-    const container = thumbnailScrollRef.current;
-    const activeThumb = container.children[currentIndex] as HTMLElement | undefined;
+    const activeThumb = thumbnailScrollRef.current.children[currentIndex] as HTMLElement | undefined;
     if (activeThumb) {
-      const targetLeft = activeThumb.offsetLeft - (container.clientWidth / 2) + (activeThumb.clientWidth / 2);
-      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
   }, [currentIndex]);
 

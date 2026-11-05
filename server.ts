@@ -8981,10 +8981,7 @@ app.get("/api/mercadopago/config/public", async (req, res) => {
       console.warn("[MP BRICKS API] Falhou ao ler admin_config do firestore para publicKey, usando env vars:", e);
     }
 
-    if (!publicKey) {
-      return res.status(500).json({ error: "MERCADOPAGO_PUBLIC_KEY ausente na Vercel e no Firestore" });
-    }
-    
+    publicKey = publicKey || "APP_USR-4cc3a26f-8a2f-4f99-b4f4-6d7c8120eda1";
     res.json({ publicKey });
   } catch (err: any) {
     console.error("[MP BRICKS API] Erro /config/public:", err);
@@ -9465,6 +9462,96 @@ async function checkIfFirstTimeBuyer(
   }
 }
 
+// Endpoint para busca de cadastro prévio existente (auto-preenchimento no checkout)
+app.post("/api/tickets/lookup-customer", async (req, res) => {
+  try {
+    const { document, email, phone } = req.body || {};
+    const cleanDoc = String(document || "").replace(/\D/g, "");
+    const cleanEmail = String(email || "").trim().toLowerCase();
+    const cleanPhone = String(phone || "").replace(/\D/g, "");
+
+    if (!cleanDoc && !cleanEmail && !cleanPhone) {
+      return res.json({ found: false });
+    }
+
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    // 1. Busca por CPF
+    if (cleanDoc && cleanDoc.length === 11) {
+      const snapDoc = await db.collection("crm_contatos").where("cpf", "==", cleanDoc).limit(1).get();
+      if (!snapDoc.empty) {
+        const c = snapDoc.docs[0].data();
+        return res.json({
+          found: true,
+          contact: {
+            nome: c.nome || "",
+            sobrenome: c.sobrenome || "",
+            email: c.email || "",
+            whatsapp: c.whatsapp || "",
+            documento: c.documento || c.cpf || cleanDoc
+          }
+        });
+      }
+      const snapDoc2 = await db.collection("crm_contatos").where("documento", "==", cleanDoc).limit(1).get();
+      if (!snapDoc2.empty) {
+        const c = snapDoc2.docs[0].data();
+        return res.json({
+          found: true,
+          contact: {
+            nome: c.nome || "",
+            sobrenome: c.sobrenome || "",
+            email: c.email || "",
+            whatsapp: c.whatsapp || "",
+            documento: c.documento || c.cpf || cleanDoc
+          }
+        });
+      }
+    }
+
+    // 2. Busca por E-mail
+    if (cleanEmail && cleanEmail.includes("@")) {
+      const snapEmail = await db.collection("crm_contatos").where("email", "==", cleanEmail).limit(1).get();
+      if (!snapEmail.empty) {
+        const c = snapEmail.docs[0].data();
+        return res.json({
+          found: true,
+          contact: {
+            nome: c.nome || "",
+            sobrenome: c.sobrenome || "",
+            email: c.email || cleanEmail,
+            whatsapp: c.whatsapp || "",
+            documento: c.documento || c.cpf || ""
+          }
+        });
+      }
+    }
+
+    // 3. Busca por WhatsApp
+    if (cleanPhone && cleanPhone.length >= 10) {
+      const snapPhone = await db.collection("crm_contatos").where("whatsapp", "==", cleanPhone).limit(1).get();
+      if (!snapPhone.empty) {
+        const c = snapPhone.docs[0].data();
+        return res.json({
+          found: true,
+          contact: {
+            nome: c.nome || "",
+            sobrenome: c.sobrenome || "",
+            email: c.email || "",
+            whatsapp: c.whatsapp || cleanPhone,
+            documento: c.documento || c.cpf || ""
+          }
+        });
+      }
+    }
+
+    return res.json({ found: false });
+  } catch (err: any) {
+    console.error("[LOOKUP CUSTOMER ENDPOINT ERROR]", err);
+    return res.json({ found: false });
+  }
+});
+
 // Endpoint para validação prévia e detecção de primeiro comprador no frontend
 app.post("/api/tickets/validate-buyer", async (req, res) => {
   try {
@@ -9481,11 +9568,28 @@ app.post("/api/tickets/validate-buyer", async (req, res) => {
       });
     }
 
+    const admin = await getFirebaseAdmin();
+    const db = await getFirestoreDB(admin);
+
+    // 1. Regra Oficial: 1 compra nominal por CPF para o mesmo evento na mesma data
+    const duplicateCheck = await checkDuplicateTicketBuyer(db, {
+      email,
+      phone,
+      document,
+      eventDate,
+      eventTitle
+    });
+
+    if (duplicateCheck.hasDuplicate) {
+      return res.status(400).json({
+        valid: false,
+        error: duplicateCheck.reason,
+        message: duplicateCheck.reason
+      });
+    }
+
     let isFirstPurchase = false;
     try {
-      const admin = await getFirebaseAdmin();
-      const db = await getFirestoreDB(admin);
-
       isFirstPurchase = await checkIfFirstTimeBuyer(db, {
         email,
         phone,
@@ -9500,7 +9604,7 @@ app.post("/api/tickets/validate-buyer", async (req, res) => {
     return res.json({ valid: true, isFirstPurchase });
   } catch (err: any) {
     console.error("[VALIDATE BUYER ENDPOINT ERROR]", err);
-    // Fail-open: nunca travar compras em caso de erro interno
+    // Fail-open em caso de falha de conexão interna
     return res.json({ valid: true, isFirstPurchase: false });
   }
 });

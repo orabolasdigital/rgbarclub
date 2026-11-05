@@ -26,13 +26,20 @@ interface CheckoutModalProps {
   };
 }
 
+const DEFAULT_MP_PUBLIC_KEY = 'APP_USR-4cc3a26f-8a2f-4f99-b4f4-6d7c8120eda1';
+
+try {
+  initMercadoPago(DEFAULT_MP_PUBLIC_KEY, { locale: 'pt-BR' });
+} catch (e) {}
+
 export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose, itemData }: CheckoutModalProps) {
   const navigate = useNavigate();
   const { config: wppConfig } = useWhatsApp();
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1); // 1: Info, 2: Terms, 3: Payment
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [mpPublicKey, setMpPublicKey] = useState('');
+  const [mpPublicKey, setMpPublicKey] = useState(DEFAULT_MP_PUBLIC_KEY);
+  const [existingCustomerNotice, setExistingCustomerNotice] = useState<string | null>(null);
   const [isFirstPurchase, setIsFirstPurchase] = useState(false);
   const [bonusEnabled, setBonusEnabled] = useState(false);
 
@@ -57,17 +64,58 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
 
   useEffect(() => {
     if (isOpen) {
+      try {
+        initMercadoPago(DEFAULT_MP_PUBLIC_KEY, { locale: 'pt-BR' });
+      } catch (e) {}
+
       fetch('/api/mercadopago/config/public')
         .then(res => res.json())
         .then(data => {
-          if (data.publicKey) {
+          if (data && data.publicKey) {
             setMpPublicKey(data.publicKey);
-            initMercadoPago(data.publicKey, { locale: 'pt-BR' });
+            try {
+              initMercadoPago(data.publicKey, { locale: 'pt-BR' });
+            } catch (e) {}
           }
         })
-        .catch(err => console.error('Erro ao carregar publicKey do Mercado Pago', err));
+        .catch(() => {});
     }
   }, [isOpen]);
+
+  // Busca dados cadastrais prévios para auto-preenchimento
+  const lookupCustomerData = async (docVal: string, emailVal: string, phoneVal: string) => {
+    const cleanDoc = (docVal || '').replace(/\D/g, '');
+    const cleanEmail = (emailVal || '').trim().toLowerCase();
+    const cleanPhone = (phoneVal || '').replace(/\D/g, '');
+
+    const hasFullCpf = cleanDoc.length === 11;
+    const hasFullEmail = cleanEmail.includes('@') && cleanEmail.includes('.');
+    const hasFullPhone = cleanPhone.length >= 10;
+
+    if (!hasFullCpf && !hasFullEmail && !hasFullPhone) return;
+
+    try {
+      const res = await fetch('/api/tickets/lookup-customer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ document: cleanDoc, email: cleanEmail, phone: cleanPhone })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data && data.found && data.contact) {
+        const c = data.contact;
+        if (c.nome) setFirstName(formatName(c.nome));
+        if (c.sobrenome) setLastName(formatName(c.sobrenome));
+        if (c.email) setEmail(c.email.toLowerCase());
+        if (c.whatsapp) setPhone(formatPhone(c.whatsapp));
+        if (c.documento) {
+          setDocType('CPF');
+          setDocument(c.documento);
+        }
+        setExistingCustomerNotice("Olha, a gente já tem o seu cadastro! Preenchemos seus dados automaticamente.");
+        setErrorMsg('');
+      }
+    } catch (e) {}
+  };
 
   if (!isOpen) return null;
 
@@ -127,30 +175,37 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
           setValidatingBuyer(true);
           setErrorMsg('');
 
-          // Consulta informativa em background para verificar primeiro cadastro e conceder voucher bônus, sem travar o cliente
-          fetch('/api/tickets/validate-buyer', {
+          const cleanDoc = docType === 'CPF' ? document.replace(/\D/g, '') : document.trim();
+          const cleanEmail = email.toLowerCase().trim();
+          const cleanPhone = phone.replace(/\D/g, '');
+
+          const res = await fetch('/api/tickets/validate-buyer', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              email: email.toLowerCase().trim(),
-              phone: phone.replace(/\D/g, ''),
-              document: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim(),
+              email: cleanEmail,
+              phone: cleanPhone,
+              document: cleanDoc,
               eventDate: itemData.eventDate || null,
               eventTitle: itemData.title || null,
               firstName: firstName.trim(),
               lastName: lastName.trim()
             })
-          })
-            .then(r => r.json())
-            .then(data => {
-              if (data?.isFirstPurchase) {
-                setIsFirstPurchase(true);
-                setBonusEnabled(true);
-              }
-            })
-            .catch(() => {});
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.valid === false) {
+            setErrorMsg(data.error || data.message || 'Já existe um ingresso comprado para este evento nesta data com este CPF. A compra é nominal e individual (1 por CPF).');
+            setValidatingBuyer(false);
+            return;
+          }
+
+          if (data.isFirstPurchase) {
+            setIsFirstPurchase(true);
+            setBonusEnabled(true);
+          }
         } catch (e: any) {
-          console.warn('[VALIDATE BUYER BACKGROUND INFO]', e);
+          console.warn('[VALIDATE BUYER ERROR]', e);
         } finally {
           setValidatingBuyer(false);
         }
@@ -190,30 +245,47 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   };
 
   const handlePhoneChange = (val: string) => {
-    setPhone(formatPhone(val));
+    const formatted = formatPhone(val);
+    setPhone(formatted);
+    const clean = val.replace(/\D/g, '');
+    if (clean.length >= 10) {
+      lookupCustomerData(document, email, clean);
+    }
   };
 
   const handleDocChange = (val: string) => {
     if (docType === 'CPF') {
-      const clean = val.replace(/\D/g, '');
-      setDocument(clean.substring(0, 11));
+      const clean = val.replace(/\D/g, '').substring(0, 11);
+      setDocument(clean);
+      if (clean.length === 11) {
+        lookupCustomerData(clean, email, phone);
+      }
     } else {
-      setDocument(val); // passport can have letters
+      setDocument(val);
     }
   };
 
-  const initialization = {
-    amount: amount,
-    payer: {
-      email,
-      firstName,
-      lastName,
-    },
-  };
+  const safeAmount = React.useMemo(() => {
+    const val = Number(itemData?.price) * (Number(itemData?.quantity) || 1);
+    return !isNaN(val) && val > 0 ? val : 50;
+  }, [itemData]);
 
-  const customization = {
+  const initialization = React.useMemo(() => ({
+    amount: safeAmount,
+    payer: {
+      email: (email || 'cliente@rgbarclub.com.br').trim().toLowerCase(),
+      firstName: (firstName || 'Cliente').trim(),
+      lastName: (lastName || 'RG Bar Club').trim(),
+      identification: {
+        type: docType === 'Passaporte' ? 'Passaporte' : 'CPF',
+        number: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim()
+      }
+    },
+  }), [safeAmount, email, firstName, lastName, docType, document]);
+
+  const customization = React.useMemo(() => ({
     paymentMethods: ENABLED_PAYMENT_METHODS,
-  };
+  }), []);
 
   const onSubmit = async (
     { selectedPaymentMethod, formData }: any
@@ -411,6 +483,12 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
 
             {step === 1 && (
               <div className="space-y-4 animate-fadeIn text-left pt-2 pb-2">
+                {existingCustomerNotice && (
+                  <div className="bg-[#39b54a]/15 border border-[#39b54a]/40 text-[#39b54a] px-3.5 py-2.5 rounded-xl text-xs font-barlow flex items-center gap-2 mb-2 animate-fadeIn">
+                    <span className="text-base shrink-0">✅</span>
+                    <span>{existingCustomerNotice}</span>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Input

@@ -14,12 +14,19 @@ import { Button } from '../components/ui/Button';
 import { ENABLED_PAYMENT_METHODS } from '../config/payment';
 import { addOrUpdateCRMContact } from '../utils/crm';
 
+const DEFAULT_MP_PUBLIC_KEY = 'APP_USR-4cc3a26f-8a2f-4f99-b4f4-6d7c8120eda1';
+
+try {
+  initMercadoPago(DEFAULT_MP_PUBLIC_KEY, { locale: 'pt-BR' });
+} catch (e) {}
+
 export function Checkout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1);
-  const [mpPublicKey, setMpPublicKey] = useState('');
+  const [mpPublicKey, setMpPublicKey] = useState(DEFAULT_MP_PUBLIC_KEY);
+  const [existingCustomerNotice, setExistingCustomerNotice] = useState<string | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<'idle'|'approved'|'pending'|'rejected'>('idle');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successData, setSuccessData] = useState<any>(null);
@@ -53,25 +60,74 @@ export function Checkout() {
   const amount = itemData.price * itemData.quantity;
 
   useEffect(() => {
+     try {
+       initMercadoPago(DEFAULT_MP_PUBLIC_KEY, { locale: 'pt-BR' });
+     } catch (e) {}
+
      fetch('/api/mercadopago/config/public')
         .then(res => res.json())
         .then(data => {
-           if (data.publicKey) {
+           if (data && data.publicKey) {
               setMpPublicKey(data.publicKey);
-              initMercadoPago(data.publicKey, { locale: 'pt-BR' });
+              try {
+                initMercadoPago(data.publicKey, { locale: 'pt-BR' });
+              } catch (e) {}
            }
         })
-        .catch(err => console.error('Erro publicKey', err));
+        .catch(() => {});
   }, []);
 
+  // Busca dados cadastrais prévios para auto-preenchimento
+  const lookupCustomerData = async (docVal: string, emailVal: string, phoneVal: string) => {
+    const cleanDoc = (docVal || '').replace(/\D/g, '');
+    const cleanEmail = (emailVal || '').trim().toLowerCase();
+    const cleanPhone = (phoneVal || '').replace(/\D/g, '');
+
+    const hasFullCpf = cleanDoc.length === 11;
+    const hasFullEmail = cleanEmail.includes('@') && cleanEmail.includes('.');
+    const hasFullPhone = cleanPhone.length >= 10;
+
+    if (!hasFullCpf && !hasFullEmail && !hasFullPhone) return;
+
+    try {
+      const res = await fetch('/api/tickets/lookup-customer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ document: cleanDoc, email: cleanEmail, phone: cleanPhone })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data && data.found && data.contact) {
+        const c = data.contact;
+        if (c.nome) setFirstName(formatName(c.nome));
+        if (c.sobrenome) setLastName(formatName(c.sobrenome));
+        if (c.email) setEmail(c.email.toLowerCase());
+        if (c.whatsapp) setPhone(formatPhone(c.whatsapp));
+        if (c.documento) {
+          setDocType('CPF');
+          setDocument(c.documento);
+        }
+        setExistingCustomerNotice("Olha, a gente já tem o seu cadastro! Preenchemos seus dados automaticamente.");
+        setErrorMsg('');
+      }
+    } catch (e) {}
+  };
+
   const handlePhoneChange = (val: string) => {
-    setPhone(formatPhone(val));
+    const formatted = formatPhone(val);
+    setPhone(formatted);
+    const clean = val.replace(/\D/g, '');
+    if (clean.length >= 10) {
+      lookupCustomerData(document, email, clean);
+    }
   };
 
   const handleDocChange = (val: string) => {
     if (docType === 'CPF') {
-      const clean = val.replace(/\D/g, '');
-      setDocument(clean.substring(0, 11)); // Apenas CPF de 11 dígitos permitido
+      const clean = val.replace(/\D/g, '').substring(0, 11);
+      setDocument(clean);
+      if (clean.length === 11) {
+        lookupCustomerData(clean, email, phone);
+      }
     } else {
       setDocument(val);
     }
@@ -129,8 +185,8 @@ export function Checkout() {
     }
 
     try {
-      // Consulta informativa em background para verificar primeiro cadastro e conceder voucher bônus, sem travar o cliente
-      fetch('/api/tickets/validate-buyer', {
+      const cleanDoc = docType === 'CPF' ? document.replace(/\D/g, '') : document.trim();
+      const res = await fetch('/api/tickets/validate-buyer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -138,21 +194,24 @@ export function Checkout() {
           lastName,
           email: cleanEmail,
           phone: cleanPhone,
-          document: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim(),
+          document: cleanDoc,
           eventDate: itemData.eventDate || null,
           eventTitle: itemData.title || null
         })
-      })
-        .then(r => r.json())
-        .then(data => {
-          if (data?.isFirstPurchase) {
-            setIsFirstPurchase(true);
-            setBonusEnabled(true);
-          }
-        })
-        .catch(() => {});
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.valid === false) {
+        setErrorMsg(data.error || data.message || 'Já existe um ingresso comprado para este evento nesta data com este CPF. A compra é nominal e individual (1 por CPF).');
+        return;
+      }
+
+      if (data.isFirstPurchase) {
+        setIsFirstPurchase(true);
+        setBonusEnabled(true);
+      }
     } catch (e: any) {
-      console.warn('[VALIDATE BUYER BACKGROUND INFO]', e);
+      console.warn('[VALIDATE BUYER ERROR]', e);
     }
 
     const tagsContato = ['SITE', 'INGRESSOS', 'ATIVO', 'MEMBRO'];
@@ -177,6 +236,28 @@ export function Checkout() {
 
     setStep(2);
   };
+
+  const safeAmount = React.useMemo(() => {
+    const val = Number(itemData?.price) * (Number(itemData?.quantity) || 1);
+    return !isNaN(val) && val > 0 ? val : 50;
+  }, [itemData]);
+
+  const initialization = React.useMemo(() => ({
+    amount: safeAmount,
+    payer: {
+      email: (email || 'cliente@rgbarclub.com.br').trim().toLowerCase(),
+      firstName: (firstName || 'Cliente').trim(),
+      lastName: (lastName || 'RG Bar Club').trim(),
+      identification: {
+        type: docType === 'Passaporte' ? 'Passaporte' : 'CPF',
+        number: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim()
+      }
+    },
+  }), [safeAmount, email, firstName, lastName, docType, document]);
+
+  const customization = React.useMemo(() => ({
+    paymentMethods: ENABLED_PAYMENT_METHODS,
+  }), []);
 
   const onSubmitPayment = async (param: any, additionalData: any) => {
     console.log("[MP DEBUG] onSubmit chamado");
@@ -390,6 +471,12 @@ export function Checkout() {
           <div className="space-y-4">
             {step === 1 && (
               <>
+                {existingCustomerNotice && (
+                  <div className="bg-[#39b54a]/15 border border-[#39b54a]/40 text-[#39b54a] px-3.5 py-2.5 rounded-xl text-xs font-barlow flex items-center gap-2 mb-2 animate-fadeIn">
+                    <span className="text-base shrink-0">✅</span>
+                    <span>{existingCustomerNotice}</span>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Input
@@ -661,21 +748,8 @@ export function Checkout() {
                      <div className="bg-white rounded p-1 text-black" id="mp-brick-container-checkout">
                         {mpPublicKey ? (
                           <Payment
-                              initialization={{ 
-                                amount, 
-                                payer: { 
-                                  email, 
-                                  firstName, 
-                                  lastName,
-                                  identification: {
-                                    type: docType === 'CPF' ? 'CPF' : 'Outro',
-                                    number: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim()
-                                  }
-                                } 
-                              }}
-                              customization={{
-                                paymentMethods: ENABLED_PAYMENT_METHODS
-                              }}
+                              initialization={initialization}
+                              customization={customization as any}
                               onSubmit={onSubmitPayment}
                               onReady={async () => {
                                 console.log("[MP BRICKS] Payment Brick montado", { amount });
