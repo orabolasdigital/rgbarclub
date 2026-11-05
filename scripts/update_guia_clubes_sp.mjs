@@ -1065,16 +1065,20 @@ function sanitizePhone(phone) {
   return phone.replace(/[^\d+]/g, '');
 }
 
+function getCardSlug(nome) {
+  return nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-");
+}
+
 function renderActionButtons(local) {
   const buttons = [];
+  const btnBase = "w-8 h-8 rounded-lg bg-white/5 hover:bg-white/15 text-gray-300 hover:text-white border border-white/10 flex items-center justify-center transition-all shadow-sm";
 
-  // WhatsApp
+  // WhatsApp de Contato do Local
   if (local.whatsapp) {
     const cleanWpp = sanitizePhone(local.whatsapp).replace('+', '');
     buttons.push(`
-      <a href="https://wa.me/${cleanWpp}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#1EBE5D] text-black font-oswald uppercase font-black text-xs px-3 py-1.5 rounded-lg transition-transform active:scale-95 shadow-sm">
-        <span>💬</span>
-        <span>WhatsApp</span>
+      <a href="https://wa.me/${cleanWpp}" target="_blank" rel="noopener noreferrer" class="${btnBase}" title="WhatsApp do Local (${local.whatsapp})">
+        <span class="text-sm">💬</span>
       </a>
     `);
   }
@@ -1083,9 +1087,8 @@ function renderActionButtons(local) {
   if (local.telefone && local.telefone !== local.whatsapp) {
     const cleanTel = sanitizePhone(local.telefone);
     buttons.push(`
-      <a href="tel:${cleanTel}" class="inline-flex items-center gap-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-white font-oswald uppercase font-black text-xs px-3 py-1.5 rounded-lg transition-transform active:scale-95 shadow-sm">
-        <span>📞</span>
-        <span>${local.telefone}</span>
+      <a href="tel:${cleanTel}" class="${btnBase}" title="Telefone: ${local.telefone}">
+        <span class="text-sm">📞</span>
       </a>
     `);
   }
@@ -1093,9 +1096,8 @@ function renderActionButtons(local) {
   // Instagram
   if (local.instagram) {
     buttons.push(`
-      <a href="${local.instagram}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white font-oswald uppercase font-bold text-xs px-3 py-1.5 rounded-lg hover:opacity-90 transition-transform active:scale-95 shadow-sm">
-        <span>📸</span>
-        <span>Instagram</span>
+      <a href="${local.instagram}" target="_blank" rel="noopener noreferrer" class="${btnBase}" title="Instagram">
+        <span class="text-sm">📸</span>
       </a>
     `);
   }
@@ -1103,9 +1105,8 @@ function renderActionButtons(local) {
   // Facebook
   if (local.facebook) {
     buttons.push(`
-      <a href="${local.facebook}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-[#1877F2] hover:bg-[#0d65d9] text-white font-oswald uppercase font-bold text-xs px-3 py-1.5 rounded-lg transition-transform active:scale-95 shadow-sm">
-        <span>👥</span>
-        <span>Facebook</span>
+      <a href="${local.facebook}" target="_blank" rel="noopener noreferrer" class="${btnBase}" title="Facebook">
+        <span class="text-sm font-bold font-sans">f</span>
       </a>
     `);
   }
@@ -1113,9 +1114,8 @@ function renderActionButtons(local) {
   // Twitter / X
   if (local.twitter) {
     buttons.push(`
-      <a href="${local.twitter}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-600 font-oswald uppercase font-bold text-xs px-3 py-1.5 rounded-lg transition-transform active:scale-95 shadow-sm">
-        <span>𝕏</span>
-        <span>Twitter / X</span>
+      <a href="${local.twitter}" target="_blank" rel="noopener noreferrer" class="${btnBase}" title="X / Twitter">
+        <span class="text-xs font-bold font-sans">𝕏</span>
       </a>
     `);
   }
@@ -1123,9 +1123,8 @@ function renderActionButtons(local) {
   // Site Oficial
   if (local.site) {
     buttons.push(`
-      <a href="${local.site}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-[#ff4d00] hover:bg-[#e04400] text-black font-oswald uppercase font-black text-xs px-3 py-1.5 rounded-lg transition-transform active:scale-95 shadow-sm">
-        <span>🌐</span>
-        <span>Site Oficial</span>
+      <a href="${local.site}" target="_blank" rel="noopener noreferrer" class="${btnBase}" title="Site Oficial">
+        <span class="text-sm">🌐</span>
       </a>
     `);
   }
@@ -1133,9 +1132,8 @@ function renderActionButtons(local) {
   // E-mail
   if (local.email) {
     buttons.push(`
-      <a href="mailto:${local.email}" class="inline-flex items-center gap-1.5 bg-neutral-900 border border-white/20 hover:border-white/40 text-gray-200 font-oswald uppercase font-bold text-xs px-3 py-1.5 rounded-lg transition-transform active:scale-95 shadow-sm">
-        <span>✉️</span>
-        <span>E-mail</span>
+      <a href="mailto:${local.email}" class="${btnBase}" title="E-mail: ${local.email}">
+        <span class="text-sm">✉️</span>
       </a>
     `);
   }
@@ -1143,20 +1141,18 @@ function renderActionButtons(local) {
   // Google Maps
   if (local.google) {
     buttons.push(`
-      <a href="${local.google}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-neutral-900 border border-[#ff4d00]/50 hover:border-[#ff4d00] text-[#ff4d00] font-oswald uppercase font-bold text-xs px-3 py-1.5 rounded-lg transition-transform active:scale-95 shadow-sm">
-        <span>📍</span>
-        <span>Ver no Mapa</span>
+      <a href="${local.google}" target="_blank" rel="noopener noreferrer" class="${btnBase}" title="Ver no Google Maps">
+        <span class="text-sm">📍</span>
       </a>
     `);
   }
 
-  // Grupos de WhatsApp
+  // Grupos de WhatsApp do Local
   if (local.grupos && local.grupos.length > 0) {
     local.grupos.forEach((grupoUrl, idx) => {
       buttons.push(`
-        <a href="${grupoUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-[#25D366]/20 border border-[#25D366] hover:bg-[#25D366] text-[#25D366] hover:text-black font-oswald uppercase font-black text-xs px-3 py-1.5 rounded-lg transition-all active:scale-95 shadow-sm">
-          <span>👥</span>
-          <span>Grupo WhatsApp ${local.grupos.length > 1 ? `#${idx + 1}` : ''}</span>
+        <a href="${grupoUrl}" target="_blank" rel="noopener noreferrer" class="${btnBase}" title="Grupo do Local ${local.grupos.length > 1 ? `#${idx + 1}` : ''}">
+          <span class="text-sm">👥</span>
         </a>
       `);
     });
@@ -1168,13 +1164,12 @@ function renderActionButtons(local) {
       let label = "Mais Informações";
       if (linkUrl.includes('shotgun.live')) label = "Ingressos (Shotgun)";
       else if (linkUrl.includes('sympla.com.br')) label = "Ingressos (Sympla)";
-      else if (linkUrl.includes('fetlife.com')) label = "FetLife";
+      else if (linkUrl.includes('fetlife.com')) label = "Perfil FetLife";
       else if (linkUrl.includes('guiagaysaopaulo.com.br')) label = "Ficha no Guia Gay SP";
 
       buttons.push(`
-        <a href="${linkUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-neutral-900 border border-white/20 hover:border-white/50 text-gray-300 hover:text-white font-oswald uppercase font-bold text-xs px-3 py-1.5 rounded-lg transition-transform active:scale-95 shadow-sm">
-          <span>🔗</span>
-          <span>${label}</span>
+        <a href="${linkUrl}" target="_blank" rel="noopener noreferrer" class="${btnBase}" title="${label}">
+          <span class="text-sm">🔗</span>
         </a>
       `);
     });
@@ -1185,14 +1180,17 @@ function renderActionButtons(local) {
 
 function renderCard(local) {
   const isRG = local.isDestaqueMaximo;
+  const cardSlug = getCardSlug(local.nome);
+  const shareText = `Olha o que eu vi no site do RG: ${local.nome} (${local.categoria}) - ${local.endereco || 'São Paulo - SP'} | Acesse: https://rgbarclub.com/guias/guiaatualizadodeclubesgaysdesaopaulo#${cardSlug}`;
+  const shareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
 
   if (isRG) {
     return `
       <!-- CARD DESTAQUE MÁXIMO: RG BAR CLUB -->
-      <div id="rg-bar-club" class="relative my-8 p-6 md:p-8 rounded-2xl bg-gradient-to-br from-black via-[#161616] to-[#0d0d0d] border-2 border-[#ff4d00] shadow-[0_0_35px_rgba(255,77,0,0.3)]">
+      <div id="${cardSlug}" class="relative my-8 p-6 md:p-8 rounded-2xl bg-gradient-to-br from-black via-[#161616] to-[#0d0d0d] border-2 border-[#ff4d00] shadow-[0_0_35px_rgba(255,77,0,0.3)]">
         <div class="absolute -top-3.5 left-6 bg-[#ff4d00] text-black font-oswald uppercase font-black text-xs px-3.5 py-1 rounded-full shadow-lg flex items-center gap-1.5 tracking-wider">
-          <span>★</span>
-          <span>DESTAQUE OFICIAL • O SEX CLUB Nº 1 DE SÃO PAULO</span>
+          <span>⭐⭐⭐⭐⭐</span>
+          <span>O SEXY CLUB NÚMERO 1</span>
         </div>
 
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mt-2 mb-4 border-b border-white/10 pb-4">
@@ -1214,30 +1212,36 @@ function renderCard(local) {
           ${local.descricao}
         </p>
 
-        <div class="p-3.5 rounded-xl bg-black/60 border border-white/10 mb-5 flex items-start gap-2.5 text-sm md:text-base font-barlow text-gray-300">
-          <span class="text-[#ff4d00] text-lg">📍</span>
+        <!-- ENDEREÇO DESTACADO -->
+        <div class="p-4 rounded-xl bg-gradient-to-r from-[#20150d] via-[#161616] to-[#0d0d0d] border-l-4 border-l-[#ff4d00] border-t border-r border-b border-[#ff4d00]/30 mb-5 flex items-start gap-3 shadow-md">
+          <span class="text-[#ff4d00] text-xl leading-none mt-0.5">📍</span>
           <div>
-            <strong>Endereço:</strong> ${local.endereco}
-            <div class="text-xs text-gray-400 mt-0.5">Metrô Ana Rosa / Vila Mariana • Entrada discreta e segurança monitorada</div>
+            <span class="text-[11px] font-oswald uppercase tracking-wider text-[#ff4d00] font-black block mb-0.5">Endereço em Destaque</span>
+            <strong class="text-white text-sm md:text-base font-barlow">${local.endereco}</strong>
+            <div class="text-xs text-gray-400 mt-1">A apenas 400m do Metrô Ana Rosa (Linhas Azul e Verde) • Vila Mariana • Entrada discreta e segurança monitorada</div>
           </div>
         </div>
 
-        <div class="mb-4">
-          <span class="text-xs font-oswald uppercase tracking-wider text-gray-400 block mb-2 font-bold">Canais Oficiais, Redes & Contato:</span>
-          <div class="flex flex-wrap gap-2">
+        <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-oswald uppercase tracking-wider text-gray-400 font-bold mr-1">Canais Oficiais:</span>
             ${renderActionButtons(local)}
           </div>
+          <a href="${shareUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/5 hover:bg-emerald-950/40 text-gray-300 hover:text-emerald-400 border border-white/10 hover:border-emerald-500/40 font-oswald uppercase text-xs font-bold transition-all ml-auto shadow-sm" title="Encaminhar para o WhatsApp">
+            <span>📲</span>
+            <span>Compartilhar</span>
+          </a>
         </div>
       </div>
     `;
   }
 
-  // Card Padrão Otimizado Mobile
+  // Card Padrão Otimizado em 2 colunas
   const isEncerrado = local.status === 'Encerrado';
   const isTemp = local.status === 'Temporariamente Fechado';
 
   return `
-    <div class="p-5 md:p-6 rounded-xl bg-[#0f0f0f] border border-white/10 hover:border-[#ff4d00]/50 transition-colors flex flex-col justify-between">
+    <div id="${cardSlug}" class="p-5 md:p-6 rounded-xl bg-[#0f0f0f] border border-white/10 hover:border-[#ff4d00]/50 transition-colors flex flex-col justify-between">
       <div>
         <div class="flex items-start justify-between gap-2 mb-2">
           <h4 class="font-oswald font-bold uppercase tracking-wider text-lg md:text-xl text-white">
@@ -1258,20 +1262,32 @@ function renderCard(local) {
           `}
         </div>
 
-        <p class="font-barlow text-gray-300 text-sm md:text-base leading-relaxed mb-3">
+        <p class="font-barlow text-gray-300 text-sm leading-relaxed mb-3">
           ${local.descricao}
         </p>
 
-        <div class="flex items-start gap-2 text-xs md:text-sm font-barlow text-gray-400 mb-4 bg-black/40 p-2.5 rounded-lg border border-white/5">
-          <span class="text-[#ff4d00]">📍</span>
-          <span>${local.endereco}</span>
-        </div>
+        <!-- ENDEREÇO DESTACADO -->
+        ${local.endereco ? `
+          <div class="p-3 rounded-xl bg-gradient-to-r from-[#181818] via-[#141414] to-[#101010] border-l-4 border-l-[#ff4d00] border-t border-r border-b border-white/10 my-3 shadow-sm">
+            <div class="flex items-start gap-2.5">
+              <span class="text-[#ff4d00] text-base leading-none mt-0.5">📍</span>
+              <div class="min-w-0">
+                <span class="text-[10px] font-oswald uppercase tracking-wider text-[#ff4d00] font-bold block mb-0.5">Endereço</span>
+                <span class="text-xs md:text-sm font-barlow text-white font-medium leading-relaxed block">${local.endereco}</span>
+              </div>
+            </div>
+          </div>
+        ` : ''}
       </div>
 
-      <div class="pt-3 border-t border-white/5">
+      <div class="pt-3 border-t border-white/5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap gap-1.5">
           ${renderActionButtons(local)}
         </div>
+        <a href="${shareUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-emerald-950/40 text-gray-300 hover:text-emerald-400 border border-white/10 hover:border-emerald-500/40 font-oswald uppercase text-xs font-bold transition-all ml-auto shadow-sm" title="Encaminhar para o WhatsApp">
+          <span>📲</span>
+          <span>Compartilhar</span>
+        </a>
       </div>
     </div>
   `;
@@ -1283,6 +1299,9 @@ function buildHtml() {
   const cruising = locais.filter(l => l.categoria === 'CRUISING');
   const cineSex = locais.filter(l => l.categoria === 'CINE SEX');
   const hotParties = locais.filter(l => l.categoria === 'HOT PARTY');
+
+  const rgBarClub = sexClubs.find(l => l.isDestaqueMaximo);
+  const otherSexClubs = sexClubs.filter(l => !l.isDestaqueMaximo);
 
   const html = `
     <div class="space-y-8 text-gray-200">
@@ -1337,9 +1356,12 @@ function buildHtml() {
           Os sex clubs representam a vanguarda da liberdade na cidade. Ao contrário de bares convencionais, contam com arquitetura pensada exclusivamente para fetiches: iluminação vermelha baixa, labirintos, cabines individuais e coletivas, slings industriais, cruzes de Santo André, glória holes e vestiários com armários privativos.
         </p>
 
-        <!-- CARDS DE SEX CLUBS -->
-        <div class="space-y-6">
-          ${sexClubs.map(renderCard).join('')}
+        <!-- CARD HERO / DESTAQUE MÁXIMO: RG BAR CLUB -->
+        ${rgBarClub ? renderCard(rgBarClub) : ''}
+
+        <!-- DEMAIS SEX CLUBS EM 2 BOXES POR LINHA -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+          ${otherSexClubs.map(renderCard).join('')}
         </div>
       </div>
 
@@ -1521,13 +1543,13 @@ async function updateGuide() {
   const finalHtml = buildHtml();
 
   const updatePayload = {
-    title: 'GUIA ATUALIZADO DE CLUBES GAYS DE SÃO PAULO',
-    seoTitle: 'Guia Atualizado de Clubes Gays de São Paulo | RG Bar Club',
+    title: 'Guia Atualizado Clubes Gays SP 2027',
+    seoTitle: 'Guia Atualizado Clubes Gays SP 2027 | RG Bar Club',
     slug: 'guiaatualizadodeclubesgaysdesaopaulo',
-    slugHistory: ['eventosfetichistasgaysdesaopaulo'],
+    slugHistory: ['eventosfetichistasgaysdesaopaulo', 'guiaatualizadoclubesgayssp2027'],
     excerpt: 'O guia definitivo e completo com mais de 50 locais e eventos catalogados em São Paulo: sex clubs, saunas, bares de cruising, cinemas adultos e hot parties com contatos, redes sociais e rotas.',
     seoDescription: 'Guia completo e atualizado com todos os sex clubs, saunas, bares de cruising, cine sex e festas fetichistas de São Paulo. Endereços, telefones, Instagram, WhatsApp e rotas.',
-    keywords: 'guia de clubes gays são paulo, sex clubs sp, saunas gays sp, cruising bar são paulo, rg bar club, cine sex sp, hot parties fetiche são paulo, baladas gays sp',
+    keywords: 'guia atualizado clubes gays sp 2027, guia de clubes gays são paulo, sex clubs sp, saunas gays sp, cruising bar são paulo, rg bar club, cine sex sp, hot parties fetiche são paulo, baladas gays sp',
     content: finalHtml.trim(),
     dataUltimaAtualizacao: Date.now()
   };

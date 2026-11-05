@@ -52,6 +52,101 @@ export function GuideDetails() {
   const guide = rawGuide ? translateDoc(rawGuide, ['title', 'content', 'excerpt', 'html', 'category']) : null;
   const translatedAllGuides = translateList(allGuides, ['title', 'excerpt']);
 
+  const isProtectedGuide = Boolean(
+    rawGuide?.id === 'sfyI8PNLphMzDwSWinko' || 
+    rawGuide?.slug === 'guiaatualizadodeclubesgaysdesaopaulo' || 
+    rawGuide?.slug === 'guiaatualizadoclubesgayssp2027' ||
+    (rawGuide?.title && rawGuide.title.toLowerCase().includes('clubes gays'))
+  );
+
+  // Proteção Anti-Cópia, Anti-Print e Anti-Screenshot para o Guia de Clubes Gays
+  useEffect(() => {
+    if (!isProtectedGuide) return;
+
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      return false;
+    };
+
+    const handleCopy = (e: ClipboardEvent) => {
+      e.preventDefault();
+      return false;
+    };
+
+    const handleCut = (e: ClipboardEvent) => {
+      e.preventDefault();
+      return false;
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      // Bloquear atalhos de cópia, corte, salvar, inspecionar e imprimir
+      if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'p', 's', 'u', 'a'].includes(key)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }
+      // Bloquear DevTools (F12, Ctrl+Shift+I/J/C)
+      if (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key))) {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }
+      // Bloquear tecla PrintScreen limpando clipboard
+      if (e.key === 'PrintScreen') {
+        e.preventDefault();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText('');
+          }
+        } catch (err) {}
+        return false;
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'PrintScreen') {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText('');
+          }
+        } catch (err) {}
+      }
+    };
+
+    window.addEventListener('contextmenu', handleContextMenu, { capture: true });
+    window.addEventListener('copy', handleCopy, { capture: true });
+    window.addEventListener('cut', handleCut, { capture: true });
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+    window.addEventListener('keyup', handleKeyUp, { capture: true });
+
+    const styleEl = document.createElement('style');
+    styleEl.id = 'guide-anti-copy-protection';
+    styleEl.innerHTML = `
+      @media print {
+        body, html { display: none !important; opacity: 0 !important; visibility: hidden !important; }
+      }
+      .guide-protected-content {
+        -webkit-user-select: none !important;
+        -moz-user-select: none !important;
+        -ms-user-select: none !important;
+        user-select: none !important;
+        -webkit-touch-callout: none !important;
+      }
+    `;
+    document.head.appendChild(styleEl);
+
+    return () => {
+      window.removeEventListener('contextmenu', handleContextMenu, { capture: true } as any);
+      window.removeEventListener('copy', handleCopy, { capture: true } as any);
+      window.removeEventListener('cut', handleCut, { capture: true } as any);
+      window.removeEventListener('keydown', handleKeyDown, { capture: true } as any);
+      window.removeEventListener('keyup', handleKeyUp, { capture: true } as any);
+      const existing = document.getElementById('guide-anti-copy-protection');
+      if (existing) existing.remove();
+    };
+  }, [isProtectedGuide]);
+
   const renderGuideBody = () => {
     if (!guide) return null;
     const content = guide.content || '';
@@ -411,7 +506,13 @@ export function GuideDetails() {
         </div>
 
         {/* Assinante Paywall overlay Se status === 'subscriber' */}
-        <div className="w-full max-w-[1000px] mx-auto px-4 lg:px-8 py-10 md:py-16 relative" ref={contentRef}>
+        <div 
+           className={`w-full max-w-[1000px] mx-auto px-4 lg:px-8 py-10 md:py-16 relative ${isProtectedGuide ? 'guide-protected-content select-none' : ''}`} 
+           ref={contentRef}
+           onContextMenu={isProtectedGuide ? (e) => e.preventDefault() : undefined}
+           onCopy={isProtectedGuide ? (e) => e.preventDefault() : undefined}
+           onCut={isProtectedGuide ? (e) => e.preventDefault() : undefined}
+        >
             {(guide.status === 'subscriber' && !user) ? (
                 <div className="relative">
                    <div 
