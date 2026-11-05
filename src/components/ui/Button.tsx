@@ -26,11 +26,11 @@ export function Button({
   const baseClasses = "inline-flex items-center justify-center tracking-widest uppercase transition-all duration-200 font-oswald cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed text-center select-none touch-manipulation active:scale-[0.98]";
   
   const variantClasses = {
-    primary: "border border-rg-orange bg-rg-black text-rg-orange hover:bg-rg-orange hover:text-rg-black shadow-[0_0_10px_rgba(255,77,0,0.1)] hover:shadow-[0_0_15px_rgba(255,77,0,0.4)]",
+    primary: "border border-rg-orange bg-rg-black text-rg-orange hover:!bg-[#ff4d00] hover:!text-black hover:text-black shadow-[0_0_10px_rgba(255,77,0,0.1)] hover:shadow-[0_0_15px_rgba(255,77,0,0.4)]",
     secondary: "border border-rg-gray text-rg-muted bg-rg-black hover:bg-rg-gray hover:text-rg-white",
     success: "border border-rg-success bg-rg-black text-rg-success hover:bg-rg-success hover:text-rg-black shadow-[0_0_10px_rgba(57,181,74,0.1)] hover:shadow-[0_0_15px_rgba(57,181,74,0.4)]",
     danger: "border border-red-600 bg-rg-black text-red-600 hover:bg-red-600 hover:text-rg-white shadow-[0_0_10px_rgba(220,38,38,0.1)] hover:shadow-[0_0_15px_rgba(220,38,38,0.4)]",
-    outline: "border-2 border-rg-orange text-rg-orange bg-transparent hover:bg-rg-orange hover:text-rg-black",
+    outline: "border-2 border-rg-orange text-rg-orange bg-transparent hover:!bg-[#ff4d00] hover:!text-black hover:text-black",
     ghost: "border border-transparent bg-transparent text-rg-orange hover:bg-rg-orange/10",
   };
 

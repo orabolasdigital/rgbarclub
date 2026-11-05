@@ -652,36 +652,38 @@ const CATEGORIES = [
   { id: 'extremos', label: 'Extremos & Pig' }
 ];
 
-export function HankyCodeTable() {
-  const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('all');
-  const [copiedSigla, setCopiedSigla] = useState<string | null>(null);
+type SortField = 'sigla' | 'traducao' | 'corNome' | 'esquerda' | 'direita';
 
-  // Normalização para busca insensível a acentos e maiúsculas
-  const normalize = (str: string) => {
-    return (str || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .trim();
+export function HankyCodeTable() {
+  const [sortField, setSortField] = useState<SortField>('sigla');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
   };
 
-  const filteredItems = useMemo(() => {
-    const term = normalize(search);
-    return HANKY_DATA.filter((item) => {
-      const matchesCat = category === 'all' || item.categoria === category;
-      if (!matchesCat) return false;
-      if (!term) return true;
-
-      const fullText = normalize(
-        `${item.sigla} ${item.traducao} ${item.corNome} ${item.hex} ${item.esquerda} ${item.direita}`
-      );
-      return fullText.includes(term);
+  const sortedItems = useMemo(() => {
+    return [...HANKY_DATA].sort((a, b) => {
+      const valA = (a[sortField] || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      const valB = (b[sortField] || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      const res = valA.localeCompare(valB, 'pt-BR');
+      return sortDirection === 'asc' ? res : -res;
     });
-  }, [search, category]);
+  }, [sortField, sortDirection]);
 
   const generateShareText = (item: HankyItem) => {
-    return `🧣 Código Hanky — RG Bar Club\n• Sigla: ${item.sigla}\n• Tradução: ${item.traducao}\n• Cor: ${item.corNome} (${item.hex})\n• Lado Esquerdo (Ativo/Dominador): ${item.esquerda || 'N/A'}\n• Lado Direito (Passivo/Submisso): ${item.direita || 'N/A'}\n\nConfira o guia completo no RG Bar Club:\nhttps://rgbarclub.com/guias/codigohankylinguagemsecreta`;
+    return `🧣 Código Hanky — RG Bar Club\n• Sigla: ${item.sigla}\n• Significado BR: ${item.traducao}\n• Cor Correspondente: ${item.corNome} (${item.hex})\n• Lado Esquerdo (Ativo/Dominador): ${item.esquerda || 'N/A'}\n• Lado Direito (Passivo/Submisso): ${item.direita || 'N/A'}\n\nConfira o guia completo no RG Bar Club:\nhttps://rgbarclub.com/guias/codigohankylinguagemsecreta`;
   };
 
   const handleShareWhatsapp = (item: HankyItem) => {
@@ -690,122 +692,91 @@ export function HankyCodeTable() {
     window.open(url, '_blank');
   };
 
-  const handleCopy = (item: HankyItem) => {
-    const text = generateShareText(item);
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(text);
-      setCopiedSigla(item.sigla);
-      setTimeout(() => setCopiedSigla(null), 2000);
-    } else {
-      alert('Texto copiado!');
+  const renderSortIndicator = (field: SortField) => {
+    if (sortField !== field) {
+      return <span className="opacity-40 text-[11px] ml-1">⇅</span>;
     }
+    return (
+      <span className="text-black text-[12px] font-black ml-1">
+        {sortDirection === 'asc' ? '▲' : '▼'}
+      </span>
+    );
   };
 
   return (
     <div className="w-full my-8 not-prose font-barlow text-white">
-      {/* CARD DE BUSCA E FILTROS RÁPIDOS */}
-      <div className="p-4 sm:p-6 rounded-2xl bg-[#090909] border border-[#ff4d00]/40 shadow-[0_4px_30px_rgba(255,77,0,0.18)] mb-6">
-        <div className="flex flex-col sm:flex-row items-center gap-3 mb-4">
-          <div className="relative flex-1 w-full">
-            <MagnifyingGlass
-              size={20}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar fetiche, tradução, cor ou sigla (ex: Fist, Piss, Couro, Vermelho)..."
-              className="w-full bg-black/90 border border-white/20 focus:border-[#ff4d00] text-white pl-11 pr-24 py-3 rounded-xl text-base sm:text-lg font-barlow outline-none transition-all placeholder:text-gray-500 shadow-inner"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-gray-400 hover:text-[#ff4d00] font-oswald text-xs uppercase px-2 py-1 rounded bg-white/5 transition-colors"
-                title="Limpar busca"
-              >
-                <X size={14} />
-                <span>LIMPAR</span>
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-2 self-stretch sm:self-auto justify-center px-4 py-3 rounded-xl bg-[#ff4d00]/15 border border-[#ff4d00]/30 text-xs sm:text-sm font-oswald uppercase text-[#ff4d00] tracking-wider font-bold whitespace-nowrap">
-            {filteredItems.length} de 52 opções
-          </div>
-        </div>
-
-        {/* BOTÕES DE FILTRO RÁPIDO */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
-          <span className="text-xs font-oswald text-gray-400 uppercase tracking-widest mr-1">
-            Filtros Rápidos:
-          </span>
-          {CATEGORIES.map((cat) => {
-            const isActive = category === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategory(cat.id)}
-                className={`px-3 py-1.5 text-xs font-oswald uppercase tracking-wider rounded-lg border transition-all cursor-pointer font-bold ${
-                  isActive
-                    ? 'bg-[#ff4d00] text-black border-[#ff4d00] shadow-[0_0_12px_rgba(255,77,0,0.4)] scale-105'
-                    : 'bg-black/60 text-gray-300 border-white/20 hover:border-[#ff4d00] hover:text-white'
-                }`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* FEEDBACK CASO NENHUM ITEM SEJA ENCONTRADO */}
-      {filteredItems.length === 0 && (
-        <div className="p-8 text-center rounded-2xl bg-black/60 border border-white/10 my-6">
-          <p className="font-oswald text-lg text-gray-300 uppercase">
-            Nenhuma prática ou cor encontrada para "{search}".
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearch('');
-              setCategory('all');
-            }}
-            className="mt-3 px-4 py-2 rounded-lg bg-[#ff4d00] text-black font-oswald uppercase tracking-widest text-xs font-bold hover:bg-white transition-colors"
-          >
-            Limpar filtros e ver todos os 52 itens
-          </button>
-        </div>
-      )}
-
       {/* TABELA DESKTOP (VISÍVEL EM TELAS >= 900px) */}
       <div className="hidden lg:block overflow-x-auto rounded-2xl border-2 border-[#ff4d00]/30 shadow-[0_0_30px_rgba(255,77,0,0.12)] bg-black">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-[#ff4d00] text-black font-oswald uppercase text-sm tracking-wider font-bold">
-              <th className="py-4 px-4 border-r border-black/20 text-center w-[12%]">SIGLA</th>
-              <th className="py-4 px-4 border-r border-black/20 text-center w-[16%]">TRADUÇÃO</th>
-              <th className="py-4 px-4 border-r border-black/20 text-center w-[20%]">COR &amp; HEX</th>
-              <th className="py-4 px-4 border-r border-black/20 w-[24%]">
-                ESQUERDA
-                <span className="block text-[11px] font-barlow font-semibold normal-case tracking-normal opacity-90">
-                  (Ativo / Dominador / Fornece)
-                </span>
+            <tr className="bg-[#ff4d00] text-black font-oswald uppercase text-sm tracking-wider font-bold select-none">
+              <th
+                onClick={() => handleSort('sigla')}
+                className="py-4 px-4 border-r border-black/20 text-center w-[13%] cursor-pointer hover:bg-[#e04400] transition-colors"
+                title="Clique para ordenar por Sigla"
+              >
+                <div className="flex items-center justify-center gap-1">
+                  <span>SIGLA</span>
+                  {renderSortIndicator('sigla')}
+                </div>
               </th>
-              <th className="py-4 px-4 border-r border-black/20 w-[20%]">
-                DIREITA
-                <span className="block text-[11px] font-barlow font-semibold normal-case tracking-normal opacity-90">
-                  (Passivo / Submisso / Recebe)
-                </span>
+              <th
+                onClick={() => handleSort('traducao')}
+                className="py-4 px-4 border-r border-black/20 text-center w-[17%] cursor-pointer hover:bg-[#e04400] transition-colors"
+                title="Clique para ordenar por Significado BR"
+              >
+                <div className="flex items-center justify-center gap-1">
+                  <span>SIGNIFICADO BR</span>
+                  {renderSortIndicator('traducao')}
+                </div>
               </th>
-              <th className="py-4 px-3 text-center w-[8%]">COMPARTILHAR</th>
+              <th
+                onClick={() => handleSort('corNome')}
+                className="py-4 px-4 border-r border-black/20 text-center w-[18%] cursor-pointer hover:bg-[#e04400] transition-colors"
+                title="Clique para ordenar por Cor Correspondente"
+              >
+                <div className="flex items-center justify-center gap-1">
+                  <span>COR CORRESPONDENTE</span>
+                  {renderSortIndicator('corNome')}
+                </div>
+              </th>
+              <th
+                onClick={() => handleSort('esquerda')}
+                className="py-4 px-4 border-r border-black/20 w-[22%] cursor-pointer hover:bg-[#e04400] transition-colors"
+                title="Clique para ordenar por Lado Esquerdo"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span>ESQUERDA</span>
+                    <span className="block text-[11px] font-barlow font-semibold normal-case tracking-normal opacity-90">
+                      (Ativo / Dominador / Fornece)
+                    </span>
+                  </div>
+                  {renderSortIndicator('esquerda')}
+                </div>
+              </th>
+              <th
+                onClick={() => handleSort('direita')}
+                className="py-4 px-4 border-r border-black/20 w-[20%] cursor-pointer hover:bg-[#e04400] transition-colors"
+                title="Clique para ordenar por Lado Direito"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span>DIREITA</span>
+                    <span className="block text-[11px] font-barlow font-semibold normal-case tracking-normal opacity-90">
+                      (Passivo / Submisso / Recebe)
+                    </span>
+                  </div>
+                  {renderSortIndicator('direita')}
+                </div>
+              </th>
+              <th className="py-4 px-3 text-center w-[10%] bg-zinc-950 text-white border-l border-white/10">
+                COMPARTILHAR
+              </th>
             </tr>
           </thead>
           <tbody>
-            {filteredItems.map((item, idx) => {
-              const isCopied = copiedSigla === item.sigla;
-
+            {sortedItems.map((item, idx) => {
               return (
                 <tr
                   key={`${item.sigla}-${idx}`}
@@ -820,14 +791,14 @@ export function HankyCodeTable() {
                     {item.sigla}
                   </td>
 
-                  {/* TRADUÇÃO (MESMA FONTE E PROPORÇÃO DA SIGLA, SEM PARÊNTESES) */}
+                  {/* SIGNIFICADO BR */}
                   <td className="py-3.5 px-4 text-center font-oswald font-bold uppercase tracking-wider text-base md:text-lg border-r border-black/15">
                     {item.traducao}
                   </td>
 
-                  {/* COR + CÓDIGO HEX (SEM IMAGENS, SÓ TEXTO EXPLICATIVO PARA ESPECIAIS) */}
-                  <td className="py-3.5 px-4 text-center border-r border-black/15">
-                    <span className="block font-oswald font-bold uppercase text-xs tracking-wider">
+                  {/* COR CORRESPONDENTE (COM MESMO ESTILO DE FONTE DE ESQUERDA E DIREITA) */}
+                  <td className="py-3.5 px-4 text-center font-barlow text-sm font-semibold border-r border-black/15">
+                    <span className="block text-sm font-semibold">
                       {item.corNome}
                     </span>
                     <span
@@ -851,41 +822,17 @@ export function HankyCodeTable() {
                     {item.direita || '—'}
                   </td>
 
-                  {/* COMPARTILHAMENTO (WHATSAPP E COPIAR) */}
-                  <td className="py-3.5 px-2 text-center">
-                    <div className="flex items-center justify-center gap-1.5">
-                      {/* Botão WhatsApp */}
-                      <button
-                        type="button"
-                        onClick={() => handleShareWhatsapp(item)}
-                        title={`Compartilhar ${item.sigla} por WhatsApp`}
-                        className={`p-2 rounded-lg transition-transform active:scale-90 cursor-pointer shadow-md ${
-                          item.textColor === '#000000'
-                            ? 'bg-black text-[#25D366] hover:bg-black/80'
-                            : 'bg-white text-[#25D366] hover:bg-white/90'
-                        }`}
-                      >
-                        <WhatsappLogo size={18} weight="fill" />
-                      </button>
-
-                      {/* Botão Copiar */}
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(item)}
-                        title={`Copiar informações de ${item.sigla}`}
-                        className={`p-2 rounded-lg transition-transform active:scale-90 cursor-pointer shadow-md relative ${
-                          item.textColor === '#000000'
-                            ? 'bg-black text-[#ff4d00] hover:bg-black/80'
-                            : 'bg-white text-[#ff4d00] hover:bg-white/90'
-                        }`}
-                      >
-                        {isCopied ? (
-                          <Check size={18} weight="bold" className="text-green-500" />
-                        ) : (
-                          <CopySimple size={18} weight="bold" />
-                        )}
-                      </button>
-                    </div>
+                  {/* COMPARTILHAMENTO (CELULA NEUTRA EXTERNA COM BOTÃO DELICADO WHATSAPP) */}
+                  <td className="py-3.5 px-3 text-center bg-[#090909] text-white border-l border-white/10">
+                    <button
+                      type="button"
+                      onClick={() => handleShareWhatsapp(item)}
+                      title={`Compartilhar ${item.sigla} por WhatsApp`}
+                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#25D366]/50 bg-black/40 text-[#25D366] hover:bg-[#25D366] hover:text-black transition-all text-xs font-oswald uppercase tracking-wider font-bold cursor-pointer active:scale-95 shadow-sm"
+                    >
+                      <WhatsappLogo size={16} weight="fill" />
+                      <span className="hidden xl:inline">WhatsApp</span>
+                    </button>
                   </td>
                 </tr>
               );
@@ -896,9 +843,33 @@ export function HankyCodeTable() {
 
       {/* CARDS VERTICAIS MOBILE / TABLET (VISÍVEL EM TELAS < 900px) */}
       <div className="block lg:hidden space-y-4">
-        {filteredItems.map((item, idx) => {
-          const isCopied = copiedSigla === item.sigla;
+        {/* Controle de ordenação mobile */}
+        <div className="flex items-center justify-between p-3 rounded-xl bg-[#0d0d0d] border border-white/10 text-xs font-oswald uppercase text-gray-300">
+          <span>Ordenar por:</span>
+          <div className="flex items-center gap-1">
+            <select
+              value={sortField}
+              onChange={(e) => setSortField(e.target.value as SortField)}
+              className="bg-black border border-white/20 rounded px-2 py-1 text-white text-xs font-oswald uppercase outline-none focus:border-[#ff4d00]"
+            >
+              <option value="sigla">Sigla</option>
+              <option value="traducao">Significado BR</option>
+              <option value="corNome">Cor</option>
+              <option value="esquerda">Esquerda</option>
+              <option value="direita">Direita</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
+              className="px-2 py-1 bg-[#ff4d00] text-black font-bold rounded text-xs"
+              title="Inverter direção de ordenação"
+            >
+              {sortDirection === 'asc' ? 'A→Z' : 'Z→A'}
+            </button>
+          </div>
+        </div>
 
+        {sortedItems.map((item, idx) => {
           return (
             <div
               key={`mob-${item.sigla}-${idx}`}
@@ -908,7 +879,7 @@ export function HankyCodeTable() {
               }}
               className="rounded-2xl p-4 sm:p-5 border-2 border-black/30 shadow-lg flex flex-col gap-3 transition-transform active:scale-[0.99]"
             >
-              {/* TOPO DO CARD: SIGLA + TRADUÇÃO + COR */}
+              {/* TOPO DO CARD: SIGLA + SIGNIFICADO BR + BOTÃO WHATSAPP DELICADO */}
               <div className="flex items-start justify-between gap-3 pb-3 border-b border-black/20">
                 <div>
                   <div className="flex items-baseline gap-2">
@@ -919,10 +890,8 @@ export function HankyCodeTable() {
                       • {item.traducao}
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <span className="font-oswald uppercase text-xs tracking-wider font-bold">
-                      {item.corNome}
-                    </span>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 font-barlow text-sm font-semibold">
+                    <span>{item.corNome}</span>
                     <span
                       className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded ${
                         item.textColor === '#000000'
@@ -935,38 +904,16 @@ export function HankyCodeTable() {
                   </div>
                 </div>
 
-                {/* BOTÕES DE COMPARTILHAMENTO NO CARD */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleShareWhatsapp(item)}
-                    title="Compartilhar por WhatsApp"
-                    className={`p-2 rounded-lg transition-transform active:scale-90 cursor-pointer shadow ${
-                      item.textColor === '#000000'
-                        ? 'bg-black text-[#25D366]'
-                        : 'bg-white text-[#25D366]'
-                    }`}
-                  >
-                    <WhatsappLogo size={18} weight="fill" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(item)}
-                    title="Copiar informações"
-                    className={`p-2 rounded-lg transition-transform active:scale-90 cursor-pointer shadow ${
-                      item.textColor === '#000000'
-                        ? 'bg-black text-[#ff4d00]'
-                        : 'bg-white text-[#ff4d00]'
-                    }`}
-                  >
-                    {isCopied ? (
-                      <Check size={18} weight="bold" className="text-green-500" />
-                    ) : (
-                      <CopySimple size={18} weight="bold" />
-                    )}
-                  </button>
-                </div>
+                {/* BOTÃO DELICADO OUTLINE WHATSAPP NO CARD */}
+                <button
+                  type="button"
+                  onClick={() => handleShareWhatsapp(item)}
+                  title="Compartilhar por WhatsApp"
+                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#25D366] bg-black/60 text-[#25D366] hover:bg-[#25D366] hover:text-black transition-all text-xs font-oswald uppercase tracking-wider font-bold shadow-md shrink-0 active:scale-95"
+                >
+                  <WhatsappLogo size={16} weight="fill" />
+                  <span>Compartilhar</span>
+                </button>
               </div>
 
               {/* CORPO DO CARD: ESQUERDA E DIREITA */}

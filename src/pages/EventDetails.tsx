@@ -674,7 +674,7 @@ export function EventDetails() {
             variant="outline"
             fullWidth
             size="lg"
-            className="max-w-[400px] border-rg-orange text-rg-orange hover:bg-rg-orange hover:text-black py-5 text-lg"
+            className="max-w-[400px] border-2 border-rg-orange text-rg-orange hover:!bg-[#ff4d00] hover:!text-black py-5 text-lg font-bold shadow-md transition-all"
             icon={<i className="ph ph-ticket text-xl group-hover:rotate-12 transition-transform"></i>}
           >
              COMPRAR AGORA

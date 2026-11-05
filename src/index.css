@@ -86,10 +86,22 @@ body:not(.painel-controle) span:not(.font-oswald):not(.font-alfa):not([class*="f
 }
 
 /* 2. COR PRIMÁRIA DE DESTAQUE - TEXTO */
-[class*="text-[#ff4d00]"],
-[class*="text-[#FF4D00]"],
-.text-rg-orange {
+[class*="text-[#ff4d00]"]:not([class*="hover:text-black"]):not([class*="hover:!text-black"]):not([class*="hover:text-rg-black"]),
+[class*="text-[#FF4D00]"]:not([class*="hover:text-black"]):not([class*="hover:!text-black"]):not([class*="hover:text-rg-black"]),
+.text-rg-orange:not([class*="hover:text-black"]):not([class*="hover:!text-black"]):not([class*="hover:text-rg-black"]) {
   color: var(--theme-color-primary, #ff4d00) !important;
+}
+
+/* SOBRESCRITA DE CONTRASTE: HOVER DE TEXTO PRETO SOBRE LARANJA */
+[class*="hover:text-black"]:hover,
+[class*="hover:!text-black"]:hover,
+[class*="hover:text-rg-black"]:hover,
+[class*="hover:!text-rg-black"]:hover,
+button.hover\:text-black:hover,
+button.hover\:text-rg-black:hover,
+button:hover.hover\:text-black,
+button:hover.hover\:text-rg-black {
+  color: #000000 !important;
 }
 
 /* 3. COR PRIMÁRIA DE DESTAQUE - BORDAS SÓLIDAS */

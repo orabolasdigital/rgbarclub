@@ -548,39 +548,63 @@ export function GuideDetails() {
              </p>
            )}
            <div className="flex flex-col md:flex-row items-start gap-8">
-               <div className="flex-1 w-full">
-                   <h3 className="font-oswald text-lg text-rg-orange uppercase tracking-widest mb-1">Envie seu comentário</h3>
-                   <p className="font-barlow text-sm text-gray-500 mb-4">
-                      Sua mensagem será enviada para o nosso WhatsApp e registrada.
-                   </p>
-                   <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 w-full max-w-sm">
-                       <input 
-                         type="text" 
-                         value={commentText}
-                         onChange={e => setCommentText(e.target.value)}
-                         placeholder="Escreva sua sugestão ou comentário..." 
-                         required
-                         className="flex-1 bg-transparent border-b border-white/20 px-2 py-1 text-sm text-white font-barlow outline-none focus:border-rg-orange transition-colors"
-                       />
-                       <button 
-                         type="submit" 
-                         disabled={sendingComment}
-                         className="text-[#25D366] hover:text-white transition-colors flex items-center gap-1 p-1 disabled:opacity-50 font-oswald uppercase text-xs"
-                         title="Enviar WhatsApp"
-                       >
-                         <WhatsappLogo size={20} /> ENVIAR
-                       </button>
-                   </form>
+               {/* Coluna Esquerda: Envie seu Comentário + Horários Oficiais de Funcionamento */}
+               <div className="flex-1 w-full flex flex-col gap-6">
+                   <div className="bg-zinc-950/40 border border-white/5 rounded-xl p-5">
+                       <h3 className="font-oswald text-lg text-rg-orange uppercase tracking-widest mb-1">Envie seu comentário</h3>
+                       <p className="font-barlow text-sm text-gray-500 mb-4">
+                          Sua mensagem será enviada para o nosso WhatsApp e registrada.
+                       </p>
+                       <form onSubmit={handleCommentSubmit} className="flex items-center gap-2 w-full max-w-sm">
+                           <input 
+                             type="text" 
+                             value={commentText}
+                             onChange={e => setCommentText(e.target.value)}
+                             placeholder="Escreva sua sugestão ou comentário..." 
+                             required
+                             className="flex-1 bg-transparent border-b border-white/20 px-2 py-1 text-sm text-white font-barlow outline-none focus:border-rg-orange transition-colors"
+                           />
+                           <button 
+                             type="submit" 
+                             disabled={sendingComment}
+                             className="text-[#25D366] hover:text-white transition-colors flex items-center gap-1 p-1 disabled:opacity-50 font-oswald uppercase text-xs cursor-pointer"
+                             title="Enviar WhatsApp"
+                           >
+                             <WhatsappLogo size={20} /> ENVIAR
+                           </button>
+                       </form>
+                   </div>
+
+                   {/* Horários Oficiais de Funcionamento (posicionado abaixo do comentário para preencher e equilibrar) */}
+                   <div className="bg-zinc-950/80 border border-white/10 rounded-xl p-5 flex flex-col gap-2.5 shadow-md">
+                      <div className="flex items-center gap-2 text-rg-orange font-oswald uppercase tracking-wider text-sm font-bold">
+                         <Clock size={18} weight="fill" />
+                         <span>Horários Oficiais de Funcionamento</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
+                         <div className="text-zinc-300 flex justify-between items-center text-xs bg-black/60 px-3 py-2 rounded border border-white/5">
+                            <span className="text-zinc-400">Qua, Qui, Sex e Dom:</span>
+                            <span className="font-bold text-white">18:00 às 23:00 <span className="text-zinc-400 font-normal text-[11px]">(Entrada até 22h)</span></span>
+                         </div>
+                         <div className="text-zinc-300 flex justify-between items-center text-xs bg-black/60 px-3 py-2 rounded border border-white/5">
+                            <span className="text-zinc-400">Sábados:</span>
+                            <span className="font-bold text-white">18:00 às 02:00 <span className="text-zinc-400 font-normal text-[11px]">(Entrada até 01h)</span></span>
+                         </div>
+                      </div>
+                      <div className="text-zinc-500 text-[11px] italic mt-0.5">
+                         * Segundas e Terças: Fechado para descanso e manutenção.
+                      </div>
+                   </div>
                </div>
                
-               {/* Contatos Oficiais RG Bar Club */}
+               {/* Coluna Direita: Contatos Oficiais RG Bar Club (sem site e sem horários) */}
                <div className="md:w-5/12 w-full bg-zinc-950/80 border border-white/10 rounded-xl p-5 flex flex-col gap-3 shadow-lg">
                   <div className="flex items-center justify-between border-b border-white/10 pb-2">
                      <span className="font-oswald text-base text-rg-orange uppercase font-bold tracking-wider">RG BAR CLUB</span>
                      <span className="text-[11px] font-mono text-zinc-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">Vila Mariana • SP</span>
                   </div>
 
-                  <div className="flex flex-col gap-2.5 font-barlow text-sm text-zinc-300">
+                  <div className="flex flex-col gap-3 font-barlow text-sm text-zinc-300 py-1">
                      <a href="https://wa.me/5511926596659" target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-zinc-200 hover:text-rg-orange transition-colors group">
                         <WhatsappLogo size={20} className="text-[#25D366] shrink-0" weight="fill" />
                         <span className="font-mono text-sm group-hover:underline">(11) 92659-6659</span>
@@ -592,29 +616,6 @@ export function GuideDetails() {
                      <div className="flex items-start gap-2.5 text-zinc-300">
                         <MapPin size={20} className="text-rg-orange shrink-0 mt-0.5" weight="fill" />
                         <span className="text-xs leading-relaxed">Rua Rio Grande, 33 - Vila Mariana, São Paulo/SP</span>
-                     </div>
-                     <a href="https://rgbarclub.com" target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-zinc-200 hover:text-rg-orange transition-colors group">
-                        <Globe size={20} className="text-rg-orange shrink-0" weight="fill" />
-                        <span className="text-xs font-mono group-hover:underline">rgbarclub.com</span>
-                     </a>
-                  </div>
-
-                  {/* Horários Oficiais */}
-                  <div className="mt-1 pt-3 border-t border-white/10 flex flex-col gap-1.5 font-barlow text-xs">
-                     <div className="flex items-center gap-1.5 text-rg-orange font-oswald uppercase tracking-wider text-xs">
-                        <Clock size={16} weight="fill" />
-                        <span>Horários Oficiais de Funcionamento</span>
-                     </div>
-                     <div className="text-zinc-300 flex justify-between items-center text-[11px] bg-black/40 px-2.5 py-1.5 rounded border border-white/5">
-                        <span>Qua, Qui, Sex e Dom:</span>
-                        <span className="font-bold text-white">18:00 às 22:00 <span className="text-zinc-400 font-normal">(Entrada até 21h)</span></span>
-                     </div>
-                     <div className="text-zinc-300 flex justify-between items-center text-[11px] bg-black/40 px-2.5 py-1.5 rounded border border-white/5">
-                        <span>Sábados:</span>
-                        <span className="font-bold text-white">18:00 às 01:00 <span className="text-zinc-400 font-normal">(Entrada até 00h)</span></span>
-                     </div>
-                     <div className="text-zinc-500 text-[10px] italic mt-0.5">
-                        * Segundas e Terças: Fechado para descanso e manutenção.
                      </div>
                   </div>
                </div>

@@ -9316,8 +9316,14 @@ async function checkDuplicateTicketBuyer(db: any, params: {
       };
     }
 
+    // Se não há uma data alvo especificada, não podemos inferir duplicidade de data
+    if (!targetDate) {
+      return { hasDuplicate: false };
+    }
+
     // Buscar compras existentes
     const comprasSnap = await db.collection("compras").get();
+    const now = Date.now();
 
     for (const docSnap of comprasSnap.docs) {
       const c = docSnap.data();
@@ -9328,43 +9334,53 @@ async function checkDuplicateTicketBuyer(db: any, params: {
         continue;
       }
 
-      // 1. Verificar data do evento
+      // 1. Data do evento na compra existente
       const evDate = (c.eventDate || "").split('T')[0].trim();
       const evDateBR = (c.dateStr || "").split('T')[0].trim();
-      const matchDate = (targetDate && (evDate === targetDate || evDate === targetDateBR || evDateBR === targetDate || evDateBR === targetDateBR));
+      
+      // Validação estrita: somente bloqueia se for rigorosamente para a MESMA DATA do evento
+      const isSameDate = (evDate && (evDate === targetDate || evDate === targetDateBR)) || 
+                         (evDateBR && (evDateBR === targetDate || evDateBR === targetDateBR));
 
-      // 2. Verificar evento/título
-      const cTitle = (c.ingresso?.eventoNome || c.eventoId || c.nomeEvento || c.items?.title || "").replace(/^Antecipado:\s*/i, '').trim().toUpperCase();
-      const matchTitle = cleanTargetTitle ? (cTitle.includes(cleanTargetTitle) || cleanTargetTitle.includes(cTitle)) : true;
+      if (!isSameDate) {
+        // Datas diferentes NUNCA bloqueiam compras de clientes recorrentes
+        continue;
+      }
 
-      // Se é o mesmo evento ou mesma data
-      if (matchDate || (cleanTargetTitle && matchTitle && (evDate === targetDate || !targetDate))) {
-        // Verificar e-mail
-        const docEmail = (c.email || c.clienteEmail || c.customerDetails?.email || "").trim().toLowerCase();
-        if (cleanEmail && docEmail && docEmail === cleanEmail) {
-          return {
-            hasDuplicate: true,
-            reason: `Já existe uma compra de ingresso para este evento nesta data com o e-mail informado (${params.email}). Forneça dados novos para continuar.`
-          };
+      // 2. Se status for pendente, só conta se foi gerado há menos de 20 minutos (evitar travar compras abandonadas)
+      if (['pending', 'pendente'].includes(status)) {
+        const createdAt = c.createdAt ? new Date(c.createdAt).getTime() : 0;
+        if (createdAt && (now - createdAt) > 20 * 60 * 1000) {
+          continue; // PIX expirado ou não pago, liberar para nova tentativa
         }
+      }
 
-        // Verificar WhatsApp / Telefone
-        const docPhone = String(c.whatsapp || c.clienteWhatsapp || c.celular || c.customerDetails?.phone || "").replace(/\D/g, "");
-        if (cleanPhone && docPhone && docPhone.length >= 8 && (docPhone === cleanPhone || docPhone.endsWith(cleanPhone.slice(-8)))) {
-          return {
-            hasDuplicate: true,
-            reason: `Já existe uma compra de ingresso para este evento nesta data com o WhatsApp informado (${params.phone}). Forneça dados novos para continuar.`
-          };
-        }
+      // 3. Verificar dados de contato
+      // Verificar e-mail
+      const docEmail = (c.email || c.clienteEmail || c.customerDetails?.email || "").trim().toLowerCase();
+      if (cleanEmail && docEmail && docEmail === cleanEmail) {
+        return {
+          hasDuplicate: true,
+          reason: `Já existe uma compra de ingresso para este evento nesta data com o e-mail informado (${params.email}). Forneça dados novos para continuar.`
+        };
+      }
 
-        // Verificar CPF / Documento
-        const docCpf = String(c.clienteCpf || c.customerDetails?.document || "").replace(/\D/g, "");
-        if (cleanCpf && docCpf && docCpf.length === 11 && docCpf === cleanCpf) {
-          return {
-            hasDuplicate: true,
-            reason: `Já existe uma compra de ingresso para este evento nesta data com o CPF informado. Forneça dados novos para continuar.`
-          };
-        }
+      // Verificar WhatsApp / Telefone
+      const docPhone = String(c.whatsapp || c.clienteWhatsapp || c.celular || c.customerDetails?.phone || "").replace(/\D/g, "");
+      if (cleanPhone && docPhone && docPhone.length >= 8 && (docPhone === cleanPhone || docPhone.endsWith(cleanPhone.slice(-8)))) {
+        return {
+          hasDuplicate: true,
+          reason: `Já existe uma compra de ingresso para este evento nesta data com o WhatsApp informado (${params.phone}). Forneça dados novos para continuar.`
+        };
+      }
+
+      // Verificar CPF / Documento
+      const docCpf = String(c.clienteCpf || c.customerDetails?.document || "").replace(/\D/g, "");
+      if (cleanCpf && docCpf && docCpf.length === 11 && docCpf === cleanCpf) {
+        return {
+          hasDuplicate: true,
+          reason: `Já existe uma compra de ingresso para este evento nesta data com o CPF informado. Forneça dados novos para continuar.`
+        };
       }
     }
 
