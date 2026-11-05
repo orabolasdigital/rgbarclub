@@ -117,6 +117,28 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
     } catch (e) {}
   };
 
+  const safeAmount = React.useMemo(() => {
+    const val = Number(itemData?.price) * (Number(itemData?.quantity) || 1);
+    return !isNaN(val) && val > 0 ? val : 50;
+  }, [itemData]);
+
+  const initialization = React.useMemo(() => ({
+    amount: safeAmount,
+    payer: {
+      email: (email || 'cliente@rgbarclub.com.br').trim().toLowerCase(),
+      firstName: (firstName || 'Cliente').trim(),
+      lastName: (lastName || 'RG Bar Club').trim(),
+      identification: {
+        type: docType === 'Passaporte' ? 'Passaporte' : 'CPF',
+        number: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim()
+      }
+    },
+  }), [safeAmount, email, firstName, lastName, docType, document]);
+
+  const customization = React.useMemo(() => ({
+    paymentMethods: ENABLED_PAYMENT_METHODS,
+  }), []);
+
   if (!isOpen) return null;
 
   const validateStep1 = () => {
@@ -264,28 +286,6 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
       setDocument(val);
     }
   };
-
-  const safeAmount = React.useMemo(() => {
-    const val = Number(itemData?.price) * (Number(itemData?.quantity) || 1);
-    return !isNaN(val) && val > 0 ? val : 50;
-  }, [itemData]);
-
-  const initialization = React.useMemo(() => ({
-    amount: safeAmount,
-    payer: {
-      email: (email || 'cliente@rgbarclub.com.br').trim().toLowerCase(),
-      firstName: (firstName || 'Cliente').trim(),
-      lastName: (lastName || 'RG Bar Club').trim(),
-      identification: {
-        type: docType === 'Passaporte' ? 'Passaporte' : 'CPF',
-        number: docType === 'CPF' ? document.replace(/\D/g, '') : document.trim()
-      }
-    },
-  }), [safeAmount, email, firstName, lastName, docType, document]);
-
-  const customization = React.useMemo(() => ({
-    paymentMethods: ENABLED_PAYMENT_METHODS,
-  }), []);
 
   const onSubmit = async (
     { selectedPaymentMethod, formData }: any
