@@ -79,7 +79,7 @@ export const DEFAULT_RULES_DATA = [
     id: "13",
     title: "Horários de Funcionamento",
     icon: "Clock",
-    content: "* Funcionamento regular\nO RG Bar Club funciona às quartas, quintas, sextas e domingos, das 18h às 23h.\nAos sábados, o funcionamento é das 18h às 2h da manhã.\nOs horários podem ser modificados de acordo com a temática do evento, feriados, emendas de feriado ou programações especiais.\nSempre avisamos antecipadamente qualquer alteração em nossos canais oficiais.\n\n* Programação da semana\nÀs quartas, quintas e domingos, o clube realiza eventos fixos, podendo ter algumas edições especiais ao longo do mês.\nÀs sextas e sábados, a programação é voltada para eventos temáticos."
+    content: "* Funcionamento regular\nO RG Bar Club funciona às quartas, quintas, sextas e domingos, das 18h às 22h.\nAos sábados, o funcionamento é das 18h às 01h da manhã.\nOs horários podem ser modificados de acordo com a temática do evento, feriados, emendas de feriado ou programações especiais.\nSempre avisamos antecipadamente qualquer alteração em nossos canais oficiais.\n\n* Programação da semana\nÀs quartas, quintas e domingos, o clube realiza eventos fixos, podendo ter algumas edições especiais ao longo do mês.\nÀs sextas e sábados, a programação é voltada para eventos temáticos."
   },
   {
     id: "14",

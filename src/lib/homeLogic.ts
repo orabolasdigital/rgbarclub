@@ -32,20 +32,20 @@ export function initHomeLogic() {
   };
 
   w.EVENTS_DB = {
-      'HOT ROUND': { emoji: '🔥', freq: 'Toda Quarta-Feira', entry: '22h', color: '#2563EB', price: 'R$50 | R$60', time: '18h às 23h', img: 'https://static.wixstatic.com/media/02c8e0_a35f0f3c7bd1492a92dab100c70adff1~mv2.jpeg', highlight: 'COMBOS DE BEBIDAS E A PROPOSTA AFTER-WORK QUE CARACTERIZA O HOT ROUND.', audience: 'HOMENS DE DIFERENTES IDADES E PERFIS, FREQUENTADORES APÓS O EXPEDIENTE E ADMIRADORES DE ENCONTROS CASUAIS.', desc: 'UMA NOITE PENSADA PARA EXECUTIVOS, ENGRAVATADOS, TRABALHADORES, HOMENS CASADOS E DISCRETOS QUE PROCURAM UMA PAUSA RESERVADA DEPOIS DO EXPEDIENTE. O CLIMA É MASCULINO, SIGILOSO E DIRETO, IDEAL PARA QUEM QUER RELAXAR, SOCIALIZAR E APROVEITAR UMA EXPERIÊNCIA MAIS INTENSA EM UM AMBIENTE FETICHISTA E SEM JULGAMENTOS.' },
-      'STANK GEAR': { emoji: '💪', freq: 'Quintas-Feiras (exceto 4ª do mês)', entry: '22h', color: '#44CD14', price: 'R$50 | R$60', time: '18h às 23h', img: 'https://static.wixstatic.com/media/02c8e0_09615810492c4fffa7f8223ccd89dde3~mv2.jpeg', highlight: 'O FAMOSO TROCA-TROCA DE CUECAS ENTRE OS FREQUENTADORES DURANTE O EVENTO.', audience: 'ADMIRADORES DE SUOR, AROMAS CORPORAIS, ROUPAS ESPORTIVAS E PÚBLICO PIG.', desc: 'UMA NOITE VOLTADA PARA QUEM CURTE O UNIVERSO GEAR, O CONTATO FÍSICO E A ENERGIA BRUTA DE UMA VIBE MAIS VIRIL. A PROPOSTA REÚNE HOMENS QUE GOSTAM DE SUOR, PRESENÇA, INTENSIDADE E DO VISUAL DE QUEM VEM DO TREINO, DO TRABALHO OU DE UMA ROTINA MAIS PESADA. O CLIMA É GRUPAL, MÁSCULO E CHEIO DE ATITUDE.' },
-      'FEET SNIFFER': { emoji: '🦶', freq: '4ª Quinta do Mês', entry: '22h', color: '#A5EB55', price: 'R$50 | R$60', time: '18h às 23h', img: '/images/@rgbarclub-agenda-pissparty.webp', highlight: 'ENCONTRO TEMÁTICO DEDICADO À CULTURA FOOT FETISH, COM DESTAQUE PARA CALÇADOS E ACESSÓRIOS.', audience: 'FOOT LOVERS, ADMIRADORES DE MEIAS, TÊNIS, BOTAS E CURIOSOS.', desc: 'UMA EDIÇÃO ESPECIAL DEDICADA AOS ADMIRADORES DE PÉS, MEIAS, TÊNIS, BOTAS E CALÇADOS MASCULINOS. UMA NOITE PARA QUEM APRECIA ESSE UNIVERSO E DESEJA ENCONTRAR OUTROS HOMENS QUE COMPARTILHAM OS MESMOS INTERESSES, EM UM AMBIENTE DESCONTRAÍDO E SEM JULGAMENTOS.' },
-      'FULL FISTERS': { emoji: '👊', freq: '1ª Sexta-Feira do Mês', entry: '22h', color: '#CE2501', price: 'R$60 | R$70', time: '18h às 23h', img: 'https://static.wixstatic.com/media/02c8e0_5a84ee6cfa6c4cb1b7ba286eb792ff48~mv2.jpg', highlight: 'ENCONTRO DA COMUNIDADE DO FISTING DO RG BAR CLUB, PARA ENTRAR NO GRUPO O CADASTRO SER FEITO NO BALCÃO', audience: 'FISTERS, FIST LOVERS, PRATICANTES EXPERIENTES E CURIOSOS.', desc: 'PARA QUEM SE IDENTIFICA COM O UNIVERSO DO FISTING E QUER COMEÇAR A SEXTA COM MAIS INTENSIDADE. A NOITE FOI PENSADA TANTO PARA CURIOSOS QUANTO PARA FREQUENTADORES EXPERIENTES, SEMPRE EM UM AMBIENTE RESERVADO, SEGURO E SEM JULGAMENTOS.' },
-      'BLIND CONTROL': { emoji: '🍑', freq: '2ª Sexta-Feira do Mês', entry: '22h', color: '#A020B8', price: 'R$60 | R$70', time: '18h às 23h', img: 'https://static.wixstatic.com/media/02c8e0_0f142ffee2444f7f965df7fca76b71d3~mv2.jpeg', highlight: 'INTERATIVO CONVIDADO PARA FICAR VENDADO.', audience: 'ADMIRADORES DE BDSM, CONTROLE, SUBMISSÃO E EXPERIÊNCIAS SENSORIAIS.', desc: 'UMA EXPERIÊNCIA INTERATIVA DEDICADA AOS ADMIRADORES DO CONTROLE, DA ENTREGA E DAS SENSAÇÕES DO UNIVERSO BDSM. O BLIND CONTROL CONVIDA OS PARTICIPANTES A EXPLORAR O MISTÉRIO E A CONFIANÇA EM UM AMBIENTE RESERVADO, COM REGRAS PREVIAMENTE ESTABELECIDAS E RESPEITO AOS LIMITES INDIVIDUAIS.' },
-      'LEATHER CODE': { emoji: '🖤', freq: '3ª Sexta-Feira do Mês', entry: '22h', color: '#4547B8', price: 'R$60 | R$70', time: '18h às 23h', img: 'https://static.wixstatic.com/media/02c8e0_4b6ceef1140349a8b32d6275d2dcbc25~mv2.jpeg', highlight: 'PRESENÇA DE GRUPOS LEATHERS, E O TRADICIONAL BAZAR LEATHER COM VENDA, TROCA E GARIMPO DE PEÇAS.', audience: 'LEATHER LOVERS, ADMIRADORES DE VESTUÁRIO FETICHISTA E INTERESSADOS NA CULTURA LEATHER.', desc: 'UMA NOITE DEDICADA À CULTURA LEATHER E AOS ADMIRADORES DE COURO, LÁTEX, BOTAS, ARREIOS, MÁSCARAS E ACESSÓRIOS. REÚNE DESDE VETERANOS DA CENA ATÉ INICIANTES CURIOSOS. UM ENCONTRO PARA QUEM CURTE ESTILO, PRESENÇA E FETICHE VISUAL EM UM AMBIENTE UNDERGROUND E MASCULINO.' },
-      'BIG BEARS': { emoji: '🐻', freq: '4ª Sexta-Feira do Mês', entry: '22h', color: '#D97816', price: 'R$60 | R$70', time: '18h às 23h', img: '/images/@rgbarclub-agenda-truckbeer.webp', highlight: 'ENCONTRO DA COMUNIDADE BEAR, COM AMBIENTE DE CONFRATERNIZAÇÃO E VALORIZAÇÃO DA DIVERSIDADE DE CORPOS MASCULINOS.', audience: 'BEARS, CUBS, CHUBS, HOMENS PELUDOS, BARBUDOS E ADMIRADORES.', desc: 'UMA NOITE DEDICADA AOS HOMENS GRANDES, PELUDOS, BARBUDOS E AOS ADMIRADORES DA COMUNIDADE BEAR. A NOITE REÚNE DIFERENTES PERFIS EM UM AMBIENTE DESCONTRAÍDO, COM CERVEJA PARA QUEM GOSTA DE URSÕES DE VERDADE.' },
-      'THE HUNTERS: GANGBANG': { emoji: '😈', freq: '5ª Sexta do Mês (Especial)', entry: '22h', color: '#8C236E', price: 'R$60 | R$70', time: '18h às 23h', img: 'https://static.wixstatic.com/media/02c8e0_b80a4b15c87048089d9ac4a5b031c94d~mv2.jpeg', highlight: 'INTERATIVO CONVIDADO PARA GANGBANG', audience: 'ADMIRADORES DE SEXO GRUPAL, GANGBANG E ENCONTROS COM MÚLTIPLOS PARTICIPANTES.', desc: 'A NOITE É PARA QUEM QUER CAÇAR E REÚNE HOMENS INTERESSADOS EM EXPERIÊNCIAS COMPARTILHADAS, INTERAÇÃO EM GRUPO E NA ATMOSFERA DE MUITA PEGAÇÃO, COM DESTAQUE PARA A PARTICIPAÇÃO DE CONVIDADOS E FREQUENTADORES QUE APRECIAM ESSE UNIVERSO.' },
-      'HARD PLAY': { emoji: '⛓️', freq: '1º Sábado do Mês', entry: '01h', color: '#B45BE8', price: 'R$60 | R$70', time: '18h às 02h', img: 'https://static.wixstatic.com/media/02c8e0_68a62aa018cc4b1fa6a65442b4043639~mv2.jpeg', highlight: 'EDIÇÃO PARA QUEM CURTE DOMINAÇÃO, SUBMISSÃO, DISCIPLINA E IMOBILIZAÇÃO.', audience: 'DOMINADORES, SUBMISSOS, LEATHER LOVERS E ADMIRADORES DE PRÁTICAS BDSM.', desc: 'UMA NOITE DEDICADA AOS ADMIRADORES DAS EXPERIÊNCIAS INTENSAS DO UNIVERSO BDSM E DA CULTURA FETICHISTA. A NOITE REÚNE HOMENS INTERESSADOS EM DOMINAÇÃO, ACESSÓRIOS, EQUIPAMENTOS E DIFERENTES FORMAS DE EXPLORAÇÃO CONSENSUAL, EM UM AMBIENTE RESERVADO E SEM JULGAMENTOS.' },
-      'PISS PARTY': { emoji: '💦', freq: '2º Sábado do Mês', entry: '01h', color: '#E5C316', price: 'R$60 | R$70', time: '18h às 02h', img: 'https://static.wixstatic.com/media/02c8e0_7d8df224e8ab4d4a896ca6b81b9b6a23~mv2.jpeg', highlight: 'CORREDOR PISS, DRINK KIWIR E AÇÃO GARRAFA RECICLADA.', audience: 'PISS LOVERS, ADMIRADORES DE WATERSPORTS E MIJADORES.', desc: 'UMA DAS NOITES MAIS CONHECIDAS DO CLUBE, VOLTADA PARA ADMIRADORES DE WATERSPORTS, PRATICANTES OU VOYEUR. O AMBIENTE É RESERVADO, CONTROLADO E PENSADO PARA QUEM QUER VIVER ESSE FETICHE COM PISSIMG COM LIBERDADE E SEM JULGAMENTOS.' },
-      'FISTING NIGHT': { emoji: '👊', freq: '3º Sábado do Mês', entry: '01h', color: '#CE2501', price: 'R$60 | R$70', time: '18h às 02h', img: 'https://static.wixstatic.com/media/02c8e0_9576a965f6384942802f0b0205e961f5~mv2.jpeg', highlight: 'ENCONTRO DA COMUNIDADE DO FISTING DO RG BAR CLUB, PARA ENTRAR NO GRUPO O CADASTRO SER FEITO NO BALCÃO', audience: 'FISTERS, FIST LOVERS, PRATICANTES EXPERIENTES E CURIOSOS.', desc: 'O ENCONTRO OFICIAL DA COMUNIDADE DE FISTING DO RG. UMA NOITE VOLTADA PARA QUEM JÁ FREQUENTA ESSE UNIVERSO E BUSCA UMA EXPERIÊNCIA IMERSIVA, SEGURA, RESERVADA E SEM JULGAMENTOS, COM FOCO EM CONEXÃO ENTRE PRATICANTES E COMUNIDADE.' },
-      'PIG RUSH': { emoji: '🐽', freq: '4º Sábado do Mês', entry: '01h', color: '#A96A17', price: 'R$60 | R$70', time: '18h às 02h', img: 'https://static.wixstatic.com/media/02c8e0_0fec8ce8eb9d45f89d3eaf93178ecdfd~mv2.jpeg', highlight: 'DEDICADA À COMUNIDADE PIG, COM AMBIENTAÇÃO TEMÁTICA E ESPAÇOS DE BANHO E HIGIENE DISPONÍVEIS.', audience: 'PIGS, PIG LOVERS, ADMIRADORES DE PRÁTICAS ALTERNATIVAS E EXPERIÊNCIAS COLETIVAS.', desc: 'VOLTADA PARA QUEM CURTE O UNIVERSO PIG, SUJEIRA CONSENTIDA, INTENSIDADE E LIBERDADE DE EXPRESSÃO FETICHISTA. A NOITE TEM CLIMA UNDERGROUND, ENERGIA BRUTA E ESPAÇO PARA INICIANTES E VETERANOS VIVEREM ESSA PROPOSTA EM UM AMBIENTE RESERVADO E SEM JULGAMENTOS.' },
-      'VALE TUDO: NOVATOS': { emoji: '⚔️', freq: '5º Sábado do Mês (Especial)', entry: '01h', color: '#E83E70', price: 'R$60 | R$70', time: '18h às 02h', img: 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg', highlight: 'PROMOÇÃO ESPECIAL DE ENTRADA PARA NOVOS CLIENTES.', audience: 'VISITANTES DE PRIMEIRA VIAGEM, CURIOSOS E FREQUENTADORES HABITUAIS INTERESSADOS EM RECEBER NOVOS INTEGRANTES DA COMUNIDADE.', desc: 'UMA EDIÇÃO PARA QUEM QUER CONHECER O UNIVERSO DO FETICHE, HOJE VALE TUDO, UM CONVITE PARA DESCOBRIR O AMBIENTE NATURISTA, CONHECER OS ESPAÇOS DA CASA, FAZER NOVAS AMIZADES E VIVENCIAR A LIBERDADE EM UMA NOITE DE MUITA PEGAÇÃO ENTRE NOVOS E ANTIGOS FREQUENTADORES.' },
-      'HORNY GANG': { emoji: '🍆', freq: 'Todos os Domingos', entry: '21h', color: '#F06A1A', price: 'R$50 | R$60', time: '18h às 22h', img: 'https://static.wixstatic.com/media/02c8e0_a4090525057640618db8853369efec4f~mv2.jpg', highlight: 'BRINCADEIRAS E DESAFIOS COLETIVOS.', audience: 'FETICHISTAS DIVERSOS, CURIOSOS, MADUROS E CASAIS GAYS.', desc: 'O ENCONTRO PARA QUEM BUSCA AQUELA ALIVIADA DE DOMINGO. UMA NOITE PARA ENCONTRAR AMIGOS, CONHECER NOVAS PESSOAS E APROVEITAR O CLIMA DESCONTRAÍDO PARA AQUELA BRINCADEIRA COLETIVA E LIBERDADE DE INTERAÇÃO ENTRE HOMENS DE DIFERENTES PERFIS PARA FAZER VOCÊ SAIR DE PERNA BAMBA E ALIVIADO.' },
+      'HOT ROUND': { emoji: '🔥', freq: 'Toda Quarta-Feira', entry: '21h', color: '#2563EB', price: 'R$50 | R$60', time: '18h às 22h', img: 'https://static.wixstatic.com/media/02c8e0_a35f0f3c7bd1492a92dab100c70adff1~mv2.jpeg', highlight: 'COMBOS DE BEBIDAS E A PROPOSTA AFTER-WORK QUE CARACTERIZA O HOT ROUND.', audience: 'HOMENS DE DIFERENTES IDADES E PERFIS, FREQUENTADORES APÓS O EXPEDIENTE E ADMIRADORES DE ENCONTROS CASUAIS.', desc: 'UMA NOITE PENSADA PARA EXECUTIVOS, ENGRAVATADOS, TRABALHADORES, HOMENS CASADOS E DISCRETOS QUE PROCURAM UMA PAUSA RESERVADA DEPOIS DO EXPEDIENTE. O CLIMA É MASCULINO, SIGILOSO E DIRETO, IDEAL PARA QUEM QUER RELAXAR, SOCIALIZAR E APROVEITAR UMA EXPERIÊNCIA MAIS INTENSA EM UM AMBIENTE FETICHISTA E SEM JULGAMENTOS.' },
+      'STANK GEAR': { emoji: '💪', freq: 'Quintas-Feiras (exceto 4ª do mês)', entry: '21h', color: '#44CD14', price: 'R$50 | R$60', time: '18h às 22h', img: 'https://static.wixstatic.com/media/02c8e0_09615810492c4fffa7f8223ccd89dde3~mv2.jpeg', highlight: 'O FAMOSO TROCA-TROCA DE CUECAS ENTRE OS FREQUENTADORES DURANTE O EVENTO.', audience: 'ADMIRADORES DE SUOR, AROMAS CORPORAIS, ROUPAS ESPORTIVAS E PÚBLICO PIG.', desc: 'UMA NOITE VOLTADA PARA QUEM CURTE O UNIVERSO GEAR, O CONTATO FÍSICO E A ENERGIA BRUTA DE UMA VIBE MAIS VIRIL. A PROPOSTA REÚNE HOMENS QUE GOSTAM DE SUOR, PRESENÇA, INTENSIDADE E DO VISUAL DE QUEM VEM DO TREINO, DO TRABALHO OU DE UMA ROTINA MAIS PESADA. O CLIMA É GRUPAL, MÁSCULO E CHEIO DE ATITUDE.' },
+      'FEET SNIFFER': { emoji: '🦶', freq: '4ª Quinta do Mês', entry: '21h', color: '#A5EB55', price: 'R$50 | R$60', time: '18h às 22h', img: '/images/@rgbarclub-agenda-pissparty.webp', highlight: 'ENCONTRO TEMÁTICO DEDICADO À CULTURA FOOT FETISH, COM DESTAQUE PARA CALÇADOS E ACESSÓRIOS.', audience: 'FOOT LOVERS, ADMIRADORES DE MEIAS, TÊNIS, BOTAS E CURIOSOS.', desc: 'UMA EDIÇÃO ESPECIAL DEDICADA AOS ADMIRADORES DE PÉS, MEIAS, TÊNIS, BOTAS E CALÇADOS MASCULINOS. UMA NOITE PARA QUEM APRECIA ESSE UNIVERSO E DESEJA ENCONTRAR OUTROS HOMENS QUE COMPARTILHAM OS MESMOS INTERESSES, EM UM AMBIENTE DESCONTRAÍDO E SEM JULGAMENTOS.' },
+      'FULL FISTERS': { emoji: '👊', freq: '1ª Sexta-Feira do Mês', entry: '21h', color: '#CE2501', price: 'R$60 | R$70', time: '18h às 22h', img: 'https://static.wixstatic.com/media/02c8e0_5a84ee6cfa6c4cb1b7ba286eb792ff48~mv2.jpg', highlight: 'ENCONTRO DA COMUNIDADE DO FISTING DO RG BAR CLUB, PARA ENTRAR NO GRUPO O CADASTRO SER FEITO NO BALCÃO', audience: 'FISTERS, FIST LOVERS, PRATICANTES EXPERIENTES E CURIOSOS.', desc: 'PARA QUEM SE IDENTIFICA COM O UNIVERSO DO FISTING E QUER COMEÇAR A SEXTA COM MAIS INTENSIDADE. A NOITE FOI PENSADA TANTO PARA CURIOSOS QUANTO PARA FREQUENTADORES EXPERIENTES, SEMPRE EM UM AMBIENTE RESERVADO, SEGURO E SEM JULGAMENTOS.' },
+      'BLIND CONTROL': { emoji: '🍑', freq: '2ª Sexta-Feira do Mês', entry: '21h', color: '#A020B8', price: 'R$60 | R$70', time: '18h às 22h', img: 'https://static.wixstatic.com/media/02c8e0_0f142ffee2444f7f965df7fca76b71d3~mv2.jpeg', highlight: 'INTERATIVO CONVIDADO PARA FICAR VENDADO.', audience: 'ADMIRADORES DE BDSM, CONTROLE, SUBMISSÃO E EXPERIÊNCIAS SENSORIAIS.', desc: 'UMA EXPERIÊNCIA INTERATIVA DEDICADA AOS ADMIRADORES DO CONTROLE, DA ENTREGA E DAS SENSAÇÕES DO UNIVERSO BDSM. O BLIND CONTROL CONVIDA OS PARTICIPANTES A EXPLORAR O MISTÉRIO E A CONFIANÇA EM UM AMBIENTE RESERVADO, COM REGRAS PREVIAMENTE ESTABELECIDAS E RESPEITO AOS LIMITES INDIVIDUAIS.' },
+      'LEATHER CODE': { emoji: '🖤', freq: '3ª Sexta-Feira do Mês', entry: '21h', color: '#4547B8', price: 'R$60 | R$70', time: '18h às 22h', img: 'https://static.wixstatic.com/media/02c8e0_4b6ceef1140349a8b32d6275d2dcbc25~mv2.jpeg', highlight: 'PRESENÇA DE GRUPOS LEATHERS, E O TRADICIONAL BAZAR LEATHER COM VENDA, TROCA E GARIMPO DE PEÇAS.', audience: 'LEATHER LOVERS, ADMIRADORES DE VESTUÁRIO FETICHISTA E INTERESSADOS NA CULTURA LEATHER.', desc: 'UMA NOITE DEDICADA À CULTURA LEATHER E AOS ADMIRADORES DE COURO, LÁTEX, BOTAS, ARREIOS, MÁSCARAS E ACESSÓRIOS. REÚNE DESDE VETERANOS DA CENA ATÉ INICIANTES CURIOSOS. UM ENCONTRO PARA QUEM CURTE ESTILO, PRESENÇA E FETICHE VISUAL EM UM AMBIENTE UNDERGROUND E MASCULINO.' },
+      'BIG BEARS': { emoji: '🐻', freq: '4ª Sexta-Feira do Mês', entry: '21h', color: '#D97816', price: 'R$60 | R$70', time: '18h às 22h', img: '/images/@rgbarclub-agenda-truckbeer.webp', highlight: 'ENCONTRO DA COMUNIDADE BEAR, COM AMBIENTE DE CONFRATERNIZAÇÃO E VALORIZAÇÃO DA DIVERSIDADE DE CORPOS MASCULINOS.', audience: 'BEARS, CUBS, CHUBS, HOMENS PELUDOS, BARBUDOS E ADMIRADORES.', desc: 'UMA NOITE DEDICADA AOS HOMENS GRANDES, PELUDOS, BARBUDOS E AOS ADMIRADORES DA COMUNIDADE BEAR. A NOITE REÚNE DIFERENTES PERFIS EM UM AMBIENTE DESCONTRAÍDO, COM CERVEJA PARA QUEM GOSTA DE URSÕES DE VERDADE.' },
+      'THE HUNTERS: GANGBANG': { emoji: '😈', freq: '5ª Sexta do Mês (Especial)', entry: '21h', color: '#8C236E', price: 'R$60 | R$70', time: '18h às 22h', img: 'https://static.wixstatic.com/media/02c8e0_b80a4b15c87048089d9ac4a5b031c94d~mv2.jpeg', highlight: 'INTERATIVO CONVIDADO PARA GANGBANG', audience: 'ADMIRADORES DE SEXO GRUPAL, GANGBANG E ENCONTROS COM MÚLTIPLOS PARTICIPANTES.', desc: 'A NOITE É PARA QUEM QUER CAÇAR E REÚNE HOMENS INTERESSADOS EM EXPERIÊNCIAS COMPARTILHADAS, INTERAÇÃO EM GRUPO E NA ATMOSFERA DE MUITA PEGAÇÃO, COM DESTAQUE PARA A PARTICIPAÇÃO DE CONVIDADOS E FREQUENTADORES QUE APRECIAM ESSE UNIVERSO.' },
+      'HORNY GANG': { emoji: '🍆', freq: '1º Sábado do Mês', entry: '00h', color: '#be20a9', price: 'R$60 | R$70', time: '18h às 01h', img: 'https://static.wixstatic.com/media/02c8e0_a4090525057640618db8853369efec4f~mv2.jpg', highlight: 'BRINCADEIRAS E DESAFIOS COLETIVOS NA ABERTURA DO MÊS.', audience: 'FETICHISTAS DIVERSOS, CURIOSOS, MADUROS E CASAIS GAYS.', desc: 'A PRIMEIRA GRANDE NOITE DE SÁBADO DO MÊS NO RG. UMA NOITE PARA ENCONTRAR AMIGOS, CONHECER NOVAS PESSOAS E APROVEITAR O CLIMA DESCONTRAÍDO PARA AQUELA BRINCADEIRA COLETIVA E LIBERDADE DE INTERAÇÃO ENTRE HOMENS DE DIFERENTES PERFIS PARA FAZER VOCÊ SAIR DE PERNA BAMBA E ALIVIADO.' },
+      'PISS PARTY': { emoji: '💦', freq: '2º Sábado do Mês', entry: '00h', color: '#E5C316', price: 'R$60 | R$70', time: '18h às 01h', img: 'https://static.wixstatic.com/media/02c8e0_7d8df224e8ab4d4a896ca6b81b9b6a23~mv2.jpeg', highlight: 'CORREDOR PISS, DRINK KIWIR E AÇÃO GARRAFA RECICLADA.', audience: 'PISS LOVERS, ADMIRADORES DE WATERSPORTS E MIJADORES.', desc: 'UMA DAS NOITES MAIS CONHECIDAS DO CLUBE, VOLTADA PARA ADMIRADORES DE WATERSPORTS, PRATICANTES OU VOYEUR. O AMBIENTE É RESERVADO, CONTROLADO E PENSADO PARA QUEM QUER VIVER ESSE FETICHE COM PISSIMG COM LIBERDADE E SEM JULGAMENTOS.' },
+      'FISTING NIGHT': { emoji: '👊', freq: '3º Sábado do Mês', entry: '00h', color: '#CE2501', price: 'R$60 | R$70', time: '18h às 01h', img: 'https://static.wixstatic.com/media/02c8e0_9576a965f6384942802f0b0205e961f5~mv2.jpeg', highlight: 'ENCONTRO DA COMUNIDADE DO FISTING DO RG BAR CLUB, PARA ENTRAR NO GRUPO O CADASTRO SER FEITO NO BALCÃO', audience: 'FISTERS, FIST LOVERS, PRATICANTES EXPERIENTES E CURIOSOS.', desc: 'O ENCONTRO OFICIAL DA COMUNIDADE DE FISTING DO RG. UMA NOITE VOLTADA PARA QUEM JÁ FREQUENTA ESSE UNIVERSO E BUSCA UMA EXPERIÊNCIA IMERSIVA, SEGURA, RESERVADA E SEM JULGAMENTOS, COM FOCO EM CONEXÃO ENTRE PRATICANTES E COMUNIDADE.' },
+      'PIG RUSH': { emoji: '🐽', freq: '4º Sábado do Mês', entry: '00h', color: '#A96A17', price: 'R$60 | R$70', time: '18h às 01h', img: 'https://static.wixstatic.com/media/02c8e0_0fec8ce8eb9d45f89d3eaf93178ecdfd~mv2.jpeg', highlight: 'DEDICADA À COMUNIDADE PIG, COM AMBIENTAÇÃO TEMÁTICA E ESPAÇOS DE BANHO E HIGIENE DISPONÍVEIS.', audience: 'PIGS, PIG LOVERS, ADMIRADORES DE PRÁTICAS ALTERNATIVAS E EXPERIÊNCIAS COLETIVAS.', desc: 'VOLTADA PARA QUEM CURTE O UNIVERSO PIG, SUJEIRA CONSENTIDA, INTENSIDADE E LIBERDADE DE EXPRESSÃO FETICHISTA. A NOITE TEM CLIMA UNDERGROUND, ENERGIA BRUTA E ESPAÇO PARA INICIANTES E VETERANOS VIVEREM ESSA PROPOSTA EM UM AMBIENTE RESERVADO E SEM JULGAMENTOS.' },
+      'VALE TUDO: NOVATOS': { emoji: '⚔️', freq: '5º Sábado do Mês (Especial)', entry: '00h', color: '#E83E70', price: 'R$60 | R$70', time: '18h às 01h', img: 'https://static.wixstatic.com/media/02c8e0_ecaa628ca6a74aa883f5e23204a9a24b~mv2.jpeg', highlight: 'PROMOÇÃO ESPECIAL DE ENTRADA PARA NOVOS CLIENTES.', audience: 'VISITANTES DE PRIMEIRA VIAGEM, CURIOSOS E FREQUENTADORES HABITUAIS INTERESSADOS EM RECEBER NOVOS INTEGRANTES DA COMUNIDADE.', desc: 'UMA EDIÇÃO PARA QUEM QUER CONHECER O UNIVERSO DO FETICHE, HOJE VALE TUDO, UM CONVITE PARA DESCOBRIR O AMBIENTE NATURISTA, CONHECER OS ESPAÇOS DA CASA, FAZER NOVAS AMIZADES E VIVENCIAR A LIBERDADE EM UMA NOITE DE MUITA PEGAÇÃO ENTRE NOVOS E ANTIGOS FREQUENTADORES.' },
+      'HARD PLAY': { emoji: '⛓️', freq: 'Todos os Domingos', entry: '21h', color: '#B45BE8', price: 'R$50 | R$60', time: '18h às 22h', img: 'https://static.wixstatic.com/media/02c8e0_68a62aa018cc4b1fa6a65442b4043639~mv2.jpeg', highlight: 'EDIÇÃO PARA QUEM CURTE DOMINAÇÃO, SUBMISSÃO, DISCIPLINA E IMOBILIZAÇÃO.', audience: 'DOMINADORES, SUBMISSOS, LEATHER LOVERS E ADMIRADORES DE PRÁTICAS BDSM.', desc: 'UMA NOITE DEDICADA AOS ADMIRADORES DAS EXPERIÊNCIAS INTENSAS DO UNIVERSO BDSM E DA CULTURA FETICHISTA. A NOITE REÚNE HOMENS INTERESSADOS EM DOMINAÇÃO, ACESSÓRIOS, EQUIPAMENTOS E DIFERENTES FORMAS DE EXPLORAÇÃO CONSENSUAL, EM UM AMBIENTE RESERVADO E SEM JULGAMENTOS.' },
       'SCAT RAW': { emoji: '💩', freq: '4º Domingo Bimestral', entry: '21h', color: '#96501D', price: 'R$90 | R$100', time: '18h às 22h', img: 'https://static.wixstatic.com/media/02c8e0_d418f3d22a2247038bfa14a75eb3ab1c~mv2.jpg', highlight: 'EVENTO BIMESTRAL DEDICADA À COMUNIDADE SCAT, COM INFORMAÇÕES ESPECÍFICAS DISPONIBILIZADAS PELO GRUPO RESTRITO DE WHATSAPP.', audience: 'SCAT LOVERS, PRATICANTES EXPERIENTES E INTERESSADOS NESSA TEMÁTICA.', desc: 'EVENTO EXCLUSIVO E RESTRITO, VOLTADO PARA PRATICANTES DE FETICHES EXTREMOS E PARA UM PÚBLICO QUE JÁ CONHECE A PROPOSTA DA NOITE. O AMBIENTE É CONTROLADO, RESERVADO E DIRECIONADO A QUEM BUSCA UMA EXPERIÊNCIA ESPECÍFICA, COM ACESSO MAIS LIMITADO E REGRAS PRÓPRIAS DE PARTICIPAÇÃO.' }
   };
 
@@ -58,7 +58,7 @@ export function initHomeLogic() {
           let key = null;
           if (wd === 0) {
               if (occ === 4 && (month % 2 === 1)) key = 'SCAT RAW';
-              else key = 'HORNY GANG';
+              else key = 'HARD PLAY';
           }
           if (wd === 3) key = 'HOT ROUND'; 
           if (wd === 4) key = (occ === 4) ? 'FEET SNIFFER' : 'STANK GEAR';
@@ -70,7 +70,7 @@ export function initHomeLogic() {
               else if (occ === 5) key = 'THE HUNTERS: GANGBANG';
           }
           if (wd === 6) {
-              if (occ === 1) key = 'HARD PLAY';
+              if (occ === 1) key = 'HORNY GANG';
               else if (occ === 2) key = 'PISS PARTY';
               else if (occ === 3) key = 'FISTING NIGHT';
               else if (occ === 4) key = 'PIG RUSH';
@@ -236,7 +236,7 @@ export function initHomeLogic() {
 
       // Configurações do painel admin
       const preCfg = w.HOME_CONFIG?.radarBeforeOpen || { startTime: '17:00', endTime: '18:00', text: 'ABRIMOS EM 1 HORA!', icon: 'gear' };
-      const postCfg = w.HOME_CONFIG?.radarAfterClose || { startTime: '23:00', endTime: '01:00', text: 'ACABAMOS DE FECHAR!', icon: 'sleep' };
+      const postCfg = w.HOME_CONFIG?.radarAfterClose || { startTime: '22:00', endTime: '00:00', text: 'ACABAMOS DE FECHAR!', icon: 'sleep' };
       const restCfg = w.HOME_CONFIG?.radarResting || { text: 'ABRIREMOS EM BREVE', icon: 'battery' };
       const maintenanceTextCfg = w.HOME_CONFIG?.maintenanceText || 'SEGUNDA E TERÇA FECHADOS PARA DESCANSO';
 
@@ -259,17 +259,17 @@ export function initHomeLogic() {
       } else {
           const preStart = parseTimeString(preCfg.startTime || '17:00');
           const preEnd = parseTimeString(preCfg.endTime || '18:00');
-          const postStart = parseTimeString(postCfg.startTime || '23:00');
-          let postEnd = parseTimeString(postCfg.endTime || '01:00');
+          const postStart = parseTimeString(postCfg.startTime || '22:00');
+          let postEnd = parseTimeString(postCfg.endTime || '00:00');
           let postEndSort = postEnd < postStart ? postEnd + 24 : postEnd;
 
           // Horário operacional (clube aberto com gráfico interativo)
           const operStart = preEnd; // 18:00
-          const operEnd = (day === 6) ? 26.0 : postStart; // Sábado até 02:00 (26.0), outros dias até 23:00 (postStart)
+          const operEnd = (day === 6) ? 25.0 : postStart; // Sábado até 01:00 (25.0), outros dias até 22:00 (postStart)
 
           // Horário pós-fechamento
           const closingStart = operEnd;
-          const closingEnd = (day === 6) ? 28.0 : postEndSort; // Sábado 02h-04h, outros dias 23h-01h
+          const closingEnd = (day === 6) ? 27.0 : postEndSort; // Sábado 01h-03h, outros dias 22h-00h
 
           if (effectiveDecimal >= preStart && effectiveDecimal < preEnd) {
               // ANTES DE ABRIR (ex: 17h às 18h) -> Sem gráfico
@@ -281,7 +281,7 @@ export function initHomeLogic() {
                   color: '#ff4d00'
               };
           } else if (effectiveDecimal >= operStart && effectiveDecimal < operEnd) {
-              // EM OPERAÇÃO (ex: 18h às 23h / 02h no sábado) -> Exibe gráfico interativo
+              // EM OPERAÇÃO (ex: 18h às 22h / 01h no sábado) -> Exibe gráfico interativo
               showGraph = true;
               currentState = {
                   icon: 'graph',
@@ -290,7 +290,7 @@ export function initHomeLogic() {
                   color: '#ff4d00'
               };
           } else if (effectiveDecimal >= closingStart && effectiveDecimal < closingEnd) {
-              // DEPOIS DE FECHAR (ex: 23h às 01h) -> Sem gráfico
+              // DEPOIS DE FECHAR (ex: 22h às 00h) -> Sem gráfico
               showGraph = false;
               currentState = {
                   icon: postCfg.icon || 'sleep',
@@ -312,55 +312,47 @@ export function initHomeLogic() {
 
       // TABELA OFICIAL FIXA DE PROPORÇÕES DO RADAR (ENVIADA PELO CLIENTE)
       const RADAR_FIXO_CLIENTE: Record<number, any[]> = {
-        // Domingo (0): 17h a 00h (Pico: 30% às 20h)
+        // Domingo (0): 17h a 22h (Pico: 30% às 20h)
         0: [
           { time: "17h", val: 17.0, lotacao: 2,  pct: 9,  vibe: "✨ Aquecimento & Preparação" },
           { time: "18h", val: 18.0, lotacao: 8,  pct: 26, vibe: "🔥 Começou a animação" },
           { time: "19h", val: 19.0, lotacao: 20, pct: 64, vibe: "🥵 Tá esquentando" },
           { time: "20h", val: 20.0, lotacao: 30, pct: 95, vibe: "🌋 Tá fervendo" },
           { time: "21h", val: 21.0, lotacao: 20, pct: 64, vibe: "💥 Clima super quente" },
-          { time: "22h", val: 22.0, lotacao: 12, pct: 38, vibe: "🌡️ Movimento constante" },
-          { time: "23h", val: 23.0, lotacao: 5,  pct: 17, vibe: "✨ Clima agradável" },
-          { time: "00h", val: 0.0,  lotacao: 3,  pct: 10, vibe: "👋 Despedidas" }
+          { time: "22h", val: 22.0, lotacao: 5,  pct: 17, vibe: "👋 Encerramento da noite" }
         ],
         // Segunda (1): Fechado
         1: [],
         // Terça (2): Fechado
         2: [],
-        // Quarta (3): 17h a 00h (Pico: 30% às 20h)
+        // Quarta (3): 17h a 22h (Pico: 30% às 20h)
         3: [
           { time: "17h", val: 17.0, lotacao: 1,  pct: 8,  vibe: "✨ Aquecimento & Preparação" },
           { time: "18h", val: 18.0, lotacao: 5,  pct: 17, vibe: "🔥 Começou a animação" },
           { time: "19h", val: 19.0, lotacao: 18, pct: 60, vibe: "🥵 Tá esquentando" },
           { time: "20h", val: 20.0, lotacao: 30, pct: 95, vibe: "🌋 Tá fervendo" },
           { time: "21h", val: 21.0, lotacao: 25, pct: 80, vibe: "💥 Pegando fogo" },
-          { time: "22h", val: 22.0, lotacao: 13, pct: 42, vibe: "🌡️ Clima segue quente" },
-          { time: "23h", val: 23.0, lotacao: 5,  pct: 17, vibe: "✨ Movimento constante" },
-          { time: "00h", val: 0.0,  lotacao: 2,  pct: 9,  vibe: "👋 Despedidas" }
+          { time: "22h", val: 22.0, lotacao: 5,  pct: 17, vibe: "👋 Encerramento da noite" }
         ],
-        // Quinta (4): 17h a 00h (Pico: 30% às 21h)
+        // Quinta (4): 17h a 22h (Pico: 30% às 21h)
         4: [
           { time: "17h", val: 17.0, lotacao: 1,  pct: 8,  vibe: "✨ Aquecimento & Preparação" },
           { time: "18h", val: 18.0, lotacao: 10, pct: 32, vibe: "🔥 Começou a animação" },
           { time: "19h", val: 19.0, lotacao: 14, pct: 45, vibe: "🌡️ Temperatura aumentou" },
           { time: "20h", val: 20.0, lotacao: 25, pct: 80, vibe: "🥵 Tá quente o negócio" },
           { time: "21h", val: 21.0, lotacao: 30, pct: 95, vibe: "🌋 Tá fervendo" },
-          { time: "22h", val: 22.0, lotacao: 14, pct: 45, vibe: "💥 Clima segue quente" },
-          { time: "23h", val: 23.0, lotacao: 5,  pct: 17, vibe: "✨ Movimento constante" },
-          { time: "00h", val: 0.0,  lotacao: 1,  pct: 8,  vibe: "👋 Despedidas" }
+          { time: "22h", val: 22.0, lotacao: 5,  pct: 17, vibe: "👋 Encerramento da noite" }
         ],
-        // Sexta (5): 17h a 00h (Pico: 28% às 21h)
+        // Sexta (5): 17h a 22h (Pico: 28% às 21h)
         5: [
           { time: "17h", val: 17.0, lotacao: 1,  pct: 8,  vibe: "✨ Aquecimento & Preparação" },
           { time: "18h", val: 18.0, lotacao: 5,  pct: 18, vibe: "🔥 Começou a animação" },
           { time: "19h", val: 19.0, lotacao: 10, pct: 34, vibe: "🌡️ Temperatura aumentou" },
           { time: "20h", val: 20.0, lotacao: 19, pct: 65, vibe: "🥵 Tá quente o negócio" },
           { time: "21h", val: 21.0, lotacao: 28, pct: 95, vibe: "🌋 Tá fervendo" },
-          { time: "22h", val: 22.0, lotacao: 20, pct: 68, vibe: "💥 Pegando fogo" },
-          { time: "23h", val: 23.0, lotacao: 15, pct: 51, vibe: "✨ Clima segue quente" },
-          { time: "00h", val: 0.0,  lotacao: 2,  pct: 9,  vibe: "👋 Despedidas" }
+          { time: "22h", val: 22.0, lotacao: 10, pct: 35, vibe: "👋 Encerramento da noite" }
         ],
-        // Sábado (6): 18h a 02h (Pico: 27% às 22h)
+        // Sábado (6): 18h a 01h (Pico: 27% às 22h)
         6: [
           { time: "18h", val: 18.0, lotacao: 3,  pct: 12, vibe: "✨ Início da noite" },
           { time: "19h", val: 19.0, lotacao: 5,  pct: 18, vibe: "🔥 Começou a animação" },
@@ -369,8 +361,7 @@ export function initHomeLogic() {
           { time: "22h", val: 22.0, lotacao: 27, pct: 95, vibe: "🌋 Tá fervendo" },
           { time: "23h", val: 23.0, lotacao: 18, pct: 64, vibe: "💥 Pegando fogo" },
           { time: "00h", val: 0.0,  lotacao: 10, pct: 35, vibe: "✨ Pista a mil" },
-          { time: "01h", val: 1.0,  lotacao: 5,  pct: 18, vibe: "🔥 Madrugada quente" },
-          { time: "02h", val: 2.0,  lotacao: 2,  pct: 9,  vibe: "👋 Saideira & Despedidas" }
+          { time: "01h", val: 1.0,  lotacao: 2,  pct: 9,  vibe: "👋 Saideira & Fechamento" }
         ]
       };
 

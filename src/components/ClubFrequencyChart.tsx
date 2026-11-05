@@ -26,7 +26,7 @@ const SCHEDULE_DATA: DaySchedule[] = [
     shortLabel: 'Dom',
     isOpen: true,
     event: '⛓️ HARD PLAY (BDSM, Dominação & Fetiche)',
-    hours: '18h às 23h (Entrada até 22h)',
+    hours: '18h às 22h (Entrada até 21h)',
     peakHour: 'Pico às 20h (30% de lotação)',
     description: 'Noite dedicada aos admiradores do universo BDSM, fetiche masculino, amarras, cruzes e vivências consensuais.',
     bars: [
@@ -34,8 +34,7 @@ const SCHEDULE_DATA: DaySchedule[] = [
       { time: '19h', lotacao: 20, vibe: '🥵 Tá esquentando' },
       { time: '20h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
       { time: '21h', lotacao: 20, vibe: '💥 Clima super quente' },
-      { time: '22h', lotacao: 15, vibe: '🌡️ Movimento constante' },
-      { time: '23h', lotacao: 5,  vibe: '👋 Encerramento da noite' }
+      { time: '22h', lotacao: 5,  vibe: '👋 Encerramento da noite' }
     ]
   },
   {
@@ -66,16 +65,15 @@ const SCHEDULE_DATA: DaySchedule[] = [
     shortLabel: 'Qua',
     isOpen: true,
     event: '🔥 HOT ROUND (Executivos & Discretos)',
-    hours: '18h às 23h (Entrada até 22h)',
+    hours: '18h às 22h (Entrada até 21h)',
     peakHour: 'Pico às 20h (30% de lotação)',
     description: 'O clássico after-work do clube. Homens casados, engravatados e discretos logo após o expediente.',
     bars: [
       { time: '18h', lotacao: 5,  vibe: '🔥 Começou a animação' },
       { time: '19h', lotacao: 20, vibe: '🥵 Tá esquentando' },
       { time: '20h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
-      { time: '21h', lotacao: 25, vibe: '💥 Pegando fogo' },
-      { time: '22h', lotacao: 15, vibe: '🌡️ Clima segue quente' },
-      { time: '23h', lotacao: 5,  vibe: '👋 Encerramento da noite' }
+      { time: '21h', lotacao: 20, vibe: '💥 Pegando fogo' },
+      { time: '22h', lotacao: 5,  vibe: '👋 Encerramento da noite' }
     ]
   },
   {
@@ -84,16 +82,15 @@ const SCHEDULE_DATA: DaySchedule[] = [
     shortLabel: 'Qui',
     isOpen: true,
     event: '💪 STANK GEAR & FEET SNIFFER',
-    hours: '18h às 23h (Entrada até 22h)',
-    peakHour: 'Pico às 21h (30% de lotação)',
+    hours: '18h às 22h (Entrada até 21h)',
+    peakHour: 'Pico às 20h (30% de lotação)',
     description: 'Sportswear, suor viril, aromas corporais, a tradicional troca de cuecas e fetiches por pés.',
     bars: [
       { time: '18h', lotacao: 10, vibe: '🔥 Começou a animação' },
       { time: '19h', lotacao: 15, vibe: '🌡️ Temperatura aumentou' },
-      { time: '20h', lotacao: 25, vibe: '🥵 Tá quente o negócio' },
-      { time: '21h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
-      { time: '22h', lotacao: 15, vibe: '💥 Clima segue quente' },
-      { time: '23h', lotacao: 5,  vibe: '👋 Encerramento da noite' }
+      { time: '20h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
+      { time: '21h', lotacao: 20, vibe: '💥 Clima segue quente' },
+      { time: '22h', lotacao: 5,  vibe: '👋 Encerramento da noite' }
     ]
   },
   {
@@ -102,7 +99,7 @@ const SCHEDULE_DATA: DaySchedule[] = [
     shortLabel: 'Sex',
     isOpen: true,
     event: '🖤 NOITES TEMÁTICAS DE SEXTA',
-    hours: '18h às 23h (Entrada até 22h)',
+    hours: '18h às 22h (Entrada até 21h)',
     peakHour: 'Pico às 21h (30% de lotação)',
     description: 'Full Fisters (1ª), Blind Control (2ª), Leather Code (3ª), Big Bears (4ª) e The Hunters (5ª).',
     bars: [
@@ -110,8 +107,7 @@ const SCHEDULE_DATA: DaySchedule[] = [
       { time: '19h', lotacao: 10, vibe: '🌡️ Temperatura aumentou' },
       { time: '20h', lotacao: 20, vibe: '🥵 Tá quente o negócio' },
       { time: '21h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
-      { time: '22h', lotacao: 20, vibe: '💥 Pegando fogo' },
-      { time: '23h', lotacao: 15, vibe: '👋 Encerramento da noite' }
+      { time: '22h', lotacao: 10, vibe: '👋 Encerramento da noite' }
     ]
   },
   {
@@ -119,10 +115,10 @@ const SCHEDULE_DATA: DaySchedule[] = [
     label: 'Sábado',
     shortLabel: 'Sáb',
     isOpen: true,
-    event: '⚡ NOITE PRINCIPAL (18h às 02h)',
-    hours: '18h às 02h (Entrada até 01h)',
-    peakHour: 'Pico às 22h (30% de lotação)',
-    description: 'Horny Gang (1º), Piss Party (2º), Fisting Night (3º), Pig Rush (4º) e Novatos (5º). Noite estendida com energia máxima até 02:00!',
+    event: '⚡ NOITE PRINCIPAL (18h às 01h)',
+    hours: '18h às 01h (Entrada até 00h)',
+    peakHour: 'Pico às 21h (30% de lotação)',
+    description: 'Horny Gang (1º), Piss Party (2º), Fisting Night (3º), Pig Rush (4º) e Novatos (5º). Noite estendida com energia máxima até 01:00!',
     bars: [
       { time: '18h', lotacao: 5,  vibe: '✨ Início da noite' },
       { time: '19h', lotacao: 10, vibe: '🔥 Começou a animação' },
@@ -130,9 +126,8 @@ const SCHEDULE_DATA: DaySchedule[] = [
       { time: '21h', lotacao: 30, vibe: '🌋 Tá fervendo (Pico)' },
       { time: '22h', lotacao: 20, vibe: '💥 Pegando fogo' },
       { time: '23h', lotacao: 10, vibe: '✨ Pista a mil' },
-      { time: '00h', lotacao: 5,  vibe: '🔥 Madrugada quente' },
-      { time: '01h', lotacao: 2,  vibe: '👋 Clima de saideira' },
-      { time: '02h', lotacao: 0,  vibe: '🔒 Fechamento' }
+      { time: '00h', lotacao: 5,  vibe: '🔥 Clima de saideira' },
+      { time: '01h', lotacao: 0,  vibe: '🔒 Fechamento' }
     ]
   }
 ];

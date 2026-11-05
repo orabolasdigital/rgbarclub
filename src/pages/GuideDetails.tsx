@@ -4,7 +4,7 @@ import { collection, query, getDocs, doc, updateDoc, increment, addDoc } from 'f
 import { db, auth } from '../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { SEO } from '../components/seo/SEO';
-import { CaretLeft, Heart, ShareNetwork, WhatsappLogo, FacebookLogo, TwitterLogo, CopySimple } from '@phosphor-icons/react';
+import { CaretLeft, Heart, ShareNetwork, WhatsappLogo, FacebookLogo, TwitterLogo, CopySimple, MapPin, Clock, EnvelopeSimple, Globe } from '@phosphor-icons/react';
 import { useTranslation } from '../contexts/LanguageContext';
 import { createPortal } from 'react-dom';
 import { ClubGalleryCarousel } from '../components/ClubGalleryCarousel';
@@ -472,13 +472,50 @@ export function GuideDetails() {
                    </form>
                </div>
                
-               {/* Contatos Reais Discretos */}
-               <div className="md:w-1/3 w-full flex flex-col gap-1 font-mono text-[10px] text-rg-orange">
-                  <div className="font-alfa text-rg-orange text-xs uppercase mb-1">RG BAR CLUB</div>
-                  <div className="flex items-center gap-2"><i className="ph ph-whatsapp-logo text-sm"></i> (11) 92659-6659</div>
-                  <div className="flex items-center gap-2"><i className="ph ph-envelope-simple text-sm"></i> rgbarclubleather@gmail.com</div>
-                  <div className="flex items-center gap-2"><i className="ph ph-map-pin text-sm"></i> Rua Rio Grande, 33 - Vila Mariana</div>
-                  <div className="flex items-center gap-2"><i className="ph ph-globe text-sm"></i> rgbarclub.com</div>
+               {/* Contatos Oficiais RG Bar Club */}
+               <div className="md:w-5/12 w-full bg-zinc-950/80 border border-white/10 rounded-xl p-5 flex flex-col gap-3 shadow-lg">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                     <span className="font-oswald text-base text-rg-orange uppercase font-bold tracking-wider">RG BAR CLUB</span>
+                     <span className="text-[11px] font-mono text-zinc-400 bg-white/5 px-2 py-0.5 rounded border border-white/5">Vila Mariana • SP</span>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5 font-barlow text-sm text-zinc-300">
+                     <a href="https://wa.me/5511926596659" target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-zinc-200 hover:text-rg-orange transition-colors group">
+                        <WhatsappLogo size={20} className="text-[#25D366] shrink-0" weight="fill" />
+                        <span className="font-mono text-sm group-hover:underline">(11) 92659-6659</span>
+                     </a>
+                     <a href="mailto:rgbarclubleather@gmail.com" className="flex items-center gap-2.5 text-zinc-200 hover:text-rg-orange transition-colors group">
+                        <EnvelopeSimple size={20} className="text-rg-orange shrink-0" weight="fill" />
+                        <span className="text-xs break-all group-hover:underline">rgbarclubleather@gmail.com</span>
+                     </a>
+                     <div className="flex items-start gap-2.5 text-zinc-300">
+                        <MapPin size={20} className="text-rg-orange shrink-0 mt-0.5" weight="fill" />
+                        <span className="text-xs leading-relaxed">Rua Rio Grande, 33 - Vila Mariana, São Paulo/SP</span>
+                     </div>
+                     <a href="https://rgbarclub.com" target="_blank" rel="noreferrer" className="flex items-center gap-2.5 text-zinc-200 hover:text-rg-orange transition-colors group">
+                        <Globe size={20} className="text-rg-orange shrink-0" weight="fill" />
+                        <span className="text-xs font-mono group-hover:underline">rgbarclub.com</span>
+                     </a>
+                  </div>
+
+                  {/* Horários Oficiais */}
+                  <div className="mt-1 pt-3 border-t border-white/10 flex flex-col gap-1.5 font-barlow text-xs">
+                     <div className="flex items-center gap-1.5 text-rg-orange font-oswald uppercase tracking-wider text-xs">
+                        <Clock size={16} weight="fill" />
+                        <span>Horários Oficiais de Funcionamento</span>
+                     </div>
+                     <div className="text-zinc-300 flex justify-between items-center text-[11px] bg-black/40 px-2.5 py-1.5 rounded border border-white/5">
+                        <span>Qua, Qui, Sex e Dom:</span>
+                        <span className="font-bold text-white">18:00 às 22:00 <span className="text-zinc-400 font-normal">(Entrada até 21h)</span></span>
+                     </div>
+                     <div className="text-zinc-300 flex justify-between items-center text-[11px] bg-black/40 px-2.5 py-1.5 rounded border border-white/5">
+                        <span>Sábados:</span>
+                        <span className="font-bold text-white">18:00 às 01:00 <span className="text-zinc-400 font-normal">(Entrada até 00h)</span></span>
+                     </div>
+                     <div className="text-zinc-500 text-[10px] italic mt-0.5">
+                        * Segundas e Terças: Fechado para descanso e manutenção.
+                     </div>
+                  </div>
                </div>
            </div>
         </div>

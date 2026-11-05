@@ -13,16 +13,16 @@ export interface RadarBarItem {
 // Configuração padrão de horário de funcionamento por dia da semana
 // 0=Domingo, 1=Segunda, 2=Terça, 3=Quarta, 4=Quinta, 5=Sexta, 6=Sábado
 // Regra RG Bar Club:
-// - Abre das 18h às 23h (domingo a sexta), e aos sábados das 18h às 02h.
-// - Gráfico interativo começa às 17h (aquecimento) e termina às 24h (00h) nos dias comuns e aos sábados às 03h (slot 27 = 03:00).
+// - Abre das 18h às 22h (quarta, quinta, sexta e domingo), e aos sábados das 18h às 01h.
+// - Gráfico interativo começa às 17h (aquecimento) e termina às 23h nos dias comuns e aos sábados às 02h (slot 26 = 02:00).
 export const DOW_HORARIOS_PADRAO: Record<number, { start: number; end: number; aberturaOficial: number; encerramentoOficial: number }> = {
-  0: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Domingo: 17h às 00h (abre 18h-23h)
-  1: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Segunda: 17h às 00h
-  2: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Terça: 17h às 00h
-  3: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Quarta: 17h às 00h
-  4: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Quinta: 17h às 00h
-  5: { start: 17, end: 24, aberturaOficial: 18, encerramentoOficial: 23 }, // Sexta: 17h às 00h (abre 18h-23h)
-  6: { start: 17, end: 27, aberturaOficial: 18, encerramentoOficial: 26 }, // Sábado: 17h às 03h (abre 18h às 02h)
+  0: { start: 17, end: 23, aberturaOficial: 18, encerramentoOficial: 22 }, // Domingo: 17h às 23h (abre 18h-22h)
+  1: { start: 17, end: 23, aberturaOficial: 18, encerramentoOficial: 22 }, // Segunda: Fechado
+  2: { start: 17, end: 23, aberturaOficial: 18, encerramentoOficial: 22 }, // Terça: Fechado
+  3: { start: 17, end: 23, aberturaOficial: 18, encerramentoOficial: 22 }, // Quarta: 17h às 23h (abre 18h-22h)
+  4: { start: 17, end: 23, aberturaOficial: 18, encerramentoOficial: 22 }, // Quinta: 17h às 23h (abre 18h-22h)
+  5: { start: 17, end: 23, aberturaOficial: 18, encerramentoOficial: 22 }, // Sexta: 17h às 23h (abre 18h-22h)
+  6: { start: 17, end: 26, aberturaOficial: 18, encerramentoOficial: 25 }, // Sábado: 17h às 02h (abre 18h às 01h)
 };
 
 /**
