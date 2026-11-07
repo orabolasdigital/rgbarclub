@@ -49,8 +49,8 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
          setArmarios(data.armarios || [
             { nome: 'Fumante', quantidade: 10, icone: 'Wind', cor: '#164e63', valor: 0, regras: '' },
             { nome: 'Armário', quantidade: 60, icone: 'LockKey', cor: '#713f12', valor: 0, regras: '' },
-            { nome: 'Grande', quantidade: 10, icone: 'Backpack', cor: '#881337', valor: 0, regras: '' },
-            { nome: 'Extra', quantidade: 20, icone: 'Package', cor: '#3b0764', valor: 0, regras: '' }
+            { nome: 'Grande', quantidade: 20, icone: 'Backpack', cor: '#881337', valor: 0, regras: '' },
+            { nome: 'Extra', quantidade: 10, icone: 'Package', cor: '#3b0764', valor: 0, regras: '' }
          ]);
          
          const defaultPgtos = [
@@ -74,8 +74,8 @@ export function PDVConfiguracoes({ theme = "light" }: any) {
          setArmarios([
             { nome: 'Fumante', quantidade: 10, icone: 'Wind', cor: '#164e63', valor: 0, regras: '' },
             { nome: 'Armário', quantidade: 60, icone: 'LockKey', cor: '#713f12', valor: 0, regras: '' },
-            { nome: 'Grande', quantidade: 10, icone: 'Backpack', cor: '#881337', valor: 0, regras: '' },
-            { nome: 'Extra', quantidade: 20, icone: 'Package', cor: '#3b0764', valor: 0, regras: '' }
+            { nome: 'Grande', quantidade: 20, icone: 'Backpack', cor: '#881337', valor: 0, regras: '' },
+            { nome: 'Extra', quantidade: 10, icone: 'Package', cor: '#3b0764', valor: 0, regras: '' }
          ]);
          setPagamentos([
             { categoria: 'Dinheiro', icone: 'Money', cor: '#14532d' },

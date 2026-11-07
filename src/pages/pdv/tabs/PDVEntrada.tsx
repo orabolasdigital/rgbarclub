@@ -269,8 +269,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
        configsArm = [
           { nome: 'Fumante', quantidade: 10, icone: 'Wind', valor: 0, regras: '' },
           { nome: 'Armário', quantidade: 60, icone: 'LockKey', valor: 0, regras: '' },
-          { nome: 'Grande', quantidade: 10, icone: 'Backpack', valor: 0, regras: '' },
-          { nome: 'Extra', quantidade: 20, icone: 'Package', valor: 0, regras: '' }
+          { nome: 'Grande', quantidade: 20, icone: 'Backpack', valor: 0, regras: '' },
+          { nome: 'Extra', quantidade: 10, icone: 'Package', valor: 0, regras: '' }
        ];
     }
     setCatConfig(configsArm);
