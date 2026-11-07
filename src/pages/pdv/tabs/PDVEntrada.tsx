@@ -675,7 +675,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
           const ordersRes = await getDocs(ordersQuery);
           ordersRes.docs.forEach(doc => {
             const d = doc.data();
-            if (d.voucherCode) {
+            if (d.voucherCode && !voucherDocMap[d.voucherCode]) {
               voucherDocMap[d.voucherCode] = d;
             }
           });
@@ -692,11 +692,12 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
           const docData = voucherDocMap[arm.codigoSite];
           if (docData) {
             const evDate = getEventDateOfDoc(docData);
+            const isToday = isEventToday(evDate) || isEventToday(arm.eventDate);
             const isValid = evDate ? isDateValidForReservation(evDate) : false;
             const isAlreadyUsed = docData.usado === true || docData.status === 'utilizado' || docData.statusPagamento === 'estornado' || docData.statusPagamento === 'cancelled';
             const hasAnotherOccupied = data.some((other: any) => other.id !== arm.id && other.status === 'ocupado' && other.codigoSite === arm.codigoSite);
 
-            if (!isValid || isAlreadyUsed || hasAnotherOccupied) {
+            if ((!isValid && !isToday) || isAlreadyUsed || hasAnotherOccupied) {
               console.log(`[NORMALIZATION] Freeing invalid/used locker #${arm.id} for ${arm.clienteNome} (Already Used: ${isAlreadyUsed}, Another Occupied: ${hasAnotherOccupied}, Date Valid: ${isValid})`);
               
               // Free in database as well to correct bad data
