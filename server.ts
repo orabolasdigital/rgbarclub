@@ -11054,11 +11054,15 @@ app.get(["/llms.txt", "/llms-full.txt"], async (req, res) => {
 });
 
 // INTERCEPTADOR DE COMPARTILHAMENTO DE LINKS (SEO / THUMBNAILS DINÂMICOS)
+const DEFAULT_SITE_THUMBNAIL = "https://static.wixstatic.com/media/02c8e0_c9f64999485248aba58a64d3019b14cf~mv2.png";
+
 app.get([
   "/agenda/evento/:slug/:id",
   "/agenda/evento/:slug",
   "/evento/:slug",
   "/evento/:id",
+  "/eventos/:slug",
+  "/eventos/:id",
   "/guias/:slug",
   "/produto/:id",
   "/product/:id",
@@ -11072,11 +11076,11 @@ app.get([
     
     let title = "RG Bar Club";
     let description = "Clube de fetiche e social para homens em São Paulo.";
-    let image = "/images/@rgbarclub-geral-logo.webp";
-    let url = "https://" + req.get("host") + req.originalUrl;
+    let image = DEFAULT_SITE_THUMBNAIL;
+    let url = "https://" + (req.get("host") || "rgbarclub.com.br") + req.originalUrl;
 
     const pathParts = req.path.split("/").filter(Boolean);
-    const isEvent = req.path.includes("/evento") || req.path.includes("/agenda/evento");
+    const isEvent = req.path.includes("/evento") || req.path.includes("/agenda/evento") || req.path.includes("/eventos");
     const isGuide = req.path.includes("/guias");
     const isProduct = req.path.includes("/produto") || req.path.includes("/product") || (req.path === "/loja" && (req.query.product || req.query.p));
 
@@ -11085,6 +11089,24 @@ app.get([
       const id = req.params.id || pathParts[pathParts.length - 1];
       console.log(`[OG INTERCEPT] Event query: slug='${slug}', id='${id}'`);
       
+      // Parse custom slug format if any: e.g. hornygangsexta20261107 or all-leather-sexta-19-06-2026
+      let parsedDate = "";
+      let parsedTitleSlug = "";
+      if (slug) {
+        const mNew = slug.match(/^(.*?)(segunda|terca|quarta|quinta|sexta|sabado|domingo)?(\d{8})$/i);
+        if (mNew) {
+          parsedTitleSlug = mNew[1];
+          const dStr = mNew[3];
+          parsedDate = `${dStr.slice(0, 4)}-${dStr.slice(4, 6)}-${dStr.slice(6, 8)}`;
+        } else {
+          const mOld = slug.match(/^(.*?)-((?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)?)-(\d{1,2})-(\d{1,2})-(\d{4})$/i);
+          if (mOld) {
+            parsedTitleSlug = mOld[1];
+            parsedDate = `${mOld[5]}-${mOld[4].padStart(2, '0')}-${mOld[3].padStart(2, '0')}`;
+          }
+        }
+      }
+
       let eventDoc: any = null;
       if (id && id.length > 10) {
         const docSnap = await db.collection("events").doc(id).get();
@@ -11096,20 +11118,55 @@ app.get([
       if (!eventDoc) {
         const snap = await db.collection("events").get();
         const targetClean = (slug || id || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+        const pSlugClean = parsedTitleSlug.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
         
         snap.forEach((doc: any) => {
           const data = doc.data();
           const titleClean = (data.title || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-          if (titleClean === targetClean || doc.id === id) {
+          if (doc.id === id || (pSlugClean && titleClean === pSlugClean) || (targetClean && titleClean === targetClean) || (targetClean && (targetClean.startsWith(titleClean) || titleClean.startsWith(targetClean)))) {
             eventDoc = data;
           }
         });
       }
 
       if (eventDoc) {
-        title = eventDoc.title ? `${eventDoc.title} | RG Bar Club` : title;
-        description = eventDoc.description || eventDoc.highlight || description;
-        image = eventDoc.imageUrl || eventDoc.image || eventDoc.img || image;
+        title = eventDoc.socialShareTitle || (eventDoc.title ? `${eventDoc.title} | RG Bar Club` : title);
+        description = eventDoc.socialShareDesc || eventDoc.description || eventDoc.highlight || description;
+        
+        let specificImg = undefined;
+        if (parsedDate && eventDoc.dateImages && typeof eventDoc.dateImages === 'object') {
+          const dStrPadded = parsedDate;
+          const parts = parsedDate.split('-');
+          const dStrNoPad = parts.length === 3 ? `${parts[0]}-${parseInt(parts[1], 10)}-${parseInt(parts[2], 10)}` : '';
+          const mdPadded = parts.length === 3 ? `${parts[1]}-${parts[2]}` : '';
+          const mdNoPad = parts.length === 3 ? `${parseInt(parts[1], 10)}-${parseInt(parts[2], 10)}` : '';
+
+          specificImg = eventDoc.dateImages[dStrPadded] || 
+                        (dStrNoPad ? eventDoc.dateImages[dStrNoPad] : '') || 
+                        (mdPadded ? eventDoc.dateImages[mdPadded] : '') || 
+                        (mdNoPad ? eventDoc.dateImages[mdNoPad] : '');
+        }
+
+        image = specificImg || eventDoc.socialShareImage || eventDoc.imageUrl || eventDoc.image || eventDoc.img || image;
+
+        // Fallback to tag-based default if defined
+        if ((!image || image === DEFAULT_SITE_THUMBNAIL) && eventDoc.tags) {
+          const tagStr = Array.isArray(eventDoc.tags) ? eventDoc.tags.join(" ") : String(eventDoc.tags);
+          const tagLower = tagStr.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          if (tagLower.includes("malhado") || tagLower.includes("hardplay") || tagLower.includes("musculo") || tagLower.includes("fit")) {
+            image = "/images/@rgbarclub-agenda-hardplay.webp";
+          } else if (tagLower.includes("executivo") || tagLower.includes("hunter")) {
+            image = "/images/@rgbarclub-agenda-thehunters.webp";
+          } else if (tagLower.includes("gang")) {
+            image = "/images/@rgbarclub-agenda-gangbang.webp";
+          } else if (tagLower.includes("blind")) {
+            image = "/images/@rgbarclub-agenda-blindcontrol.webp";
+          } else if (tagLower.includes("piss")) {
+            image = "/images/@rgbarclub-agenda-pissparty.webp";
+          } else if (tagLower.includes("leather")) {
+            image = "/media/wix_1781725028457_0pxwef.jpeg";
+          }
+        }
       }
     } else if (isGuide) {
       const slug = req.params.slug;
@@ -11131,9 +11188,9 @@ app.get([
       });
 
       if (guideDoc) {
-        title = guideDoc.title ? `${guideDoc.title} | RG Bar Club` : title;
-        description = guideDoc.seoDescription || guideDoc.excerpt || (guideDoc.content ? guideDoc.content.replace(/<[^>]*>/g, '').substring(0, 160) : description);
-        image = guideDoc.imageUrl || guideDoc.image || image;
+        title = guideDoc.socialShareTitle || guideDoc.title ? `${guideDoc.socialShareTitle || guideDoc.title} | RG Bar Club` : title;
+        description = guideDoc.socialShareDesc || guideDoc.seoDescription || guideDoc.excerpt || (guideDoc.content ? guideDoc.content.replace(/<[^>]*>/g, '').substring(0, 160) : description);
+        image = guideDoc.socialShareImage || guideDoc.imageUrl || guideDoc.image || image;
       }
     } else if (isProduct) {
       const productId = (req.params.id || req.query.product || req.query.p) as string;
@@ -11150,6 +11207,16 @@ app.get([
       }
     }
 
+    // Ensure absolute image URL for external social network scrapers (WhatsApp, Facebook, Twitter, Telegram, etc.)
+    if (image && !image.startsWith("http://") && !image.startsWith("https://")) {
+      const host = req.get("host") || "rgbarclub.com.br";
+      const cleanImg = image.startsWith("/") ? image : `/${image}`;
+      image = `https://${host}${cleanImg}`;
+    }
+    if (!image) {
+      image = DEFAULT_SITE_THUMBNAIL;
+    }
+
     const indexPath = process.env.NODE_ENV === "production" 
       ? path.join(process.cwd(), "dist", "index.html") 
       : path.join(process.cwd(), "index.html");
@@ -11161,9 +11228,11 @@ app.get([
     let html = fs.readFileSync(indexPath, "utf-8");
 
     // Clean up any existing tags to prevent duplicates
-    html = html.replace(/<meta property="og:[^>]*>/g, "");
-    html = html.replace(/<meta name="twitter:[^>]*>/g, "");
-    html = html.replace(/<title>[^<]*<\/title>/g, "");
+    html = html.replace(/<meta property="og:[^>]*>/gi, "");
+    html = html.replace(/<meta name="og:[^>]*>/gi, "");
+    html = html.replace(/<meta property="twitter:[^>]*>/gi, "");
+    html = html.replace(/<meta name="twitter:[^>]*>/gi, "");
+    html = html.replace(/<title>[^<]*<\/title>/gi, "");
 
     // Inject meta tags
     const metaTags = `
@@ -11171,8 +11240,14 @@ app.get([
     <meta property="og:title" content="${title.replace(/"/g, '&quot;')}" />
     <meta property="og:description" content="${description.replace(/"/g, '&quot;').substring(0, 300)}" />
     <meta property="og:image" content="${image}" />
+    <meta property="og:image:secure_url" content="${image}" />
+    <meta property="og:image:type" content="${image.endsWith('.png') ? 'image/png' : image.endsWith('.webp') ? 'image/webp' : 'image/jpeg'}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:url" content="${url}" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="RG Bar Club" />
+    <meta property="og:locale" content="pt_BR" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${title.replace(/"/g, '&quot;')}" />
     <meta name="twitter:description" content="${description.replace(/"/g, '&quot;').substring(0, 300)}" />

@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { Check, Plus, MapPin, Info, TwitterLogo, WhatsappLogo } from '@phosphor-icons/react';
+import { Check, Plus, MapPin, Info, TwitterLogo, WhatsappLogo, FacebookLogo, CopySimple, ShareNetwork } from '@phosphor-icons/react';
 import { SEO } from '../components/seo/SEO';
 import { useTranslation } from '../contexts/LanguageContext';
 import { sanitizeImageUrl } from '../utils/imageUtils';
@@ -98,6 +98,35 @@ export function EventDetails() {
   const [socialProof, setSocialProof] = useState<number>(0);
   const [countdown, setCountdown] = useState<string>('');
   const [hasStarted, setHasStarted] = useState<boolean>(false);
+  const [copied, setCopied] = useState<boolean>(false);
+
+  const shareUrl = typeof window !== 'undefined' ? window.location.href.split('#')[0] : `https://rgbarclub.com.br/agenda/evento/${slug || id}`;
+
+  const handleCopyLink = async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 3000);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: event?.title || 'RG Bar Club',
+          text: `🔥 Confira ${event?.title} no RG Bar Club!`,
+          url: shareUrl
+        });
+      } catch (err) {}
+    } else {
+      handleCopyLink();
+    }
+  };
   const [adminFee, setAdminFee] = useState<number>(3);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
   const [eventConfig, setEventConfig] = useState<any>(null);
@@ -558,7 +587,10 @@ export function EventDetails() {
     return `${formatTimeItem(start)} às ${formatTimeItem(end)}`;
   };
 
-  const resolvedEventImage = sanitizeImageUrl((passedDate && (event as any).dateImages?.[passedDate]) || (event as any).socialShareImage || event.imageUrl);
+  const rawEventImg = sanitizeImageUrl((passedDate && (event as any).dateImages?.[passedDate]) || (event as any).socialShareImage || event.imageUrl);
+  const resolvedEventImage = rawEventImg 
+    ? (rawEventImg.startsWith('http') ? rawEventImg : (typeof window !== 'undefined' ? `${window.location.origin}${rawEventImg.startsWith('/') ? '' : '/'}${rawEventImg}` : `https://rgbarclub.com.br${rawEventImg.startsWith('/') ? '' : '/'}${rawEventImg}`))
+    : "https://static.wixstatic.com/media/02c8e0_c9f64999485248aba58a64d3019b14cf~mv2.png";
 
   return (
     <div className="min-h-screen w-full bg-[#030303] text-white overflow-x-hidden -mt-20 md:mt-0 pt-0 md:pt-0">
@@ -778,6 +810,68 @@ export function EventDetails() {
            <Link to="/regras" className="w-full flex items-center justify-center gap-3 border border-rg-orange/30 hover:border-rg-orange bg-rg-orange/5 hover:bg-rg-orange text-rg-orange hover:text-black font-alfa py-5 uppercase tracking-widest transition-all duration-300 shadow-lg">
               <i className="ph ph-scroll text-2xl"></i> Ler Regras do Clube
            </Link>
+        </div>
+
+        {/* Social Share Box */}
+        <div className="bg-[#080808] border border-white/10 p-6 md:p-8 relative overflow-hidden shadow-2xl mt-2 group hover:border-rg-orange/30 transition-colors">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-white/5 pb-4">
+             <div className="flex items-center gap-3">
+                <ShareNetwork size={28} weight="bold" className="text-rg-orange" />
+                <div>
+                   <h3 className="font-alfa text-xl md:text-2xl text-white uppercase tracking-wider">Compartilhar Evento</h3>
+                   <p className="font-barlow text-gray-400 text-sm">Convide seus amigos e parceiros para curtir este evento no RG Bar Club.</p>
+                </div>
+             </div>
+             {copied && (
+               <span className="inline-flex items-center gap-2 bg-[#39b54a]/20 border border-[#39b54a] text-[#39b54a] font-oswald text-xs uppercase px-3 py-1.5 rounded-sm tracking-widest animate-pulse">
+                 <Check size={16} weight="bold" /> Link Copiado!
+               </span>
+             )}
+          </div>
+          
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+             {/* WhatsApp */}
+             <a
+               href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`🔥 Confira ${event.title} no RG Bar Club!\n${shareUrl}`)}`}
+               target="_blank"
+               rel="noopener noreferrer"
+               className="flex items-center justify-center gap-2.5 bg-[#25D366]/10 hover:bg-[#25D366] text-[#25D366] hover:text-black border border-[#25D366]/30 hover:border-[#25D366] p-3.5 rounded-sm font-oswald uppercase tracking-wider text-sm transition-all duration-300 font-semibold shadow-md"
+             >
+                <WhatsappLogo size={22} weight="fill" />
+                <span>WhatsApp</span>
+             </a>
+
+             {/* Facebook */}
+             <a
+               href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+               target="_blank"
+               rel="noopener noreferrer"
+               className="flex items-center justify-center gap-2.5 bg-[#1877F2]/10 hover:bg-[#1877F2] text-[#1877F2] hover:text-white border border-[#1877F2]/30 hover:border-[#1877F2] p-3.5 rounded-sm font-oswald uppercase tracking-wider text-sm transition-all duration-300 font-semibold shadow-md"
+             >
+                <FacebookLogo size={22} weight="fill" />
+                <span>Facebook</span>
+             </a>
+
+             {/* Twitter / X */}
+             <a
+               href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(`🔥 ${event.title} no RG Bar Club`)}`}
+               target="_blank"
+               rel="noopener noreferrer"
+               className="flex items-center justify-center gap-2.5 bg-white/5 hover:bg-white text-white hover:text-black border border-white/20 hover:border-white p-3.5 rounded-sm font-oswald uppercase tracking-wider text-sm transition-all duration-300 font-semibold shadow-md"
+             >
+                <TwitterLogo size={22} weight="fill" />
+                <span>Twitter / X</span>
+             </a>
+
+             {/* Copiar Link */}
+             <button
+               onClick={handleCopyLink}
+               className="flex items-center justify-center gap-2.5 bg-rg-orange/10 hover:bg-rg-orange text-rg-orange hover:text-black border border-rg-orange/30 hover:border-rg-orange p-3.5 rounded-sm font-oswald uppercase tracking-wider text-sm transition-all duration-300 font-semibold shadow-md"
+             >
+                <CopySimple size={22} weight="bold" />
+                <span>{copied ? 'Copiado!' : 'Copiar Link'}</span>
+             </button>
+          </div>
         </div>
 
         {/* Location & Notices Container */}

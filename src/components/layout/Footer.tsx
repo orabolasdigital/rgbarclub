@@ -61,7 +61,7 @@ export function Footer() {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
     "name": "RG Bar Club",
-    "image": "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png",
+    "image": "https://static.wixstatic.com/media/02c8e0_c9f64999485248aba58a64d3019b14cf~mv2.png",
     "@id": "https://rgbarclub.com.br",
     "url": "https://rgbarclub.com.br",
     "telephone": "+5511926596659",

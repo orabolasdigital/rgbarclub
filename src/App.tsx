@@ -233,6 +233,16 @@ export default function App() {
                     <EventDetails />
                   </ProtectedRoute>
                 } />
+                <Route path="/eventos/:slug" element={
+                  <ProtectedRoute pageKey="Agenda">
+                    <EventDetails />
+                  </ProtectedRoute>
+                } />
+                <Route path="/eventos/:id" element={
+                  <ProtectedRoute pageKey="Agenda">
+                    <EventDetails />
+                  </ProtectedRoute>
+                } />
                 
                 <Route path="/locacao" element={
                   <ProtectedRoute pageKey="Locacao">

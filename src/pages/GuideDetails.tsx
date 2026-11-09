@@ -419,7 +419,7 @@ export function GuideDetails() {
 
   const metaTitle = (guide as any).socialShareTitle || guide.seoTitle || `${guide.title} | Curiosidades RG Bar Club`;
   const metaDesc = (guide as any).socialShareDesc || guide.seoDescription || guide.excerpt || `Conheça mais sobre ${guide.title} no RG Bar Club.`;
-  const metaImage = (guide as any).socialShareImage || guide.imageUrl || "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png";
+  const metaImage = (guide as any).socialShareImage || guide.imageUrl || "https://static.wixstatic.com/media/02c8e0_c9f64999485248aba58a64d3019b14cf~mv2.png";
   const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
   const readingTime = Math.max(1, Math.ceil((guide.content || '').length / 1000));
 

@@ -36,13 +36,16 @@ export const SEO: React.FC<SEOProps> = ({
   const defaultTitle = metaEnv.VITE_SEO_TITLE || "RG Bar Club | O Melhor Clube Gay Masculino, Bar Naturista e Espaço de Fetiches de São Paulo";
   const defaultDesc = metaEnv.VITE_SEO_DESCRIPTION || "O RG Bar Club é o melhor clube gay masculino de São Paulo e o único bar de fetiches extremos do Brasil (fisting com slings, pissing, pig, sport gear, leather, BDSM, naturismo/nudez). A principal referência de vida noturna para São Paulo, todo o Brasil e turistas internacionais (gringos) na Vila Mariana.";
   const defaultKeywords = metaEnv.VITE_SEO_KEYWORDS || "melhor clube gay são paulo, melhor bar naturista são paulo, clube gay masculino sp, bar de cueca sp, noites de fetiche são paulo, vida noturna gay sp, fisting club brazil, fisting slings sp, pissing party sp, pig kink brazil, sport gear sp, all leather sp, the rhinos club alternativa, the mens club sp, eagle club sp, clube 269 sp, chilli pepper sp, dedalos bar sp, voluptas sp, gringos fetiche sp, gay tourism sao paulo, vila mariana, barbearia gay sp, massagem masculina sp";
-  const defaultImage = metaEnv.VITE_SEO_IMAGE || "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png";
+  const defaultImage = metaEnv.VITE_SEO_IMAGE || "https://static.wixstatic.com/media/02c8e0_c9f64999485248aba58a64d3019b14cf~mv2.png";
   const defaultUrl = metaEnv.VITE_SEO_URL || (typeof window !== 'undefined' ? window.location.origin : "https://rgbarclub.com.br");
 
   const activeTitle = title || defaultTitle;
   const activeDesc = description || defaultDesc;
   const activeKeywords = keywords || defaultKeywords;
-  const activeImage = image || defaultImage;
+  const rawImage = image || defaultImage;
+  const activeImage = rawImage.startsWith('http') 
+    ? rawImage 
+    : (typeof window !== 'undefined' ? `${window.location.origin}${rawImage.startsWith('/') ? '' : '/'}${rawImage}` : `https://rgbarclub.com.br${rawImage.startsWith('/') ? '' : '/'}${rawImage}`);
   const activeUrl = url || defaultUrl;
 
   const fullTitle = activeTitle === defaultTitle ? activeTitle : `${activeTitle} | RG Bar Club`;
@@ -89,7 +92,7 @@ export const SEO: React.FC<SEOProps> = ({
         },
         "image": [
           activeImage,
-          "https://static.wixstatic.com/media/02c8e0_c90f85f3ee824087b9ceecf8f898c700~mv2.png"
+          "https://static.wixstatic.com/media/02c8e0_c9f64999485248aba58a64d3019b14cf~mv2.png"
         ],
         "description": activeDesc,
         "telephone": "+55-11-92659-6659",
@@ -280,6 +283,10 @@ export const SEO: React.FC<SEOProps> = ({
       <meta property="og:title" content={finalOgTitle} />
       <meta property="og:description" content={finalOgDescription} />
       <meta property="og:image" content={activeImage} />
+      <meta property="og:image:secure_url" content={activeImage} />
+      <meta property="og:image:type" content={activeImage.endsWith('.png') ? 'image/png' : activeImage.endsWith('.webp') ? 'image/webp' : 'image/jpeg'} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
       <meta property="og:image:alt" content={finalOgTitle} />
       <meta property="og:site_name" content="RG Bar Club" />
       <meta property="og:locale" content="pt_BR" />
