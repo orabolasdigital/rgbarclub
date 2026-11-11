@@ -598,7 +598,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       }
       const code = armario.codigoSite || armario.codigoVoucher || '';
       setCodigoSite(code);
-      setView('ingresso');
+      
+      const hasPhoneRes = !!(whatsappRes && whatsappRes.replace(/\D/g, '').length >= 10);
+      const hasCpfRes = !!(armario.clienteCpf && (armario.clienteCpf.replace(/\D/g, '').length >= 11 || armario.clienteCpf.trim().length >= 4));
+
+      if (hasPhoneRes || hasCpfRes) {
+        setView('ingresso');
+      } else {
+        setView('confirm_client');
+      }
 
       if (code) {
         fetchReservaDetails(code);
@@ -960,9 +968,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     setFormErrors({});
 
     const cleanW = (cli.whatsapp || cli.telefone || cli.phone || '').replace(/\D/g, '');
-    const cleanE = (cli.email || '').trim();
     const cleanC = (cli.cpf || cli.documento || '').replace(/\D/g, '');
-    const hasContactInfo = (cleanW.length >= 8) || (cleanE.length >= 5 && cleanE.includes('@')) || (cleanC.length >= 8);
+    const hasValidPhone = cleanW.length >= 10;
+    const hasValidCpf = cleanC.length >= 11 || (docType === 'passaporte' && cleanC.length >= 4);
 
     if (isVipVitalicio(cli)) {
       setTipoIngresso('vip');
@@ -972,7 +980,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       setSubTipoVip('convidado');
     }
 
-    if (hasContactInfo) {
+    // Regra estrita: Se o contato não possuir WhatsApp nem CPF cadastrado, obrigatório abrir confirm_client
+    if (hasValidPhone || hasValidCpf) {
       setView('ingresso');
     } else {
       setView('confirm_client');
@@ -1001,11 +1010,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const hasEmail = !!email.trim();
     const hasCpf = !!cpf.trim();
 
-    if (!hasPhone && !hasEmail && !hasCpf) {
-      errors.whatsapp = "Preencha WhatsApp, E-mail ou CPF";
-      errors.email = "Preencha WhatsApp, E-mail ou CPF";
-      errors.cpf = "Preencha WhatsApp, E-mail ou CPF";
-      errors.general = "É expressamente obrigatório cadastrar o cliente com um WhatsApp válido, E-mail válido ou Documento/CPF válido. Não é permitido adicionar apenas o nome!";
+    if (!hasPhone && !hasCpf) {
+      errors.whatsapp = "Preencha WhatsApp ou CPF";
+      errors.cpf = "Preencha WhatsApp ou CPF";
+      errors.general = "É expressamente obrigatório cadastrar o cliente com WhatsApp ou CPF válido para abrir comanda!";
     }
 
     let phoneValidation = { isValid: true, message: '', formatted: '' };
@@ -1139,9 +1147,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const hasEmail = !!email.trim();
     const hasCpf = !!cpf.trim();
 
-    if (!hasPhone && !hasEmail && !hasCpf) {
+    if (!hasPhone && !hasCpf) {
       setFormErrors({
-        general: "É expressamente obrigatório confirmar pelo menos um dado de contato ou documento (WhatsApp, E-mail ou CPF) para prosseguir."
+        general: "É expressamente obrigatório informar o WhatsApp ou o CPF do cliente para poder avançar e abrir a comanda."
       });
       return;
     }
@@ -1243,8 +1251,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         await updateDoc(doc(db, 'crm_contatos', selectedClient.id), {
           nome: formattedNome,
           sobrenome: formattedSobrenome,
+          name: fullName,
           whatsapp: formattedPhone,
+          telefone: formattedPhone,
+          phone: formattedPhone,
           email: formattedEmail,
+          cpf: formattedCpf,
           documento: formattedCpf,
           updatedAt: new Date().toISOString()
         });
@@ -1252,6 +1264,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         await updateDoc(doc(db, 'leads', selectedClient.id), {
           name: fullName,
           whatsapp: formattedPhone,
+          telefone: formattedPhone,
           email: formattedEmail,
           cpf: formattedCpf,
           documento: formattedCpf,
@@ -1261,7 +1274,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       setSelectedClient({
         ...selectedClient,
         name: fullName,
+        nome: formattedNome,
+        sobrenome: formattedSobrenome,
         whatsapp: formattedPhone,
+        telefone: formattedPhone,
+        phone: formattedPhone,
         email: formattedEmail,
         cpf: formattedCpf,
         documento: formattedCpf
@@ -1478,8 +1495,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        return;
      }
 
-     if (!clientPhone && !clientEmail && !clientCpf) {
-       alert("Erro de validação: É obrigatório confirmar pelo menos WhatsApp, E-mail ou CPF do cliente antes de abrir a comanda e o armário.");
+     const hasValidPhoneEntry = !!(clientPhone && clientPhone.replace(/\D/g, '').length >= 10);
+     const hasValidCpfEntry = !!(clientCpf && (clientCpf.replace(/\D/g, '').length >= 11 || (docType === 'passaporte' && clientCpf.trim().length >= 4)));
+
+     if (!hasValidPhoneEntry && !hasValidCpfEntry) {
+       alert("Erro de validação: Este contato não possui WhatsApp nem CPF cadastrado. Informe obrigatoriamente o WhatsApp ou o CPF para poder avançar e abrir a comanda!");
        setView('confirm_client');
        return;
      }
@@ -1666,12 +1686,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        return;
     }
 
-    // Exigência estrita: O cliente deve possuir Nome e pelo menos WhatsApp, E-mail ou CPF válido!
-    const hasPhoneVal = !!(clienteWhatsapp && clienteWhatsapp.trim());
-    const hasEmailVal = !!(clienteEmail && clienteEmail.trim());
-    const hasCpfVal = !!(clienteCpf && clienteCpf.trim());
-    if (!hasPhoneVal && !hasEmailVal && !hasCpfVal) {
-       alert("ERRO CRÍTICO: É expressamente obrigatório que o cliente possua pelo menos um dado de contato válido (WhatsApp, E-mail ou Documento/CPF). Não é permitido abrir comanda apenas com o nome!");
+    // Exigência estrita: O cliente deve possuir Nome e pelo menos WhatsApp ou CPF válido!
+    const hasPhoneVal = !!(clienteWhatsapp && clienteWhatsapp.replace(/\D/g, '').length >= 10);
+    const hasCpfVal = !!(clienteCpf && (clienteCpf.replace(/\D/g, '').length >= 11 || clienteCpf.trim().length >= 4));
+    if (!hasPhoneVal && !hasCpfVal) {
+       alert("ERRO CRÍTICO: É expressamente obrigatório que o cliente possua WhatsApp ou CPF/Documento cadastrado. Não é permitido abrir comanda sem um desses dados!");
        return;
     }
 
@@ -2180,9 +2199,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   <button type="button" onClick={() => { setFormErrors({}); setView('search'); }} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
                   <button 
                     type="submit" 
-                    disabled={isCheckingDuplicates || !nome.trim() || (!whatsapp.trim() && !email.trim() && !cpf.trim())}
+                    disabled={isCheckingDuplicates || !nome.trim() || (!whatsapp.replace(/\D/g, '').length && !cpf.replace(/\D/g, '').length)}
                     className={`flex-1 font-oswald font-bold text-lg uppercase py-3 rounded transition-all flex items-center justify-center gap-2 ${
-                      nome.trim() && (whatsapp.trim() || email.trim() || cpf.trim())
+                      nome.trim() && (whatsapp.replace(/\D/g, '').length >= 10 || cpf.replace(/\D/g, '').length >= 11 || (docType === 'passaporte' && cpf.trim().length >= 4))
                         ? 'bg-[#ff4d00] text-black hover:bg-white cursor-pointer shadow-[0_0_15px_rgba(255,77,0,0.4)]'
                         : 'bg-white/10 text-gray-500 cursor-not-allowed opacity-50'
                     }`}
@@ -2191,13 +2210,24 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   </button>
                </div>
                <p className="text-[11px] text-gray-400 font-barlow italic text-center mt-2">
-                  * É obrigatório informar o Nome e pelo menos 1 contato válido (WhatsApp, E-mail ou CPF/Passaporte). Cadastros com dados repetidos de outros clientes não são permitidos.
+                  * É obrigatório informar o Nome e pelo menos WhatsApp ou CPF/Documento para abrir comanda.
                </p>
             </form>
           )}
 
           {view === 'confirm_client' && (
             <form onSubmit={handleConfirmClient} className="space-y-4">
+                {(!whatsapp.replace(/\D/g, '').length && !cpf.replace(/\D/g, '').length) && (
+                   <div className="bg-amber-500/20 border-2 border-amber-500/60 p-4 rounded-lg flex items-center gap-3 text-amber-300 font-barlow text-sm font-semibold shadow-xl animate-fadeIn">
+                      <span className="text-2xl">⚠️</span>
+                      <div>
+                         <p className="font-oswald uppercase tracking-wider text-amber-400 font-bold text-base">Contato Sem WhatsApp e Sem CPF</p>
+                         <p className="text-gray-200 text-xs mt-0.5">
+                            Este contato não possui <strong>WhatsApp</strong> nem <strong>CPF</strong> cadastrado. É <strong>obrigatório</strong> informar pelo menos um desses dados para prosseguir e abrir a comanda.
+                         </p>
+                      </div>
+                   </div>
+                )}
                 {duplicateClientMatch && (
                    <div className="bg-amber-500/15 border-2 border-amber-500/60 p-4 rounded-lg flex flex-col gap-3 shadow-xl animate-fadeIn">
                       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -2325,9 +2355,9 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   <button type="button" onClick={() => { setFormErrors({}); setView('search'); }} className="flex-1 bg-white/5 text-white font-oswald uppercase tracking-widest py-3 rounded hover:bg-white/10 transition-colors">Voltar</button>
                   <button 
                     type="submit" 
-                    disabled={isCheckingDuplicates || !nome.trim() || (!whatsapp.trim() && !email.trim() && !cpf.trim())}
+                    disabled={isCheckingDuplicates || !nome.trim() || (!whatsapp.replace(/\D/g, '').length && !cpf.replace(/\D/g, '').length)}
                     className={`flex-1 font-oswald font-bold text-lg uppercase py-3 rounded transition-all flex items-center justify-center gap-2 ${
-                      nome.trim() && (whatsapp.trim() || email.trim() || cpf.trim())
+                      nome.trim() && (whatsapp.replace(/\D/g, '').length >= 10 || cpf.replace(/\D/g, '').length >= 11 || (docType === 'passaporte' && cpf.trim().length >= 4))
                         ? 'bg-[#ff4d00] text-black hover:bg-white cursor-pointer shadow-[0_0_15px_rgba(255,77,0,0.4)]'
                         : 'bg-white/10 text-gray-500 cursor-not-allowed opacity-50'
                     }`}
@@ -2336,7 +2366,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                   </button>
                </div>
                <p className="text-[11px] text-gray-400 font-barlow italic text-center mt-2">
-                  * É obrigatório confirmar o Nome e pelo menos 1 contato válido (WhatsApp, E-mail ou CPF/Passaporte). Cadastros com dados repetidos de outros clientes não são permitidos.
+                  * É obrigatório confirmar o Nome e pelo menos WhatsApp ou CPF para abrir a comanda.
                </p>
             </form>
           )}
