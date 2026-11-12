@@ -72,7 +72,8 @@ export function isBlacklistedOrStaff(contact: { nome?: string; email?: string; w
     'vip@rgbarclub.com.br',
     'victorlamotta@hotmail.com',
     'simplyeidi@yahoo.com',
-    'simplyeidi@gmail.com'
+    'simplyeidi@gmail.com',
+    'marcos@multimaxmkt.com.br'
   ];
 
   if (emailLower && blockedEmails.some(be => emailLower.includes(be))) {
@@ -6382,7 +6383,8 @@ const SERVER_BLOCKED_EMAILS = [
   'naouestrada@gmail.com',
   'victorlamotta@hotmail.com',
   'simplyeidi@yahoo.com',
-  'simplyeidi@gmail.com'
+  'simplyeidi@gmail.com',
+  'marcos@multimaxmkt.com.br'
 ];
 
 const SERVER_BLOCKED_PHONES = [
@@ -6415,7 +6417,7 @@ function isBlockedCustomer(data: { email?: string; phone?: string; whatsapp?: st
     if (SERVER_BLOCKED_EMAILS.some(e => email === e || email.includes(e))) {
       return { blocked: true, reason: "E-mail bloqueado para operações no sistema." };
     }
-    if (email.includes('jornalistarogeraugusto') || email.includes('jornalisstarogeraugusto') || email.includes('simplyeidi')) {
+    if (email.includes('jornalistarogeraugusto') || email.includes('jornalisstarogeraugusto') || email.includes('simplyeidi') || email.includes('multimaxmkt')) {
       return { blocked: true, reason: "E-mail bloqueado para operações no sistema." };
     }
   }
@@ -9592,6 +9594,7 @@ const BLOCKED_INVALID_EMAILS = new Set([
   'causa@usp.br',
   'coelhogustav@gmail.com',
   'comissariomarcosherwig@gmail.com',
+  'marcos@multimaxmkt.com.br',
   'danibotelho101223@gmail.com',
   'danielapolloh869@icloud.com',
   'delcigomes88@gmail.com',

@@ -262,7 +262,8 @@ export const BLOCKED_EMAILS = [
   'jornalisstarogeraugusto@hotmail.com',
   'victorlamotta@hotmail.com',
   'simplyeidi@yahoo.com',
-  'simplyeidi@gmail.com'
+  'simplyeidi@gmail.com',
+  'marcos@multimaxmkt.com.br'
 ];
 
 export function isBlockedEmail(email: string): boolean {
@@ -271,7 +272,7 @@ export function isBlockedEmail(email: string): boolean {
   if (BLOCKED_EMAILS.includes(clean)) return true;
   if (clean.startsWith('andergomessp@') || clean.startsWith('andergomes.sp@') || clean.startsWith('andersogmesx@') || clean.startsWith('andergomesx@')) return true;
   if (clean.startsWith('rgbarclub') && clean.includes('@')) return true;
-  if (clean.includes('jornalistarogeraugusto') || clean.includes('jornalisstarogeraugusto') || clean.includes('victorlamotta') || clean.includes('simplyeidi')) return true;
+  if (clean.includes('jornalistarogeraugusto') || clean.includes('jornalisstarogeraugusto') || clean.includes('victorlamotta') || clean.includes('simplyeidi') || clean.includes('multimaxmkt')) return true;
   return false;
 }
 

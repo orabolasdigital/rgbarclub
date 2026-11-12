@@ -71,7 +71,8 @@ export function isBlacklistedOrStaff(contact: { nome?: string; email?: string; w
     'vip@rgbarclub.com.br',
     'victorlamotta@hotmail.com',
     'simplyeidi@yahoo.com',
-    'simplyeidi@gmail.com'
+    'simplyeidi@gmail.com',
+    'marcos@multimaxmkt.com.br'
   ];
 
   if (emailLower && blockedEmails.some(be => emailLower.includes(be))) {

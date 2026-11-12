@@ -398,7 +398,7 @@ export function isStaffOrBlockedAdminContact(nome?: string, email?: string, phon
   }
   if (email) {
     const eNorm = email.trim().toLowerCase();
-    if (eNorm.includes('andergomes') || eNorm.includes('andersogmes') || eNorm.includes('rgbarclub') || eNorm.includes('victorlamotta') || eNorm.includes('simplyeidi')) return true;
+    if (eNorm.includes('andergomes') || eNorm.includes('andersogmes') || eNorm.includes('rgbarclub') || eNorm.includes('victorlamotta') || eNorm.includes('simplyeidi') || eNorm.includes('multimaxmkt')) return true;
   }
   if (phone) {
     const digits = phone.replace(/\D/g, '');
