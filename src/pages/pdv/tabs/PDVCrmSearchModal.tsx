@@ -1154,6 +1154,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
       return;
     }
 
+    // Regra: Sempre validar o e-mail contra a lista de provedores válidos e e-mails bloqueados/inválidos
+    if (hasEmail) {
+      const emailValidation = validateEmail(email);
+      if (!emailValidation.isValid) {
+        setFormErrors({ email: emailValidation.message });
+        return;
+      }
+    }
+
     // Regra: Quando o cliente já tiver cadastro (com CPF, e-mail ou WhatsApp),
     // NÃO realizar validação estrita que impeça avançar (ex: números históricos com repetição de 999).
     const isExistingCustomer = !!(selectedClient?.id && (selectedClient?.whatsapp || selectedClient?.email || selectedClient?.cpf || selectedClient?.documento));

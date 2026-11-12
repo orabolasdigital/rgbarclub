@@ -9595,6 +9595,15 @@ const BLOCKED_INVALID_EMAILS = new Set([
   'coelhogustav@gmail.com',
   'comissariomarcosherwig@gmail.com',
   'marcos@multimaxmkt.com.br',
+  'isaacporpinobraz@yahoo.com',
+  'adrianonegreiros@icloud.com',
+  'guztavosilva@icloud.com',
+  'smauelsme@hormail.com',
+  'leandrocarmostro@gmail.com',
+  'kayguy97@gmail.com',
+  'carlos.pirespanzarini@gmail.com',
+  'gabriel.albiere91@gmail.com',
+  'costamarron076@gmail.com',
   'danibotelho101223@gmail.com',
   'danielapolloh869@icloud.com',
   'delcigomes88@gmail.com',
@@ -9760,9 +9769,15 @@ async function verifyEmailDeliverability(rawEmail: string): Promise<{
       };
     }
 
-    // Provedores comuns validados, domínios personalizados e corporativos também são aceitos
+    // 2. Validação de provedor/servidor de e-mail autorizado
+    if (!ALLOWED_EMAIL_DOMAINS.has(domain)) {
+      return {
+        valid: false,
+        reason: "Provedor de e-mail não válido. Por favor, utilize um e-mail Gmail ou similar (Outlook, Hotmail, Yahoo, iCloud)."
+      };
+    }
 
-    // 2. Bloqueio de domínios descartáveis/temporários
+    // 3. Bloqueio de domínios descartáveis/temporários
     if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
       return {
         valid: false,
@@ -9770,7 +9785,7 @@ async function verifyEmailDeliverability(rawEmail: string): Promise<{
       };
     }
 
-    // 3. Verificação de existência do servidor de e-mail (DNS MX Records)
+    // 4. Verificação de existência do servidor de e-mail (DNS MX Records)
     // Permite saber se o domínio existe e aceita mensagens sem incomodar o usuário com códigos extras
     const hasMx = await new Promise<boolean>((resolve) => {
       const timeout = setTimeout(() => resolve(true), 3500); // Fail-open rápido se DNS demorar

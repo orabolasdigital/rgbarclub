@@ -263,7 +263,16 @@ export const BLOCKED_EMAILS = [
   'victorlamotta@hotmail.com',
   'simplyeidi@yahoo.com',
   'simplyeidi@gmail.com',
-  'marcos@multimaxmkt.com.br'
+  'marcos@multimaxmkt.com.br',
+  'isaacporpinobraz@yahoo.com',
+  'adrianonegreiros@icloud.com',
+  'guztavosilva@icloud.com',
+  'smauelsme@hormail.com',
+  'leandrocarmostro@gmail.com',
+  'kayguy97@gmail.com',
+  'carlos.pirespanzarini@gmail.com',
+  'gabriel.albiere91@gmail.com',
+  'costamarron076@gmail.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {
@@ -549,7 +558,7 @@ export function validateEmail(email: string): { isValid: boolean; message: strin
   if (!isAllowedEmailDomain(domain)) {
     return { 
       isValid: false, 
-      message: 'O servidor de e-mail não é válido. Provedores aceitos: Gmail, Outlook, Hotmail, Yahoo, iCloud, UOL, BOL, Terra, Globo, iG, Live, MSN ou AOL.', 
+      message: 'Provedor de e-mail não válido. Por favor, utilize um e-mail Gmail ou similar (Outlook, Hotmail, Yahoo, iCloud).', 
       formatted 
     };
   }
