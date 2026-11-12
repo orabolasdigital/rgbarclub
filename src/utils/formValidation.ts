@@ -272,7 +272,8 @@ export const BLOCKED_EMAILS = [
   'kayguy97@gmail.com',
   'carlos.pirespanzarini@gmail.com',
   'gabriel.albiere91@gmail.com',
-  'costamarron076@gmail.com'
+  'costamarron076@gmail.com',
+  'fabriciocardoso2025@putlook.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {

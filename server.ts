@@ -9604,6 +9604,7 @@ const BLOCKED_INVALID_EMAILS = new Set([
   'carlos.pirespanzarini@gmail.com',
   'gabriel.albiere91@gmail.com',
   'costamarron076@gmail.com',
+  'fabriciocardoso2025@putlook.com',
   'danibotelho101223@gmail.com',
   'danielapolloh869@icloud.com',
   'delcigomes88@gmail.com',
