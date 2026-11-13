@@ -273,7 +273,19 @@ export const BLOCKED_EMAILS = [
   'carlos.pirespanzarini@gmail.com',
   'gabriel.albiere91@gmail.com',
   'costamarron076@gmail.com',
-  'fabriciocardoso2025@putlook.com'
+  'fabriciocardoso2025@putlook.com',
+  'hnrqalmada@gmail.com',
+  'tomrufino2018@gmail.com',
+  'arquomedesborges58@gmail.com',
+  'eduardo@gmail.com',
+  'jhon@uol.com.br',
+  'arnaldogula13@gmail.com',
+  'wadsonsmachado@gmail.com',
+  'ocris@gmail.com',
+  'edsongeraldo2025@gmail.com',
+  'jhsnajed@gmail.com',
+  'rosariooliveirarosario0333@gmail.com',
+  'izaquelosblanco@usp.br'
 ];
 
 export function isBlockedEmail(email: string): boolean {
