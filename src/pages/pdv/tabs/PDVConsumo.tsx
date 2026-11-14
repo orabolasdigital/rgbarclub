@@ -52,8 +52,8 @@ import { db } from "../../../lib/firebase";
 import { registrarAuditoria } from '../utils/auditoria';
 
 import { ValidatedInput } from '../../../components/ValidatedInput';
-import { validateName, validatePhone, validateEmail, formatPhone, formatName } from '../../../lib/validations';
-import { arePhonesEquivalent, areEmailsEquivalent, checkStrictContactDuplicate, isVipVitalicio, isStaffOrBlockedAdminContact } from '../../../utils/crm';
+import { validateName, validateSobrenome, validatePhone, validateEmail, validateCPF, formatPhone, formatName, formatCPF } from '../../../lib/validations';
+import { arePhonesEquivalent, areEmailsEquivalent, areCpfsEquivalent, checkStrictContactDuplicate, isVipVitalicio, isStaffOrBlockedAdminContact } from '../../../utils/crm';
 
 export const isIngressoPromoComanda = (cmd: any) => {
   if (!cmd) return false;
@@ -308,6 +308,7 @@ export function PDVConsumo({
   const [editClientSobrenome, setEditClientSobrenome] = useState("");
   const [editClientWhatsapp, setEditClientWhatsapp] = useState("");
   const [editClientEmail, setEditClientEmail] = useState("");
+  const [editClientCpf, setEditClientCpf] = useState("");
   const [editClientErrors, setEditClientErrors] = useState<any>({});
 
   // Trocar Cliente por Contato Cadastrado (CRM)
@@ -1037,175 +1038,251 @@ export function PDVConsumo({
   };
 
   const handleEditClientSubmit = async (e: any) => {
-     e.preventDefault();
-     
-     const errors: any = {};
-     const nameValidation = validateName(editClientNome);
-     if (!nameValidation.isValid) errors.nome = nameValidation.message;
-     
-     let surnameValidation = { isValid: true, message: '', formatted: editClientSobrenome };
-     if (editClientSobrenome.trim()) {
-       surnameValidation = validateName(editClientSobrenome);
-       if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
-     }
+      e.preventDefault();
+      
+      const errors: any = {};
+      const nameValidation = validateName(editClientNome);
+      if (!nameValidation.isValid) errors.nome = nameValidation.message;
+      
+      let surnameValidation = { isValid: true, message: '', formatted: editClientSobrenome };
+      if (!editClientSobrenome || !editClientSobrenome.trim()) {
+        errors.sobrenome = "Sobrenome é obrigatório";
+      } else {
+        surnameValidation = validateSobrenome(editClientSobrenome, editClientNome);
+        if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
+      }
 
-     const hasPhone = !!editClientWhatsapp.trim();
-     const hasEmail = !!editClientEmail.trim();
+      const hasPhone = !!editClientWhatsapp.trim();
+      const hasEmail = !!editClientEmail.trim();
+      const hasCpf = !!editClientCpf.trim();
 
-     if (!hasPhone && !hasEmail && !comanda?.clienteCpf) {
-       errors.whatsapp = "Preencha WhatsApp ou E-mail";
-       errors.email = "Preencha WhatsApp ou E-mail";
-       alert("⚠️ É expressamente necessário cadastrar o cliente com um WhatsApp válido, E-mail válido ou CPF válido. Não é permitido salvar apenas o nome!");
-       setEditClientErrors(errors);
-       return;
-     }
+      if (!hasPhone && !hasEmail && !hasCpf) {
+        errors.whatsapp = "Preencha WhatsApp, E-mail ou CPF";
+        errors.email = "Preencha WhatsApp, E-mail ou CPF";
+        errors.cpf = "Preencha WhatsApp, E-mail ou CPF";
+        alert("⚠️ É expressamente necessário cadastrar o cliente com pelo menos um dado válido: WhatsApp, E-mail ou CPF. Não é permitido salvar apenas o nome!");
+        setEditClientErrors(errors);
+        return;
+      }
 
-     let phoneValidation = { isValid: true, message: '', formatted: '' };
-     if (hasPhone) {
-       phoneValidation = validatePhone(editClientWhatsapp);
-       if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
-     }
+      let phoneValidation = { isValid: true, message: '', formatted: '' };
+      if (hasPhone) {
+        phoneValidation = validatePhone(editClientWhatsapp);
+        if (!phoneValidation.isValid) errors.whatsapp = phoneValidation.message;
+      }
 
-     let emailValidation = { isValid: true, message: '', formatted: '' };
-     if (hasEmail) {
-       emailValidation = validateEmail(editClientEmail);
-       if (!emailValidation.isValid) errors.email = emailValidation.message;
-     }
+      let emailValidation = { isValid: true, message: '', formatted: '' };
+      if (hasEmail) {
+        emailValidation = validateEmail(editClientEmail);
+        if (!emailValidation.isValid) errors.email = emailValidation.message;
+      }
 
-     if (Object.keys(errors).length > 0) {
-       setEditClientErrors(errors);
-       return;
-     }
+      let cpfValidation = { isValid: true, message: '', formatted: '' };
+      if (hasCpf) {
+        cpfValidation = validateCPF(editClientCpf);
+        if (!cpfValidation.isValid) errors.cpf = cpfValidation.message;
+      }
 
-     try {
-        setLoading(true);
-        const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : '';
-        const cleanPhone = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
+      if (Object.keys(errors).length > 0) {
+        setEditClientErrors(errors);
+        return;
+      }
 
-        // 1. Verificar duplicidade em outras comandas abertas
-        const openSnap = await getDocs(query(collection(db, 'comandas'), where('status', '==', 'aberta')));
-        for (const docSnap of openSnap.docs) {
-          if (docSnap.id === comanda.id) continue;
-          const other = docSnap.data();
-          const otherPhone = (other.clienteWhatsapp || '').replace(/\D/g, '');
-          const otherEmail = (other.clienteEmail || '').toLowerCase().trim();
+      try {
+         setLoading(true);
+         const cleanEmail = emailValidation.formatted ? emailValidation.formatted.toLowerCase().trim() : '';
+         const cleanPhone = phoneValidation.formatted ? phoneValidation.formatted.replace(/\D/g, '') : '';
+         const cleanCpf = cpfValidation.formatted ? cpfValidation.formatted.replace(/\D/g, '') : editClientCpf.replace(/\D/g, '');
 
-          if (cleanPhone && otherPhone && arePhonesEquivalent(cleanPhone, otherPhone)) {
-            alert(`⚠️ Não é possível alterar: Já existe outra ficha/comanda aberta (Ativa) no armário ${other.armarioNumero} para "${other.clienteNome}" com este mesmo WhatsApp (${editClientWhatsapp}).`);
-            setLoading(false);
-            return;
-          }
+         // 1. Verificar duplicidade em outras comandas abertas
+         const openSnap = await getDocs(query(collection(db, 'comandas'), where('status', '==', 'aberta')));
+         for (const docSnap of openSnap.docs) {
+           if (docSnap.id === comanda.id) continue;
+           const other = docSnap.data();
+           const otherPhone = (other.clienteWhatsapp || '').replace(/\D/g, '');
+           const otherEmail = (other.clienteEmail || '').toLowerCase().trim();
+           const otherCpf = (other.clienteCpf || '').replace(/\D/g, '');
 
-          if (cleanEmail && otherEmail && areEmailsEquivalent(cleanEmail, otherEmail)) {
-            alert(`⚠️ Não é possível alterar: Já existe outra ficha/comanda aberta (Ativa) no armário ${other.armarioNumero} para "${other.clienteNome}" com este mesmo E-mail (${editClientEmail}).`);
-            setLoading(false);
-            return;
-          }
-        }
-
-        // 2. Verificar duplicidade no CRM/Leads
-        const dupResult = await checkStrictContactDuplicate(
-          { email: cleanEmail, whatsapp: cleanPhone, documento: comanda.clienteCpf },
-          comanda.clienteId
-        );
-        if (dupResult.hasDuplicate) {
-          const existing = dupResult.existingContact;
-          if (existing) {
-            const existingFullName = `${existing.nome || ''} ${existing.sobrenome || ''}`.trim() || existing.name || 'Cliente Cadastrado';
-            const shouldSwitch = window.confirm(
-              `⚠️ ${dupResult.reason || 'Este dado já pertence a outro cliente cadastrado no sistema.'}\n\n` +
-              `👤 Cadastro encontrado no banco: ${existingFullName}\n` +
-              `📞 WhatsApp: ${existing.whatsapp || '-'}\n` +
-              `✉️ E-mail: ${existing.email || '-'}\n\n` +
-              `Deseja VINCULAR a Comanda #${comanda.armarioNumero} diretamente ao cadastro existente de "${existingFullName}"?`
-            );
-            if (shouldSwitch) {
-              await executeSwitchClient({
-                id: existing.id,
-                name: existingFullName,
-                whatsapp: existing.whatsapp || '',
-                email: existing.email || '',
-                cpf: existing.documento || existing.cpf || '',
-                documento: existing.documento || existing.cpf || '',
-                tags: existing.tags || []
-              });
-              return;
-            }
-          } else {
-            alert(`⚠️ Não é possível alterar: ${dupResult.reason || 'Este dado já pertence a outro cliente cadastrado no sistema.'}`);
-          }
-          setLoading(false);
-          return;
-        }
-
-        const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
-        
-        const batch = writeBatch(db);
-        const comandaRef = doc(db, "comandas", comanda.id);
-        
-        batch.update(comandaRef, {
-           clienteNome: fullName,
-           clienteWhatsapp: phoneValidation.formatted || '',
-           clienteEmail: emailValidation.formatted || ''
-        });
-        
-        // Update armário se existir
-        if (comanda.armarioNumero) {
-           const qs = await getDocs(query(collection(db, 'pdv_armarios'), where('numero', '==', comanda.armarioNumero)));
-           if (!qs.empty) {
-              batch.update(doc(db, 'pdv_armarios', qs.docs[0].id), {
-                 clienteNome: fullName,
-                 clienteWhatsapp: phoneValidation.formatted || editClientWhatsapp.trim()
-              });
+           if (cleanPhone && otherPhone && arePhonesEquivalent(cleanPhone, otherPhone)) {
+             alert(`⚠️ Não é possível alterar: Já existe outra ficha/comanda aberta (Ativa) no armário ${other.armarioNumero} para "${other.clienteNome}" com este mesmo WhatsApp (${editClientWhatsapp}).`);
+             setLoading(false);
+             return;
            }
-        }
 
-        // Update no CRM / Leads se tiver clienteId
-        if (comanda.clienteId) {
-           try {
-             const crmRef = doc(db, 'crm_contatos', comanda.clienteId);
-             const crmSnap = await getDoc(crmRef);
-             if (crmSnap.exists()) {
-               batch.update(crmRef, {
-                 nome: nameValidation.formatted,
-                 sobrenome: surnameValidation.formatted,
-                 whatsapp: phoneValidation.formatted || '',
-                 email: emailValidation.formatted || '',
-                 updatedAt: new Date().toISOString()
+           if (cleanEmail && otherEmail && areEmailsEquivalent(cleanEmail, otherEmail)) {
+             alert(`⚠️ Não é possível alterar: Já existe outra ficha/comanda aberta (Ativa) no armário ${other.armarioNumero} para "${other.clienteNome}" com este mesmo E-mail (${editClientEmail}).`);
+             setLoading(false);
+             return;
+           }
+
+           if (cleanCpf && otherCpf && areCpfsEquivalent(cleanCpf, otherCpf)) {
+             alert(`⚠️ Não é possível alterar: Já existe outra ficha/comanda aberta (Ativa) no armário ${other.armarioNumero} para "${other.clienteNome}" com este mesmo CPF (${editClientCpf}).`);
+             setLoading(false);
+             return;
+           }
+         }
+
+         // 2. Verificar duplicidade de contato no CRM/Leads
+         const dupResult = await checkStrictContactDuplicate(
+           { email: cleanEmail, whatsapp: cleanPhone, documento: cleanCpf },
+           comanda.clienteId
+         );
+         if (dupResult.hasDuplicate) {
+           const existing = dupResult.existingContact;
+           if (existing) {
+             const existingFullName = `${existing.nome || ''} ${existing.sobrenome || ''}`.trim() || existing.name || 'Cliente Cadastrado';
+             const shouldSwitch = window.confirm(
+               `⚠️ ${dupResult.reason || 'Este dado já pertence a outro cliente cadastrado no sistema.'}\n\n` +
+               `👤 Cadastro encontrado no banco: ${existingFullName}\n` +
+               `📞 WhatsApp: ${existing.whatsapp || '-'}\n` +
+               `✉️ E-mail: ${existing.email || '-'}\n` +
+               `📄 CPF: ${existing.documento || existing.cpf || '-'}\n\n` +
+               `Deseja VINCULAR a Comanda #${comanda.armarioNumero} diretamente ao cadastro existente de "${existingFullName}"?`
+             );
+             if (shouldSwitch) {
+               await executeSwitchClient({
+                 id: existing.id,
+                 name: existingFullName,
+                 whatsapp: existing.whatsapp || '',
+                 email: existing.email || '',
+                 cpf: existing.documento || existing.cpf || '',
+                 documento: existing.documento || existing.cpf || '',
+                 tags: existing.tags || []
                });
-             } else {
-               const leadRef = doc(db, 'leads', comanda.clienteId);
-               const leadSnap = await getDoc(leadRef);
-               if (leadSnap.exists()) {
-                 batch.update(leadRef, {
-                   name: fullName,
-                   whatsapp: phoneValidation.formatted || '',
-                   email: emailValidation.formatted || '',
-                   updatedAt: new Date().toISOString()
-                 });
-               }
+               return;
              }
-           } catch (eSync) {
-             console.error("Erro ao sincronizar CRM no update:", eSync);
+           } else {
+             alert(`⚠️ Não é possível alterar: ${dupResult.reason || 'Este dado já pertence a outro cliente cadastrado no sistema.'}`);
            }
-        }
-        
-        await batch.commit();
-        
-        setComanda({
-           ...comanda,
-           clienteNome: fullName,
-           clienteWhatsapp: phoneValidation.formatted || editClientWhatsapp.trim(),
-           clienteEmail: emailValidation.formatted || editClientEmail.trim()
-        });
-        setShowEditClientModal(false);
-     } catch (err) {
-        console.error("Erro ao atualizar cliente:", err);
-        alert("Erro ao atualizar os dados do cliente.");
-     } finally {
-        setLoading(false);
-     }
-  };
+           setLoading(false);
+           return;
+         }
+
+         // 3. Checar duplicidade de Nome + Sobrenome (Homônimo no banco de dados)
+         const checkFirst = nameValidation.formatted.trim().toLowerCase();
+         const checkLast = surnameValidation.formatted.trim().toLowerCase();
+         const checkFull = `${checkFirst} ${checkLast}`;
+
+         let homonimoContact: any = null;
+         try {
+           const snapCrm = await getDocs(collection(db, 'crm_contatos'));
+           for (const d of snapCrm.docs) {
+             if (comanda.clienteId && d.id === comanda.clienteId) continue;
+             const data = d.data();
+             const cFirst = (data.nome || '').trim().toLowerCase();
+             const cLast = (data.sobrenome || '').trim().toLowerCase();
+             const cFull = `${cFirst} ${cLast}`.trim();
+             if (checkFull === cFull || (checkFirst === cFirst && checkLast === cLast)) {
+               homonimoContact = { id: d.id, name: `${data.nome || ''} ${data.sobrenome || ''}`.trim(), ...data };
+               break;
+             }
+           }
+         } catch (errH) {
+           console.warn("Erro ao checar homônimo no CRM:", errH);
+         }
+
+         if (homonimoContact) {
+           const hName = homonimoContact.name || `${homonimoContact.nome || ''} ${homonimoContact.sobrenome || ''}`.trim();
+           const shouldSwitch = window.confirm(
+             `⚠️ HOMÔNIMO DETECTADO:\n\n` +
+             `Já existe um cliente cadastrado no banco com este Nome e Sobrenome: "${hName}".\n` +
+             `📞 WhatsApp: ${homonimoContact.whatsapp || '-'}\n` +
+             `✉️ E-mail: ${homonimoContact.email || '-'}\n` +
+             `📄 CPF: ${homonimoContact.documento || homonimoContact.cpf || '-'}\n\n` +
+             `Deseja SUBSTITUIR / VINCULAR esta comanda ao cadastro já existente de "${hName}"?\n\n` +
+             `• Clique em [OK] para VINCULAR ao cadastro existente.\n` +
+             `• Clique em [Cancelar] se for uma outra pessoa (homônimo) e desejar continuar com este cadastro.`
+           );
+           if (shouldSwitch) {
+             await executeSwitchClient({
+               id: homonimoContact.id,
+               name: hName,
+               whatsapp: homonimoContact.whatsapp || '',
+               email: homonimoContact.email || '',
+               cpf: homonimoContact.documento || homonimoContact.cpf || '',
+               documento: homonimoContact.documento || homonimoContact.cpf || '',
+               tags: homonimoContact.tags || []
+             });
+             return;
+           }
+         }
+
+         const fullName = `${nameValidation.formatted} ${surnameValidation.formatted}`.trim();
+         const formattedCpfVal = cpfValidation.formatted || (editClientCpf.trim() ? formatCPF(editClientCpf.trim()) : '');
+         
+         const batch = writeBatch(db);
+         const comandaRef = doc(db, "comandas", comanda.id);
+         
+         batch.update(comandaRef, {
+            clienteNome: fullName,
+            clienteWhatsapp: phoneValidation.formatted || '',
+            clienteEmail: emailValidation.formatted || '',
+            clienteCpf: formattedCpfVal || ''
+         });
+         
+         // Update armário se existir
+         if (comanda.armarioNumero) {
+            const qs = await getDocs(query(collection(db, 'pdv_armarios'), where('numero', '==', comanda.armarioNumero)));
+            if (!qs.empty) {
+               batch.update(doc(db, 'pdv_armarios', qs.docs[0].id), {
+                  clienteNome: fullName,
+                  clienteWhatsapp: phoneValidation.formatted || editClientWhatsapp.trim(),
+                  clienteCpf: formattedCpfVal || ''
+               });
+            }
+         }
+
+         // Update no CRM / Leads se tiver clienteId
+         if (comanda.clienteId) {
+            try {
+              const crmRef = doc(db, 'crm_contatos', comanda.clienteId);
+              const crmSnap = await getDoc(crmRef);
+              if (crmSnap.exists()) {
+                batch.update(crmRef, {
+                  nome: nameValidation.formatted,
+                  sobrenome: surnameValidation.formatted,
+                  whatsapp: phoneValidation.formatted || '',
+                  email: emailValidation.formatted || '',
+                  cpf: formattedCpfVal || '',
+                  documento: formattedCpfVal || '',
+                  updatedAt: new Date().toISOString()
+                });
+              } else {
+                const leadRef = doc(db, 'leads', comanda.clienteId);
+                const leadSnap = await getDoc(leadRef);
+                if (leadSnap.exists()) {
+                  batch.update(leadRef, {
+                    name: fullName,
+                    whatsapp: phoneValidation.formatted || '',
+                    email: emailValidation.formatted || '',
+                    cpf: formattedCpfVal || '',
+                    documento: formattedCpfVal || '',
+                    updatedAt: new Date().toISOString()
+                  });
+                }
+              }
+            } catch (eSync) {
+              console.error("Erro ao sincronizar CRM no update:", eSync);
+            }
+         }
+         
+         await batch.commit();
+         
+         setComanda({
+            ...comanda,
+            clienteNome: fullName,
+            clienteWhatsapp: phoneValidation.formatted || editClientWhatsapp.trim(),
+            clienteEmail: emailValidation.formatted || editClientEmail.trim(),
+            clienteCpf: formattedCpfVal || ''
+         });
+         setShowEditClientModal(false);
+      } catch (err) {
+         console.error("Erro ao atualizar cliente:", err);
+         alert("Erro ao atualizar os dados do cliente.");
+      } finally {
+         setLoading(false);
+      }
+   };
 
   const getComandaClassificationTag = (cmd: any): { label: string; bgClass: string } => {
     if (!cmd) {
@@ -1311,11 +1388,13 @@ export function PDVConsumo({
   };
 
   const openEditClientModal = () => {
-     const parts = (comanda?.clienteNome || '').split(' ');
+     const parts = (comanda?.clienteNome || '').trim().split(' ');
      setEditClientNome(formatName(parts[0] || ''));
      setEditClientSobrenome(formatName(parts.slice(1).join(' ') || ''));
      setEditClientWhatsapp(formatPhone(comanda?.clienteWhatsapp || ''));
      setEditClientEmail(comanda?.clienteEmail || '');
+     setEditClientCpf(formatCPF(comanda?.clienteCpf || ''));
+     setEditClientErrors({});
      setShowEditClientModal(true);
   };
 
@@ -3105,7 +3184,7 @@ export function PDVConsumo({
       
       {showEditClientModal && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur z-[80] flex items-center justify-center p-4">
-           <div className={`p-6 rounded-xl border w-full max-w-md shadow-2xl transition-colors ${
+           <div className={`p-6 rounded-xl border w-full max-w-lg shadow-2xl transition-colors ${
              isLight ? "bg-white border-slate-300 text-slate-800" : "bg-[#111] border-white/10 text-white"
            }`}>
               <h3 className={`font-oswald font-bold text-2xl uppercase mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Editar Cliente</h3>
@@ -3140,42 +3219,58 @@ export function PDVConsumo({
               </div>
               
               <form onSubmit={handleEditClientSubmit} className="space-y-4">
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <ValidatedInput
-                       label="Nome *"
-                       value={editClientNome}
-                       onChange={e=>setEditClientNome(formatName(e.target.value))}
-                       required
-                       error={editClientErrors.nome}
-                       onClearError={() => setEditClientErrors({ ...editClientErrors, nome: '' })}
-                    />
-                    <ValidatedInput
-                       label="Sobrenome"
-                       value={editClientSobrenome}
-                       onChange={e=>setEditClientSobrenome(formatName(e.target.value))}
-                       error={editClientErrors.sobrenome}
-                       onClearError={() => setEditClientErrors({ ...editClientErrors, sobrenome: '' })}
-                    />
-                 </div>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <ValidatedInput
-                       label="WhatsApp *"
-                       value={editClientWhatsapp}
-                       onChange={e=>setEditClientWhatsapp(formatPhone(e.target.value))}
-                       required
-                       placeholder="(11) 98029-5452"
-                       error={editClientErrors.whatsapp}
-                       onClearError={() => setEditClientErrors({ ...editClientErrors, whatsapp: '' })}
-                    />
-                    <ValidatedInput
-                       label="E-mail"
-                       type="email"
-                       value={editClientEmail}
-                       onChange={e=>setEditClientEmail(e.target.value)}
-                       error={editClientErrors.email}
-                       onClearError={() => setEditClientErrors({ ...editClientErrors, email: '' })}
-                    />
-                 </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <ValidatedInput
+                        label="Nome *"
+                        value={editClientNome}
+                        onChange={e=>setEditClientNome(formatName(e.target.value))}
+                        required
+                        placeholder="Nome"
+                        error={editClientErrors.nome}
+                        onClearError={() => setEditClientErrors({ ...editClientErrors, nome: '' })}
+                     />
+                     <ValidatedInput
+                        label="Sobrenome *"
+                        value={editClientSobrenome}
+                        onChange={e=>setEditClientSobrenome(formatName(e.target.value))}
+                        required
+                        placeholder="Sobrenome"
+                        error={editClientErrors.sobrenome}
+                        onClearError={() => setEditClientErrors({ ...editClientErrors, sobrenome: '' })}
+                     />
+                  </div>
+
+                  <p className={`font-oswald text-[11px] uppercase tracking-wider mt-2 mb-1 ${isLight ? "text-slate-500" : "text-gray-400"}`}>
+                     Preencha pelo menos um dado de contato/documento (WhatsApp, E-mail ou CPF) *:
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                     <ValidatedInput
+                        label="WhatsApp"
+                        value={editClientWhatsapp}
+                        onChange={e=>setEditClientWhatsapp(formatPhone(e.target.value))}
+                        placeholder="(11) 98029-5452"
+                        error={editClientErrors.whatsapp}
+                        onClearError={() => setEditClientErrors({ ...editClientErrors, whatsapp: '' })}
+                     />
+                     <ValidatedInput
+                        label="E-mail"
+                        type="email"
+                        value={editClientEmail}
+                        onChange={e=>setEditClientEmail(e.target.value)}
+                        placeholder="cliente@email.com"
+                        error={editClientErrors.email}
+                        onClearError={() => setEditClientErrors({ ...editClientErrors, email: '' })}
+                     />
+                     <ValidatedInput
+                        label="CPF"
+                        value={editClientCpf}
+                        onChange={e=>setEditClientCpf(formatCPF(e.target.value))}
+                        placeholder="000.000.000-00"
+                        error={editClientErrors.cpf}
+                        onClearError={() => setEditClientErrors({ ...editClientErrors, cpf: '' })}
+                     />
+                  </div>
                  
                  <div className={`flex gap-4 pt-4 border-t mt-6 ${isLight ? "border-slate-200" : "border-white/10"}`}>
                     <button type="button" onClick={() => setShowEditClientModal(false)} className={`flex-1 font-oswald uppercase tracking-widest py-3 rounded transition-colors ${isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/5 text-white hover:bg-white/10"}`}>Cancelar</button>

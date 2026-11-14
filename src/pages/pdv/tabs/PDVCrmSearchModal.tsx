@@ -1001,8 +1001,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     if (!nameValidation.isValid) errors.nome = nameValidation.message;
     
     let surnameValidation = { isValid: true, message: '', formatted: sobrenome };
-    if (sobrenome.trim()) {
-      surnameValidation = validateSobrenome(sobrenome);
+    if (!sobrenome || !sobrenome.trim()) {
+      errors.sobrenome = "Sobrenome é obrigatório";
+    } else {
+      surnameValidation = validateSobrenome(sobrenome, nome);
       if (!surnameValidation.isValid) errors.sobrenome = surnameValidation.message;
     }
 
@@ -1010,10 +1012,11 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const hasEmail = !!email.trim();
     const hasCpf = !!cpf.trim();
 
-    if (!hasPhone && !hasCpf) {
-      errors.whatsapp = "Preencha WhatsApp ou CPF";
-      errors.cpf = "Preencha WhatsApp ou CPF";
-      errors.general = "É expressamente obrigatório cadastrar o cliente com WhatsApp ou CPF válido para abrir comanda!";
+    if (!hasPhone && !hasEmail && !hasCpf) {
+      errors.whatsapp = "Preencha WhatsApp, E-mail ou CPF";
+      errors.email = "Preencha WhatsApp, E-mail ou CPF";
+      errors.cpf = "Preencha WhatsApp, E-mail ou CPF";
+      errors.general = "É expressamente obrigatório cadastrar o cliente com pelo menos um dado válido: WhatsApp, E-mail ou CPF/Documento!";
     }
 
     let phoneValidation = { isValid: true, message: '', formatted: '' };
@@ -2164,13 +2167,17 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     onClearError={() => setFormErrors({ ...formErrors, nome: '', general: '' })}
                  />
                  <ValidatedInput
-                    label="Sobrenome"
+                    label="Sobrenome *"
                     value={sobrenome}
                     onChange={e=>setSobrenome(formatName(e.target.value))}
+                    required
                     error={formErrors.sobrenome}
                     onClearError={() => setFormErrors({ ...formErrors, sobrenome: '', general: '' })}
                  />
                </div>
+               <p className="font-oswald text-[11px] uppercase tracking-wider text-gray-400 mt-2 mb-1">
+                  Preencha pelo menos um dado de contato/documento (WhatsApp, E-mail ou CPF) *:
+               </p>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <ValidatedInput
                     label="WhatsApp"
@@ -2320,13 +2327,17 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                     onClearError={() => setFormErrors({ ...formErrors, nome: '', general: '' })}
                  />
                  <ValidatedInput
-                    label="Sobrenome"
+                    label="Sobrenome *"
                     value={sobrenome}
                     onChange={e=>setSobrenome(formatName(e.target.value))}
+                    required
                     error={formErrors.sobrenome}
                     onClearError={() => setFormErrors({ ...formErrors, sobrenome: '', general: '' })}
                  />
                </div>
+               <p className="font-oswald text-[11px] uppercase tracking-wider text-gray-400 mt-2 mb-1">
+                  Preencha pelo menos um dado de contato/documento (WhatsApp, E-mail ou CPF) *:
+               </p>
                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <ValidatedInput
                     label="WhatsApp"
