@@ -8050,7 +8050,7 @@ async function getSmtpConfig(db: any) {
     port: process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT) : 587,
     secure: process.env.SMTP_SECURE === "true",
     user: process.env.SMTP_USER || "rgbarclubleather@gmail.com",
-    pass: process.env.SMTP_PASSWORD || "sdef yjog skpd lvjj",
+    pass: process.env.SMTP_PASSWORD || "tbgs npzk zcyf wnlx",
     from: process.env.SMTP_FROM || "rgbarclubleather@gmail.com",
     fromName: "RG Bar Club"
   };
