@@ -297,7 +297,8 @@ export const BLOCKED_EMAILS = [
   'alexabdre.com@hotmail.com',
   'ascavalcante1987@gmail.com',
   'accounts@blockchainshipping.com',
-  'souzamc14@gmail.com'
+  'souzamc14@gmail.com',
+  'marioasmaranhao@icloud.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {
@@ -306,7 +307,7 @@ export function isBlockedEmail(email: string): boolean {
   if (BLOCKED_EMAILS.includes(clean)) return true;
   if (clean.startsWith('andergomessp@') || clean.startsWith('andergomes.sp@') || clean.startsWith('andersogmesx@') || clean.startsWith('andergomesx@')) return true;
   if (clean.startsWith('rgbarclub') && clean.includes('@')) return true;
-  if (clean.includes('jornalistarogeraugusto') || clean.includes('jornalisstarogeraugusto') || clean.includes('victorlamotta') || clean.includes('simplyeidi') || clean.includes('multimaxmkt')) return true;
+  if (clean.includes('jornalistarogeraugusto') || clean.includes('jornalisstarogeraugusto') || clean.includes('victorlamotta') || clean.includes('simplyeidi') || clean.includes('multimaxmkt') || clean.includes('marioasmaranhao')) return true;
   return false;
 }
 
@@ -325,7 +326,10 @@ export const BLOCKED_PHONES = [
   '933145051',
   '11988675200',
   '5511988675200',
-  '988675200'
+  '988675200',
+  '11990001690',
+  '5511990001690',
+  '990001690'
 ];
 
 export function isBlockedPhone(phone: string): boolean {
@@ -359,7 +363,9 @@ export const BLOCKED_NAMES = [
   'victor la motta',
   'victor lamotta',
   'eidi',
-  'eidi san'
+  'eidi san',
+  'mario maranhao',
+  'mario maranhão'
 ];
 
 export function isBlockedName(name: string): boolean {
@@ -372,6 +378,7 @@ export function isBlockedName(name: string): boolean {
   if (clean.includes('marcelo') && (clean.includes('dogao') || clean.includes('dogão'))) return true;
   if (clean.includes('rogerio') && clean.includes('filgueiras')) return true;
   if (clean.includes('victor') && clean.includes('motta')) return true;
+  if (clean.includes('mario') && clean.includes('maranhao')) return true;
   if (clean === 'eidi' || clean.includes('eidi san') || (clean.startsWith('eidi ') && clean.length < 15)) return true;
   return false;
 }
