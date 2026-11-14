@@ -1748,35 +1748,35 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     const hasStarVisitsVal = (clientVisits90Days >= 15);
 
     // REGRA DE NÃO-CUMULATIVIDADE E VOUCHERS:
-    // Toda vez que um cliente entrar com ingresso promocional (ex: First Time, Novatos, etc.),
-    // é ANULADO qualquer outro benefício ou promoção cumulativa, inclusive o voucher de consumação de R$ 30.
-    const isPrimeiroCadastroOuNovo = !isPromoVal && (
-       isNovoClienteVal ||
-       armario?.isNovoCliente ||
-       reservaInfo?.primeiroCadastro ||
-       armario?.primeiroCadastro ||
-       (clientVisitsCount === 0 && !isVitalicio)
-    );
-
-    const hasConsumoVoucherFromSite = !isPromoVal && (
-       (tipoIngresso === 'site' || !!codigoSite || isPrimeiroCadastroOuNovo || isAntecipadoVal) && (
-          (reservaInfo?.voucherConsumacao && Number(reservaInfo.voucherConsumacao) > 0 && !reservaInfo?.voucherConsumacaoUsado) ||
-          (reservaInfo?.primeiroCadastro && !reservaInfo?.voucherConsumacaoUsado) ||
-          (armario?.voucherConsumacao && Number(armario.voucherConsumacao) > 0) ||
-          (armario?.primeiroCadastro) ||
-          isPrimeiroCadastroOuNovo
+    // Regra estrita:
+    // 1. O voucher consumação de R$ 30 SÓ existe em 2 hipóteses:
+    //    a) Primeiro cadastro feito na hora no balcão PDV (isNewlyCreatedClient === true). É EXTREMAMENTE OBRIGATÓRIO estar habilitado (exceto promoções não-cumulativas).
+    //    b) Compra antecipada pelo site que foi o primeiro cadastro da pessoa no site (reservaInfo?.primeiroCadastro === true).
+    // 2. FORA ISSO, NÃO EXISTE voucher consumação para quem já é cliente ou já está cadastrado no banco de dados.
+    //    Mesmo com 0 visitas ou cadastros antigos, se já é cliente (!isNewlyCreatedClient), NUNCA recebe voucher consumação no balcão.
+    const isPrimeiroCadastroBalcao = !isPromoVal && !!isNewlyCreatedClient;
+    const isPrimeiroCadastroSite = !isPromoVal && (
+       (tipoIngresso === 'site' || !!codigoSite || isAntecipadoVal || armario?.isAntecipado) &&
+       (
+          (!!reservaInfo?.primeiroCadastro && !reservaInfo?.voucherConsumacaoUsado) ||
+          (!!armario?.primeiroCadastro) ||
+          (Number(reservaInfo?.voucherConsumacao || 0) > 0 && !reservaInfo?.voucherConsumacaoUsado) ||
+          (Number(armario?.voucherConsumacao || 0) > 0)
        )
     );
 
-    const siteConsumoValor = (!isPromoVal && hasConsumoVoucherFromSite)
-       ? (Number(reservaInfo?.voucherConsumacao) || Number(armario?.voucherConsumacao) || 30) 
-       : 0;
-    const siteConsumoCodigo = (!isPromoVal && hasConsumoVoucherFromSite)
-       ? (reservaInfo?.codigoConsumacao || armario?.codigoConsumacao || `CONSUMA30-${codigoSite || targetArmarioNumero}`)
-       : null;
+    let finalCreditoVoucher = 0;
+    let finalCodigoVoucherAplicado: string | null = null;
 
-    const finalCreditoVoucher = isPromoVal ? 0 : (voucherValidado ? 30 : siteConsumoValor);
-    const finalCodigoVoucherAplicado = isPromoVal ? null : (voucherValidado ? inputCodigoVoucher : siteConsumoCodigo);
+    if (!isPromoVal) {
+       if (isPrimeiroCadastroBalcao) {
+          finalCreditoVoucher = 30;
+          finalCodigoVoucherAplicado = `CONSUMA30-${targetArmarioNumero}`;
+       } else if (isPrimeiroCadastroSite) {
+          finalCreditoVoucher = Number(reservaInfo?.voucherConsumacao) || Number(armario?.voucherConsumacao) || 30;
+          finalCodigoVoucherAplicado = reservaInfo?.codigoConsumacao || armario?.codigoConsumacao || `CONSUMA30-${codigoSite || targetArmarioNumero}`;
+       }
+    }
 
     const batch = writeBatch(db);
     const comandaRef = doc(collection(db, 'comandas'));
@@ -1806,6 +1806,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        locacaoNome: isLocacao ? (eventoCaixa?.title || 'Locação') : '',
        contratantePrincipal: isLocacao ? `${eventoCaixa?.locacaoData?.contratanteNome || ''} ${eventoCaixa?.locacaoData?.contratanteSobrenome || ''}`.trim() : '',
        isNovoCliente: isNovoClienteVal,
+       primeiroCadastro: isPrimeiroCadastroBalcao || isPrimeiroCadastroSite,
        temEstrelaVisitas: hasStarVisitsVal,
        visitas90Dias: clientVisits90Days,
        totalVisitas: clientVisitsCount || 0,
@@ -1831,6 +1832,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
        voucherConsumacao: finalCreditoVoucher,
        codigoConsumacao: finalCodigoVoucherAplicado,
        isNovoCliente: isNovoClienteVal,
+       primeiroCadastro: isPrimeiroCadastroBalcao || isPrimeiroCadastroSite,
        temEstrelaVisitas: hasStarVisitsVal,
        visitas90Dias: clientVisits90Days,
        totalVisitas: clientVisitsCount || 0,
@@ -2515,8 +2517,35 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                      </div>
                   )}
 
+                 {/* Banner de Primeiro Cadastro no Balcão: Voucher Consumação R$ 30 Obrigatório */}
+                 {isNewlyCreatedClient && tipoIngresso !== 'promo' && (
+                    <div className="bg-emerald-500/15 border-2 border-emerald-500/60 p-3.5 rounded-lg flex items-center justify-between gap-3 shadow-lg my-3 animate-fadeIn">
+                       <div className="flex items-center gap-3">
+                          <span className="text-2xl shrink-0">🎁</span>
+                          <div>
+                             <div className="flex items-center gap-2">
+                                <span className="bg-emerald-500 text-black font-oswald text-[10px] uppercase font-bold px-2 py-0.5 rounded tracking-wider">
+                                   PRIMEIRO CADASTRO BALCÃO
+                                </span>
+                                <span className="text-emerald-400 font-oswald uppercase font-bold text-xs tracking-wider">
+                                   VOUCHER CONSUMAÇÃO R$ 30,00 HABILITADO
+                                </span>
+                             </div>
+                             <p className="font-barlow text-gray-300 text-xs mt-0.5">
+                                Benefício exclusivo de 1º cadastro no balcão: crédito de <strong>R$ 30,00</strong> para consumo incluso automaticamente nesta comanda.
+                             </p>
+                          </div>
+                       </div>
+                       <span className="bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-[10px] font-oswald uppercase px-2.5 py-1 rounded font-bold shrink-0">
+                          OBRIGATÓRIO ATIVO
+                       </span>
+                    </div>
+                 )}
+
                  {/* Alerta de Voucher de Consumação - Apenas se ativo e válido */}
                  {(() => {
+                    // Regra estrita: Não existe voucher consumação para quem já é cliente / já está cadastrado no banco.
+                    if (!isNewlyCreatedClient) return null;
                     if (!selectedClient?.codigoVoucher) return null;
                     const isExpired = checkIsVoucherExpired(selectedClient.validadeVoucher);
                     const isInactiveOrUtilized = selectedClient.voucherStatus === 'Utilizado' || selectedClient.voucherStatus === 'Inativo' || isExpired;
