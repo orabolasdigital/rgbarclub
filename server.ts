@@ -5589,10 +5589,28 @@ async function purgeInvalidEmail(db: any, rawEmail: string, reason = "Falha de e
       blockedAt: new Date().toISOString()
     }, { merge: true });
 
-    // 3. Remover de crm_contatos
+    // 3. Remover de crm_contatos (se tiver WhatsApp ou CPF válido, preserva o contato e limpa apenas o e-mail)
     const crmSnap = await db.collection("crm_contatos").where("email", "==", email).get();
     for (const d of crmSnap.docs) {
-      await d.ref.delete();
+      const data = d.data();
+      const phoneDigits = (data.whatsapp || data.telefone || data.phone || '').replace(/\D/g, '');
+      const cpfDigits = (data.cpf || data.documento || '').replace(/\D/g, '');
+      const hasPhone = phoneDigits.length >= 10;
+      const hasCpf = cpfDigits.length >= 11;
+
+      if (!hasPhone && !hasCpf) {
+        await d.ref.delete();
+      } else {
+        const existingTags = Array.isArray(data.tags) ? data.tags : [];
+        if (!existingTags.includes("EMAIL_REMOVIDO")) existingTags.push("EMAIL_REMOVIDO");
+        await d.ref.update({
+          email: "",
+          emailRemovidoEm: new Date().toISOString(),
+          historicoEmailRemovido: email,
+          tags: existingTags,
+          updatedAt: new Date().toISOString()
+        });
+      }
     }
 
     // 4. Remover de clientes
@@ -5876,6 +5894,19 @@ app.post("/api/admin/automations/purge-invalid-emails", async (req, res) => {
     });
   } catch (err: any) {
     return res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/admin/crm/run-sanitization", async (req, res) => {
+  try {
+    const isDryRun = req.body?.dryRun === true;
+    console.log(`[ADMIN CRM SANITIZATION] Acionado manualmente (dryRun: ${isDryRun})...`);
+    const { runCrmSanitization } = await import("./scripts/run_crm_weekly_sanitization.mjs");
+    const result = await runCrmSanitization(isDryRun);
+    return res.json({ success: true, report: result });
+  } catch (err: any) {
+    console.error("[ADMIN CRM SANITIZATION ERROR]", err);
+    return res.status(500).json({ success: false, error: err?.message || "Erro ao executar higienização." });
   }
 });
 
@@ -8321,6 +8352,36 @@ function startEmailQueueWorker(db: any) {
       }
     } catch (e: any) {
       console.error("[MEMBRO OURO CRON] Erro na verificação mensal:", e.message);
+    }
+  }, 10 * 60000);
+
+  // Verificação semanal em background para Higienização e Desduplicação do CRM (Todo domingo às 04:00 SP)
+  setInterval(async () => {
+    try {
+      const now = new Date();
+      const spDate = new Date(now.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" }));
+      // Domingo = 0, Hora = 4
+      if (spDate.getDay() === 0 && spDate.getHours() === 4) {
+        const todayIso = spDate.toISOString().split("T")[0];
+        const runDoc = await db.collection("system_settings").doc(`crm_sanitization_${todayIso}`).get();
+        if (!runDoc.exists) {
+          console.log("[CRM ROBOT] Domingo 04h detectado! Executando varredura semanal de higienização e desduplicação...");
+          await db.collection("system_settings").doc(`crm_sanitization_${todayIso}`).set({
+            executedAt: new Date().toISOString(),
+            status: "running"
+          });
+          const { runCrmSanitization } = await import("./scripts/run_crm_weekly_sanitization.mjs");
+          const report = await runCrmSanitization(false);
+          await db.collection("system_settings").doc(`crm_sanitization_${todayIso}`).set({
+            executedAt: new Date().toISOString(),
+            status: "completed",
+            report
+          });
+          console.log("[CRM ROBOT] Varredura semanal do CRM concluída com sucesso!");
+        }
+      }
+    } catch (e: any) {
+      console.error("[CRM ROBOT] Erro na verificação semanal do CRM:", e.message);
     }
   }, 10 * 60000);
 }

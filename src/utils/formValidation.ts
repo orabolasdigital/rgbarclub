@@ -298,7 +298,29 @@ export const BLOCKED_EMAILS = [
   'ascavalcante1987@gmail.com',
   'accounts@blockchainshipping.com',
   'souzamc14@gmail.com',
-  'marioasmaranhao@icloud.com'
+  'marioasmaranhao@icloud.com',
+  // Lista de e-mails com erro/bounce adicionados em 14/11:
+  'martiorimauro@gmail.com',
+  'jpmartignoni@icloud.com',
+  'boardwalk155@icloud.com',
+  'spotyjock1123@gmail.com',
+  'nelson.maldi2704@gmail.com',
+  'lucaseduardoalves31@icloud.com',
+  'adidoes.handstand@gmail.com',
+  'rborghepi@gmail.com',
+  'contatoalexysafosto@gmail.com',
+  'fabiofernandesdemoraes6@gmail.com',
+  'kijsssskk@gmail.com',
+  'thiagoagalvao@icloud.com',
+  'vandomar36@yahoo.com',
+  'mrx.sp91@gmail.com',
+  'vanderson_alvarenga@yahoo.com',
+  'rycharlisondantas6@gmail.com',
+  'leo_r.c@gmail.com',
+  'isf.preto18@gmail.com',
+  'miguelvilelafranca@icloud.com',
+  'pradeco@icloud.com',
+  'eduwelsker@icloud.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {
