@@ -438,12 +438,13 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
     // Ensure reserved lockers start ONLY from locker #30 onwards.
     // Re-allocate any locker < 30 currently marked as 'reservado' to a locker >= 30.
-    const misplaced = data.filter((a: any) => a.status === 'reservado' && parseInt(a.numero) < 30);
+    // Reservas automáticas iniciam estritamente a partir do armário 50
+    const misplaced = data.filter((a: any) => a.status === 'reservado' && parseInt(a.numero) < 50);
     if (misplaced.length > 0) {
-      const freeArmarios30Plus = data.filter((a: any) => 
+      const freeArmarios50Plus = data.filter((a: any) => 
         a.categoria === 'Armário' && 
         a.status === 'livre' && 
-        parseInt(a.numero) >= 41 && 
+        parseInt(a.numero) >= 50 && 
         parseInt(a.numero) <= 100
       ).sort((a: any, b: any) => parseInt(b.numero) - parseInt(a.numero));
 
@@ -460,7 +461,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         };
         updateDoc(doc(db, 'pdv_armarios', oldArm.id), freeData).catch(e => console.error(e));
 
-        const targetArm = freeArmarios30Plus.pop();
+        const targetArm = freeArmarios50Plus.pop();
         if (targetArm) {
           const reservedData = {
             status: 'reservado',
@@ -541,7 +542,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       const armariosDisponiveis = data.filter((a: any) => 
         a.categoria === 'Armário' && 
         a.status === 'livre' && 
-        parseInt(a.numero) >= 41 && 
+        parseInt(a.numero) >= 50 && 
         parseInt(a.numero) <= 100
       ).sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
 
@@ -806,8 +807,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         const destArmDoc = await getDoc(doc(db, 'pdv_armarios', toArm.id));
         if (destArmDoc.exists()) {
            const destArmData = destArmDoc.data();
-           if (destArmData.status !== 'livre' || destArmData.comandaAtualId) {
-              alert(`O armário ${toArm.numero} já está ocupado por outro cliente!`);
+           if (destArmData.comandaAtualId) {
+               alert(`O armário ${toArm.numero} já possui comanda ativa em uso por outro cliente!`);
               setConfirmTransfer(null);
               setTransferLockerMode(null);
               fetchArmarios();
@@ -848,7 +849,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         // 2. Update new armário with client/comanda info
         const novoArmRef = doc(db, 'pdv_armarios', toArm.id);
         batch.update(novoArmRef, {
-           status: fromArm.status === 'reservado' ? 'reservado' : 'ocupado',
+           status: 'ocupado',
            clienteNome: fromArm.clienteNome || comandaData?.clienteNome || '',
            clienteWhatsapp: fromArm.clienteWhatsapp || comandaData?.clienteWhatsapp || '',
            clienteEmail: fromArm.clienteEmail || comandaData?.clienteEmail || '',
@@ -939,8 +940,9 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
          setTransferLockerMode(null);
          return;
       }
-      if (arm.status !== 'livre') {
-         alert("O armário de destino deve estar livre.");
+      // Destino pode ser livre OU reservado (desde que não tenha comanda ativa)
+      if (arm.status !== 'livre' && !(arm.status === 'reservado' && !arm.comandaAtualId)) {
+         alert(`O armário ${arm.numero} já possui uma comanda ativa em uso.`);
          return;
       }
       
@@ -1673,7 +1675,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                       </div>
                    ) : arm.status === 'reservado' && !caixaAberto ? (
                       <div className="flex flex-col items-center justify-center w-full px-1">
-                        <span className="text-xs font-barlow font-bold uppercase tracking-normal truncate max-w-full text-center leading-tight text-white">
+                        <span className="text-sm sm:text-base font-barlow font-black uppercase tracking-wide truncate max-w-full text-center leading-tight text-purple-200 drop-shadow-sm">
                           {arm.clienteNome ? ((arm.isTop30Vip || arm.subTipoVip === 'melhor_cliente' || (arm.codigoSite && String(arm.codigoSite).startsWith('VIPENTRADA-'))) ? `⭐ ${arm.clienteNome.trim().split(' ')[0]}` : arm.clienteNome.trim().split(' ')[0]) : 'RESERVADO'}
                         </span>
                         {arm.eventoNome && (
@@ -1683,7 +1685,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                         )}
                       </div>
                     ) : primeiroNome ? (
-                      <span className={`text-xs sm:text-sm font-barlow font-bold uppercase tracking-normal truncate max-w-full px-1 text-center leading-tight ${isLight ? (arm.status === "ocupado" ? "text-white font-black" : "text-slate-900") : "text-white"}`}>
+                      <span className={`text-sm sm:text-base font-barlow font-black uppercase tracking-wide truncate max-w-full px-1 text-center leading-tight drop-shadow-sm ${arm.status === 'reservado' ? (isLight ? "text-purple-900" : "text-purple-200") : (isLight ? (arm.status === "ocupado" ? "text-white font-black" : "text-slate-900") : "text-white")}`}>
                         {(arm.isTop30Vip || arm.subTipoVip === 'melhor_cliente' || (arm.codigoSite && String(arm.codigoSite).startsWith('VIPENTRADA-'))) ? `⭐ ${primeiroNome}` : primeiroNome}
                       </span>
                     ) : arm.status === 'reservado' ? (

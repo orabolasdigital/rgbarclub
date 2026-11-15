@@ -1455,9 +1455,16 @@ export function PDVConsumo({
           // 1. Ingressos promocionais (First Time, etc.) anulam qualquer voucher de consumação!
           // 2. Clientes já cadastrados (!comanda.isNovoCliente e não é primeiro cadastro do site) NUNCA têm direito a voucher de consumação!
           const isPromoIngresso = isIngressoPromoComanda(comanda);
-          const isClienteCadastradoSemDireito = !comanda.isNovoCliente && !comanda.primeiroCadastro && !(comanda.ingresso?.codigoSite && comanda.isAntecipado);
+          // O voucher de consumação de R$ 30 SÓ existe para:
+          // 1. Primeiro cadastro feito na hora no balcão (comanda.isNovoCliente === true)
+          // 2. Primeiro cadastro feito no site (comanda.primeiroCadastro === true)
+          // Fora isso, NÃO EXISTE voucher consumação para quem é cliente / já está cadastrado.
+          const temDireitoVoucherConsuma = !isPromoIngresso && (
+            comanda.isNovoCliente === true || 
+            comanda.primeiroCadastro === true
+          );
 
-          if ((isPromoIngresso || isClienteCadastradoSemDireito) && (Number(comanda?.creditoVoucher || 0) > 0 || Number(comanda?.voucherConsumacao || 0) > 0 || comanda?.codigoVoucherAplicado)) {
+          if (!temDireitoVoucherConsuma && (Number(comanda?.creditoVoucher || 0) > 0 || Number(comanda?.voucherConsumacao || 0) > 0 || comanda?.codigoVoucherAplicado)) {
             try {
               const { updateDoc: upDFb, doc: docFb } = await import("firebase/firestore");
               const { db: firestoreDb } = await import("../../../lib/firebase");

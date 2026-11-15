@@ -402,7 +402,7 @@ export async function executeMembroOuroMonthlyRule(
   const armariosDisponiveis = todosArmarios
     .filter((a: any) => {
       const num = parseInt(a.numero || a.id);
-      return !isNaN(num) && num >= 41 && num <= 100 && (a.status === 'livre' || !a.status);
+      return !isNaN(num) && num >= 50 && num <= 100 && (a.status === 'livre' || !a.status);
     })
     .sort((a: any, b: any) => parseInt(a.numero || a.id) - parseInt(b.numero || b.id));
 

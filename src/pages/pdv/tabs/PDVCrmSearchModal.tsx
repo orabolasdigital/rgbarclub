@@ -1757,16 +1757,12 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
     //    b) Compra antecipada pelo site que foi o primeiro cadastro da pessoa no site (reservaInfo?.primeiroCadastro === true).
     // 2. FORA ISSO, NÃO EXISTE voucher consumação para quem já é cliente ou já está cadastrado no banco de dados.
     //    Mesmo com 0 visitas ou cadastros antigos, se já é cliente (!isNewlyCreatedClient), NUNCA recebe voucher consumação no balcão.
-    const isPrimeiroCadastroBalcao = !isPromoVal && !!isNewlyCreatedClient;
-    const isPrimeiroCadastroSite = !isPromoVal && (
-       (tipoIngresso === 'site' || !!codigoSite || isAntecipadoVal || armario?.isAntecipado) &&
-       (
-          (!!reservaInfo?.primeiroCadastro && !reservaInfo?.voucherConsumacaoUsado) ||
-          (!!armario?.primeiroCadastro) ||
-          (Number(reservaInfo?.voucherConsumacao || 0) > 0 && !reservaInfo?.voucherConsumacaoUsado) ||
-          (Number(armario?.voucherConsumacao || 0) > 0)
-       )
-    );
+    // Regra estrita de voucher consumação:
+    // 1. Balcão: SÓ se for cadastrado na hora pela 1ª vez (!isPromoVal && tipoIngresso !== 'site' && !codigoSite && isNewlyCreatedClient === true).
+    // 2. Site: SÓ se comprou antecipado E foi o primeiro cadastro no site (reservaInfo?.primeiroCadastro === true).
+    // Fora isso, NÃO EXISTE voucher consumação para quem já é cliente ou já está cadastrado no banco.
+    const isPrimeiroCadastroBalcao = !isPromoVal && tipoIngresso !== 'site' && !codigoSite && !!isNewlyCreatedClient;
+    const isPrimeiroCadastroSite = !isPromoVal && (tipoIngresso === 'site' || !!codigoSite) && !!reservaInfo?.primeiroCadastro && !reservaInfo?.voucherConsumacaoUsado;
 
     let finalCreditoVoucher = 0;
     let finalCodigoVoucherAplicado: string | null = null;
@@ -1898,9 +1894,13 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           const snapComp = await getDocs(qComp);
           snapComp.forEach(cd => {
              const compUpdates: any = { 
-               armarioAlocado: targetArmarioNumero,
-               comandaId: comandaRef.id
-             };
+                armarioAlocado: targetArmarioNumero,
+                comandaId: comandaRef.id,
+                usado: true,
+                status: 'usado',
+                validadoNoPDV: true,
+                dataUso: new Date().toISOString()
+              };
              if (hasConsumoVoucherFromSite) {
                compUpdates.voucherConsumacaoUsado = true;
                compUpdates.dataUsoVoucherConsumacao = new Date().toISOString();
