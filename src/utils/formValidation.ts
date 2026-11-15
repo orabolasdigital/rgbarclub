@@ -320,7 +320,17 @@ export const BLOCKED_EMAILS = [
   'isf.preto18@gmail.com',
   'miguelvilelafranca@icloud.com',
   'pradeco@icloud.com',
-  'eduwelsker@icloud.com'
+  'eduwelsker@icloud.com',
+  // Lista de e-mails com erro/bounce adicionados em 15/11:
+  'wandersonsilvacorrea23@gmail.com',
+  'francisco.cardoso.antonelli@gmail.com',
+  'prof.daniel.ctba@gmail.com',
+  'aloisiosoares7@gmail.com',
+  'klayserton@gmail.com',
+  'yamauti2007@gmail.com',
+  'wendellmpi@gmail.com',
+  'ruijdb@gmail.com',
+  'raphaelsneves@gmail.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {
