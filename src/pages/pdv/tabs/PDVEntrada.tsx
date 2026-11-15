@@ -438,13 +438,13 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
     // Ensure reserved lockers start ONLY from locker #30 onwards.
     // Re-allocate any locker < 30 currently marked as 'reservado' to a locker >= 30.
-    // Reservas automáticas iniciam estritamente a partir do armário 50
-    const misplaced = data.filter((a: any) => a.status === 'reservado' && parseInt(a.numero) < 50);
+    // Reservas automáticas iniciam estritamente a partir do armário 61
+    const misplaced = data.filter((a: any) => a.status === 'reservado' && parseInt(a.numero) < 61);
     if (misplaced.length > 0) {
-      const freeArmarios50Plus = data.filter((a: any) => 
+      const freeArmarios61Plus = data.filter((a: any) => 
         a.categoria === 'Armário' && 
         a.status === 'livre' && 
-        parseInt(a.numero) >= 50 && 
+        parseInt(a.numero) >= 61 && 
         parseInt(a.numero) <= 100
       ).sort((a: any, b: any) => parseInt(b.numero) - parseInt(a.numero));
 
@@ -461,7 +461,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         };
         updateDoc(doc(db, 'pdv_armarios', oldArm.id), freeData).catch(e => console.error(e));
 
-        const targetArm = freeArmarios50Plus.pop();
+        const targetArm = freeArmarios61Plus.pop();
         if (targetArm) {
           const reservedData = {
             status: 'reservado',
@@ -542,7 +542,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       const armariosDisponiveis = data.filter((a: any) => 
         a.categoria === 'Armário' && 
         a.status === 'livre' && 
-        parseInt(a.numero) >= 50 && 
+        parseInt(a.numero) >= 61 && 
         parseInt(a.numero) <= 100
       ).sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
 
@@ -578,10 +578,23 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
           const isFuture = (evDateStr && evDateStr >= activeDate);
           const shouldAllocate = caixaAberto ? (matchDate && matchEvent) : (matchDate || isFuture);
 
-          if (shouldAllocate && isEligibleStatus && !c.usado) {
-            const voucherCode = c.codigoIngresso || compDoc.id;
-            const cpfClean = (c.clienteCpf || c.customerDetails?.document || '').replace(/\D/g, '');
-            const emailClean = (c.email || c.customerEmail || c.clienteEmail || '').toLowerCase().trim();
+          const voucherCode = c.codigoIngresso || compDoc.id;
+          const cpfClean = (c.clienteCpf || c.customerDetails?.document || '').replace(/\D/g, '');
+          const emailClean = (c.email || c.customerEmail || c.clienteEmail || '').toLowerCase().trim();
+
+          const isUsedTicket = c.usado === true || c.status === 'usado' || c.status === 'utilizado' || c.validadoNoPDV === true || !!c.dataUso || !!c.motivoBaixa || !!c.comandaId;
+          const isAlreadyInClub = Object.values(comandasAbertasMap || {}).some((cmd: any) => {
+            const cmdDocSite = (cmd.ingresso?.codigoSite || '').trim();
+            const cmdCpf = (cmd.clienteCpf || '').replace(/\D/g, '');
+            const cmdEmail = (cmd.clienteEmail || '').toLowerCase().trim();
+            return (
+              (voucherCode && cmdDocSite && cmdDocSite === voucherCode) ||
+              (cpfClean && cmdCpf && cmdCpf === cpfClean) ||
+              (emailClean && cmdEmail && cmdEmail === emailClean)
+            );
+          });
+
+          if (shouldAllocate && isEligibleStatus && !isUsedTicket && !isAlreadyInClub) {
 
             const existingLocker = data.find((a: any) => 
               (voucherCode && a.codigoSite === voucherCode) ||
@@ -794,25 +807,54 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
 
   const [showOccupiedActionModal, setShowOccupiedActionModal] = useState<any>(null);
   const [transferLockerMode, setTransferLockerMode] = useState<any>(null); // holds the source armário to transfer FROM
-  const [confirmTransfer, setConfirmTransfer] = useState<{from: any, to: any} | null>(null);
+  const [confirmTransfer, setConfirmTransfer] = useState<{from: any, to: any, displacementLocker?: any} | null>(null);
 
   const executeTransfer = async () => {
      if (!confirmTransfer) return;
-     const { from: fromArm, to: toArm } = confirmTransfer;
+     const { from: fromArm, to: toArm, displacementLocker } = confirmTransfer;
      try {
         setLoading(true);
         const { updateDoc, addDoc, collection, doc, getDoc } = await import('firebase/firestore');
         
-        // 0. Verify if destination cabinet is still free
+        // 0. Verify destination locker
         const destArmDoc = await getDoc(doc(db, 'pdv_armarios', toArm.id));
         if (destArmDoc.exists()) {
            const destArmData = destArmDoc.data();
            if (destArmData.comandaAtualId) {
-               alert(`O armário ${toArm.numero} já possui comanda ativa em uso por outro cliente!`);
+              alert(`O armário ${toArm.numero} já possui comanda ativa em uso por outro cliente!`);
               setConfirmTransfer(null);
               setTransferLockerMode(null);
               fetchArmarios();
               return;
+           }
+        }
+
+        // Se o armário de destino tiver uma reserva e houver armário de realocação:
+        if (toArm.status === 'reservado' && displacementLocker) {
+           const dispRef = doc(db, 'pdv_armarios', displacementLocker.id);
+           batch.update(dispRef, {
+              status: 'reservado',
+              clienteNome: toArm.clienteNome || '',
+              clienteWhatsapp: toArm.clienteWhatsapp || '',
+              clienteEmail: toArm.clienteEmail || '',
+              clienteCpf: toArm.clienteCpf || '',
+              codigoSite: toArm.codigoSite || null,
+              eventoNome: toArm.eventoNome || null,
+              eventDate: toArm.eventDate || null,
+              reservadoEm: toArm.reservadoEm || new Date().toISOString(),
+              isAntecipado: true,
+              primeiroCadastro: !!toArm.primeiroCadastro,
+              creditoVoucher: toArm.creditoVoucher || 0,
+              voucherConsumacao: toArm.voucherConsumacao || 0,
+              codigoConsumacao: toArm.codigoConsumacao || null
+           });
+
+           if (toArm.codigoSite) {
+              const qDisplaced = query(collection(db, 'compras'), where('codigoIngresso', '==', toArm.codigoSite.trim()));
+              const snapDisplaced = await getDocs(qDisplaced);
+              snapDisplaced.forEach(cd => {
+                 batch.update(cd.ref, { armarioAlocado: displacementLocker.numero });
+              });
            }
         }
 
@@ -876,6 +918,11 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         const velhoArmRef = doc(db, 'pdv_armarios', fromArm.id);
         batch.update(velhoArmRef, {
            status: 'livre',
+           codigoConsumacao: null,
+           codigoVoucherAplicado: null,
+           creditoVoucher: 0,
+           voucherConsumacao: 0,
+           reservadoEm: null,
            clienteNome: '',
            clienteWhatsapp: '',
            clienteEmail: '',
@@ -910,6 +957,31 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
            operador: localStorage.getItem('pdv_funcionarioCaixa') || 'Operador',
         });
 
+        // Sincronizar compras do cliente transferido (atualiza para novo armário e marca usado)
+        const movedSiteCode = fromArm.codigoSite || comandaData?.ingresso?.codigoSite;
+        if (movedSiteCode) {
+           const qMoved = query(collection(db, 'compras'), where('codigoIngresso', '==', movedSiteCode.trim()));
+           const snapMoved = await getDocs(qMoved);
+           snapMoved.forEach(cd => {
+              batch.update(cd.ref, { 
+                 armarioAlocado: toArm.numero,
+                 usado: true,
+                 status: 'usado',
+                 validadoNoPDV: true,
+                 dataUso: new Date().toISOString()
+              });
+           });
+        }
+
+        // Desvincular qualquer compra que ainda aponte para o armário antigo liberado
+        const qOldComp = query(collection(db, 'compras'), where('armarioAlocado', '==', fromArm.numero));
+        const snapOld = await getDocs(qOldComp);
+        snapOld.forEach(cd => {
+           if (cd.data().codigoIngresso !== movedSiteCode) {
+              batch.update(cd.ref, { armarioAlocado: null });
+           }
+        });
+
         await batch.commit();
 
         setConfirmTransfer(null);
@@ -940,13 +1012,39 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
          setTransferLockerMode(null);
          return;
       }
-      // Destino pode ser livre OU reservado (desde que não tenha comanda ativa)
-      if (arm.status !== 'livre' && !(arm.status === 'reservado' && !arm.comandaAtualId)) {
-         alert(`O armário ${arm.numero} já possui uma comanda ativa em uso.`);
+      if (arm.comandaAtualId) {
+         alert(`O armário ${arm.numero} já possui uma comanda ativa em uso por outro cliente.`);
          return;
       }
+
+      let displacementLocker: any = null;
+      if (arm.status === 'reservado') {
+         // Encontra o próximo armário livre para realocar a reserva existente (prioriza >= 61)
+         const free61Plus = data.filter((a: any) => 
+            a.categoria === 'Armário' && 
+            a.status === 'livre' && 
+            a.id !== transferLockerMode.id && 
+            a.id !== arm.id && 
+            parseInt(a.numero) >= 61 && 
+            parseInt(a.numero) <= 100
+         ).sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
+
+         if (free61Plus.length > 0) {
+            displacementLocker = free61Plus[0];
+         } else {
+            const anyFree = data.filter((a: any) => 
+               a.categoria === 'Armário' && 
+               a.status === 'livre' && 
+               a.id !== transferLockerMode.id && 
+               a.id !== arm.id
+            ).sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
+            if (anyFree.length > 0) {
+               displacementLocker = anyFree[0];
+            }
+         }
+      }
       
-      setConfirmTransfer({ from: transferLockerMode, to: arm });
+      setConfirmTransfer({ from: transferLockerMode, to: arm, displacementLocker });
       return;
     }
 
@@ -1802,7 +1900,26 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             <div className={`p-6 rounded border w-full max-w-md shadow-2xl ${isLight ? "bg-white border-slate-200 text-slate-900" : "bg-[#111] border-white/10 text-white"}`}>
 
                <h3 className={`font-oswald font-bold text-2xl uppercase mb-2 ${isLight ? "text-slate-900" : "text-white"}`}>Confirmar Transferência</h3>
-               <p className={`font-barlow mb-6 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Você está transferindo o cliente <strong className={isLight ? "text-slate-900" : "text-white"}>{confirmTransfer.from.clienteNome || 'Desconhecido'}</strong> do <strong className={`text-xl ${isLight ? "text-slate-900" : "text-white"}`}>Armário {confirmTransfer.from.numero}</strong> para o <strong className={`text-xl ${isLight ? "text-slate-900" : "text-white"}`}>Armário {confirmTransfer.to.numero}</strong>.</p>
+               <p className={`font-barlow mb-4 ${isLight ? "text-slate-600" : "text-gray-400"}`}>Você está transferindo o cliente <strong className={isLight ? "text-slate-900" : "text-white"}>{confirmTransfer.from.clienteNome || 'Desconhecido'}</strong> do <strong className={`text-xl ${isLight ? "text-slate-900" : "text-white"}`}>Armário {confirmTransfer.from.numero}</strong> para o <strong className={`text-xl ${isLight ? "text-slate-900" : "text-white"}`}>Armário {confirmTransfer.to.numero}</strong>.</p>
+                {confirmTransfer.to.status === 'reservado' && (
+                   <div className="mb-5 p-3.5 rounded-lg border border-purple-500/40 bg-purple-500/10 text-purple-200 text-sm">
+                      <div className="flex items-center gap-2 mb-1.5 text-purple-300 font-oswald font-bold text-sm uppercase tracking-wider">
+                         <span>⚠️ Armário com Reserva Pendente</span>
+                      </div>
+                      <p className="font-barlow text-xs leading-relaxed text-purple-100">
+                         O Armário <strong>#{confirmTransfer.to.numero}</strong> possui reserva de <strong>{confirmTransfer.to.clienteNome || 'Comprador Online'}</strong> ({confirmTransfer.to.eventoNome || 'Ingresso Site'}).
+                      </p>
+                      {confirmTransfer.displacementLocker ? (
+                         <div className="mt-2.5 p-2 bg-black/40 rounded border border-purple-400/30 text-xs">
+                            ✨ Ao confirmar, esta reserva pulará automaticamente para o <strong className="text-amber-300 font-bold">Armário #{confirmTransfer.displacementLocker.numero}</strong> (desocupado).
+                         </div>
+                      ) : (
+                         <div className="mt-2.5 p-2 bg-red-950/60 rounded border border-red-500/40 text-red-200 text-xs">
+                            ⚠️ Atenção: Não foram encontrados outros armários livres disponíveis para realocar esta reserva.
+                         </div>
+                      )}
+                   </div>
+                )}
                
                <div className="flex gap-4">
                   <button onClick={() => setConfirmTransfer(null)} className={`flex-1 font-oswald font-bold py-3 uppercase tracking-widest rounded transition border ${isLight ? "bg-slate-100 text-slate-800 border-slate-300 hover:bg-slate-200" : "bg-white/5 text-white border-transparent hover:bg-white/10"}`}>
