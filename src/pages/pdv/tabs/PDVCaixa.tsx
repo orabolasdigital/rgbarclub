@@ -2444,7 +2444,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                            </span>
                          </td>
                          <td className="py-3.5 px-4 whitespace-nowrap font-medium text-white">
-                           {f.evento || (f.isLocacao ? `Locação: ${f.locacaoDetalhes?.tipoNome || 'Privada'}` : "Sem Evento")}
+                           {(typeof f.evento === 'object' ? (f.evento?.title || f.evento?.nome || f.evento?.titulo) : f.evento) || (f.isLocacao ? `Locação: ${f.locacaoDetalhes?.tipoNome || 'Privada'}` : "Sem Evento")}
                          </td>
                          <td className="py-3.5 px-4 whitespace-nowrap text-right text-green-400 font-oswald font-bold text-base">
                            R$ {Number(f.faturamentoTotal !== undefined ? f.faturamentoTotal : (f.faturamentoLiquido !== undefined ? f.faturamentoLiquido : ((f.totalDinheiroSistema || 0) + (f.totalMaquininhaSistema || 0))) || 0).toFixed(2).replace(".", ",")}

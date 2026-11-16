@@ -1875,7 +1875,7 @@ export function PDVFechamento({
                         )}
                       </td>
                       <td className="py-3 px-4">
-                        {f.evento || "Sem Evento"}
+                        {(typeof f.evento === 'object' ? (f.evento?.title || f.evento?.nome || f.evento?.titulo) : f.evento) || "Sem Evento"}
                       </td>
                       <td className="py-3 px-4">
                         <span className={`font-bold block ${isLight ? "text-emerald-900" : "text-green-500"}`}>

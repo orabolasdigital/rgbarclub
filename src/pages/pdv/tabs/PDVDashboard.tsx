@@ -476,7 +476,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
       list = list.filter((f: any) => {
         const dtFech = f.dataFechamento ? new Date(f.dataFechamento).toLocaleDateString('pt-BR') : '';
         const dtAbert = f.dataAbertura ? new Date(f.dataAbertura).toLocaleDateString('pt-BR') : '';
-        const evt = (f.evento || '').toLowerCase();
+        const evt = (typeof f.evento === 'object' ? (f.evento?.title || f.evento?.nome || f.evento?.titulo || '') : (f.evento || '')).toLowerCase();
         const op = (f.operadorResponsavel || f.funcionarioFechamento || f.usuarioNome || '').toLowerCase();
         return dtFech.includes(q) || dtAbert.includes(q) || evt.includes(q) || op.includes(q) || String(f.id || '').includes(q);
       });
@@ -2100,7 +2100,7 @@ export function PDVDashboard({ caixaAberto, horaAbertura, eventoCaixa, setActive
                               <td className={`py-2 px-3 text-xs whitespace-nowrap font-medium ${isLight ? "text-slate-700" : "text-gray-400"}`}>
                                  {new Date(f.dataFechamento || f.dataAbertura || new Date()).toLocaleString('pt-BR')}
                               </td>
-                              <td className={`py-2 px-3 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>{f.evento || 'Geral'}</td>
+                              <td className={`py-2 px-3 font-bold ${isLight ? "text-slate-900" : "text-white"}`}>{(typeof f.evento === 'object' ? (f.evento?.title || f.evento?.nome || f.evento?.titulo) : f.evento) || 'Geral'}</td>
                               <td className={`py-2 px-3 text-xs font-medium ${isLight ? "text-slate-700" : "text-gray-300"}`}>{f.funcionarioFechamento || f.operadorResponsavel || f.usuarioNome || 'Operador'}</td>
                               <td className={`py-2 px-3 text-right font-oswald font-bold ${isLight ? "text-slate-900" : "text-white"}`}>R$ {sist.toFixed(2).replace('.', ',')}</td>
                               <td className={`py-2 px-3 text-right font-oswald font-medium ${isLight ? "text-slate-700" : "text-gray-300"}`}>R$ {inf.toFixed(2).replace('.', ',')}</td>

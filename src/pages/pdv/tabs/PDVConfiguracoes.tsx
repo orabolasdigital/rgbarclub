@@ -847,9 +847,9 @@ Ingressos Especiais</h3>
                                   } else if (tipo === 'transfer_comanda' || tipo === 'transferencia') {
                                      detalhesStr = `Armário ${details.armarioAntigo} -> ${details.armarioNovo} (${details.clienteNome || 'S/N'})`;
                                   } else if (tipo === 'fechamento_caixa' || tipo === 'fechamento_caixa_auditoria') {
-                                     detalhesStr = `Fechamento (${details.evento || 'Turno'}) - Total: R$ ${Number(details.faturamentoTotal || details.faturamentoLiquido || 0).toFixed(2).replace('.',',')} - Resp: ${details.responsavelFechamento || details.usuario || log.usuario || 'Operador'}`;
+                                     detalhesStr = `Fechamento (${(typeof details.evento === 'object' ? (details.evento?.title || details.evento?.nome) : details.evento) || 'Turno'}) - Total: R$ ${Number(details.faturamentoTotal || details.faturamentoLiquido || 0).toFixed(2).replace('.',',')} - Resp: ${details.responsavelFechamento || details.usuario || log.usuario || 'Operador'}`;
                                   } else if (tipo === 'abertura_caixa' || tipo === 'restaurar_caixa') {
-                                     detalhesStr = `Evento: ${details.evento || 'N/A'} - Funcionário: ${details.funcionario || details.usuario || 'Operador'} - Troco: R$ ${Number(details.valorInicial || 0).toFixed(2).replace('.',',')}`;
+                                     detalhesStr = `Evento: ${(typeof details.evento === 'object' ? (details.evento?.title || details.evento?.nome) : details.evento) || 'N/A'} - Funcionário: ${details.funcionario || details.usuario || 'Operador'} - Troco: R$ ${Number(details.valorInicial || 0).toFixed(2).replace('.',',')}`;
                                   } else if (tipo === 'cadastro_cliente' || tipo === 'atualizacao_crm') {
                                      detalhesStr = `${details.clienteNome || details.nome || 'Desconhecido'} | WhatsApp: ${details.whatsapp || 'N/A'} | Email: ${details.email || 'N/A'}`;
                                   } else if (tipo === 'adicionar_item') {
