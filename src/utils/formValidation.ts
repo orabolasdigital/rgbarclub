@@ -330,7 +330,13 @@ export const BLOCKED_EMAILS = [
   'yamauti2007@gmail.com',
   'wendellmpi@gmail.com',
   'ruijdb@gmail.com',
-  'raphaelsneves@gmail.com'
+  'raphaelsneves@gmail.com',
+  // Lista de e-mails com erro/bounce adicionados em 17/11:
+  'wiltonnunes632@gmail.com',
+  'iagorsergio@gmail.com',
+  'wesleydelrioalbernaz@gmail.com',
+  'hugocmedeiros6@gmail.com',
+  'paixaopedrocarloslimadapaixao@gmail.com'
 ];
 
 export function isBlockedEmail(email: string): boolean {
