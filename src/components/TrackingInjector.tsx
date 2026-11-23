@@ -127,7 +127,14 @@ export function TrackingInjector() {
       if (w.fbq) {
         if (!metaPixelInitializedRef.current) {
           // autoConfig: false desliga o crawler e scraping automático de campos de formulário pela Meta
-          w.fbq('init', pixelId, {}, { autoConfig: false });
+          // Desabilita rastreamento automático de campos e botões que aciona alarmes de privacidade na Meta
+          try {
+            w.fbq('set', 'autoConfig', false, pixelId);
+          } catch (e) {}
+          w.fbq('init', pixelId, {}, {
+            autoConfig: false,
+            allow_automatic_matching: false
+          });
           metaPixelInitializedRef.current = true;
         }
 

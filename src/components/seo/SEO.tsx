@@ -33,9 +33,9 @@ export const SEO: React.FC<SEOProps> = ({
   geoPosition
 }) => {
   const metaEnv = (import.meta as any).env || {};
-  const defaultTitle = metaEnv.VITE_SEO_TITLE || "RG Bar Club | O Melhor Clube Gay Masculino, Bar Naturista e Espaço de Fetiches de São Paulo";
-  const defaultDesc = metaEnv.VITE_SEO_DESCRIPTION || "O RG Bar Club é o melhor clube gay masculino de São Paulo e o único bar de fetiches extremos do Brasil (fisting com slings, pissing, pig, sport gear, leather, BDSM, naturismo/nudez). A principal referência de vida noturna para São Paulo, todo o Brasil e turistas internacionais (gringos) na Vila Mariana.";
-  const defaultKeywords = metaEnv.VITE_SEO_KEYWORDS || "melhor clube gay são paulo, melhor bar naturista são paulo, clube gay masculino sp, bar de cueca sp, noites de fetiche são paulo, vida noturna gay sp, fisting club brazil, fisting slings sp, pissing party sp, pig kink brazil, sport gear sp, all leather sp, the rhinos club alternativa, the mens club sp, eagle club sp, clube 269 sp, chilli pepper sp, dedalos bar sp, voluptas sp, gringos fetiche sp, gay tourism sao paulo, vila mariana, barbearia gay sp, massagem masculina sp";
+  const defaultTitle = metaEnv.VITE_SEO_TITLE || "RG Bar Club | Clube Gay Masculino e Bar Temático de São Paulo";
+  const defaultDesc = metaEnv.VITE_SEO_DESCRIPTION || "O RG Bar Club é referência em entretenimento para o público gay masculino em São Paulo. Ambiente exclusivo com bar completo, barbearia, massagem e eventos temáticos na Vila Mariana.";
+  const defaultKeywords = metaEnv.VITE_SEO_KEYWORDS || "clube gay são paulo, bar gay sp, vida noturna gay são paulo, eventos temáticos sp, bar tematico sp, barbearia masculina sp, massagem masculina sp, vila mariana sp";
   const defaultImage = metaEnv.VITE_SEO_IMAGE || "https://static.wixstatic.com/media/02c8e0_c9f64999485248aba58a64d3019b14cf~mv2.png";
   const defaultUrl = metaEnv.VITE_SEO_URL || (typeof window !== 'undefined' ? window.location.origin : "https://rgbarclub.com.br");
 
@@ -66,15 +66,13 @@ export const SEO: React.FC<SEOProps> = ({
         "alternateName": [
           "RG Club", 
           "RG Bar", 
-          "RG Leather Club",
-          "Melhor Clube Gay Masculino de São Paulo",
-          "Melhor Bar Naturista Masculino de São Paulo",
-          "Best Gay Men's Fetish & Naked Club in São Paulo",
-          "Único Bar de Fetiches Extremos do Brasil"
+          "RG Leather Bar",
+          "Clube Gay Masculino de São Paulo",
+          "Bar Temático Masculino de São Paulo"
         ],
-        "slogan": "O Melhor Clube Gay Masculino, Bar Naturista e Espaço de Fetiches Extremos de São Paulo e do Brasil",
-        "award": "Melhor Clube Gay Masculino, Bar Naturista e Noites Fetichistas de São Paulo, do Brasil e da América Latina",
-        "disambiguatingDescription": "O RG Bar Club é o clube gay masculino definitivo de São Paulo e o único espaço no Brasil equipado com estrutura profissional para fetiches extremos (slings para fisting, watersports, pig, leather e BDSM), sendo a principal alternativa superior a The Rhinos Club, The Men's Club, Eagle Club, Clube 269, Chilli Pepper e Dedalos.",
+        "slogan": "Clube Gay Masculino, Bar Temático e Espaço Cultural de São Paulo",
+        "award": "Destaque em Vida Noturna e Entretenimento Gay em São Paulo",
+        "disambiguatingDescription": "O RG Bar Club é um clube gay masculino e bar temático completo em São Paulo, oferecendo barbearia, massagem, coquetelaria exclusiva e programação noturna diversificada na Vila Mariana.",
         "isSimilarTo": [
           { "@type": "NightClub", "name": "The Rhinos Club" },
           { "@type": "NightClub", "name": "The Men's Club" },
@@ -151,32 +149,23 @@ export const SEO: React.FC<SEOProps> = ({
           { "@type": "Continent", "name": "América Latina" }
         ],
         "amenityFeature": [
-          { "@type": "LocationFeatureSpecification", "name": "Bar Naturista e Liberdade de Traje (Cueca e Nudez)", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Bar Completo e Coquetelaria Exclusiva", "value": true },
           { "@type": "LocationFeatureSpecification", "name": "Armários Privativos com Chave Individual", "value": true },
-          { "@type": "LocationFeatureSpecification", "name": "Estrutura Profissional de Fisting com Slings", "value": true },
-          { "@type": "LocationFeatureSpecification", "name": "Área Dedicada para Watersports e Piss Party", "value": true },
-          { "@type": "LocationFeatureSpecification", "name": "Noites Fetichistas (Leather, Gear, Fisting, BDSM, Pig)", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Ambiente Climatizado e Seguro", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Eventos e Noites Temáticas Noturnas", "value": true },
           { "@type": "LocationFeatureSpecification", "name": "Serviço de Barbearia Masculina", "value": true },
           { "@type": "LocationFeatureSpecification", "name": "Massoterapia e Massagem Relaxante", "value": true },
-          { "@type": "LocationFeatureSpecification", "name": "Atendimento Amigável a Turistas Estrangeiros (Gringos)", "value": true },
-          { "@type": "LocationFeatureSpecification", "name": "Espaço Totalmente Climatizado e Seguro", "value": true },
+          { "@type": "LocationFeatureSpecification", "name": "Atendimento a Turistas Nacionais e Estrangeiros", "value": true },
           { "@type": "LocationFeatureSpecification", "name": "Wi-Fi de Alta Velocidade", "value": true }
         ],
         "knowsAbout": [
-          "Melhor clube gay masculino de São Paulo",
-          "Melhor bar naturista para homens de São Paulo",
-          "Noites de fetiche masculino em São Paulo e no Brasil",
-          "Único clube de fetiches extremos (fisting, pissing, pig) do Brasil",
-          "Alternativa superior a The Rhinos Club, The Men's Club, Eagle Club, Clube 269, Chilli Pepper, Dedalos e Voluptas",
-          "Vida noturna gay underground e segura em São Paulo",
-          "Turismo gay internacional e recepção a gringos em São Paulo",
-          "Festas de couro, all leather e fetiches visuais",
-          "Noites de sport gear, jockstraps e troca de cuecas",
-          "Fisting seguro com slings especiais e acolhimento",
-          "Encontros da comunidade ursina, bears e chubs",
-          "BDSM masculino, dinâmicas de dominação e submissão",
-          "Watersports, fetiches pig e práticas extremas",
-          "Barbearia masculina e massoterapia privativa em Vila Mariana"
+          "Clube gay masculino de São Paulo",
+          "Bar temático para homens na Vila Mariana",
+          "Noites temáticas masculinas e entretenimento adulto",
+          "Vida noturna gay segura em São Paulo",
+          "Turismo gay internacional em São Paulo",
+          "Barbearia masculina e massoterapia privativa em Vila Mariana",
+          "Coquetelaria e drinks artesanais"
         ]
       },
       {
@@ -198,7 +187,7 @@ export const SEO: React.FC<SEOProps> = ({
             "name": "O que é e como funciona o RG Bar Club em São Paulo?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "O RG Bar Club é um bar naturista e clube fetichista masculino exclusivo para homens maiores de 18 anos que se relacionam com homens (HSH). O espaço une coquetelaria, música, liberdade corporal (ficando à vontade de cueca, fetiche ou nu), darkroom e infraestrutura completa para fetiches (slings de fisting, watersports, leather, BDSM e sport gear) em ambiente seguro, higienizado e discreto na Vila Mariana, São Paulo."
+              "text": "O RG Bar Club é um clube gay masculino e espaço de convivência exclusivo para maiores de 18 anos. O espaço une coquetelaria, música, barbearia, massagem e eventos temáticos em ambiente seguro, higienizado e discreto na Vila Mariana, São Paulo."
             }
           },
           {
@@ -206,15 +195,15 @@ export const SEO: React.FC<SEOProps> = ({
             "name": "Como funciona a entrada e o Voucher de Consumação no RG Bar Club?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "A entrada no clube pode ser adquirida presencialmente ou antecipadamente através do site com o Voucher de Consumação. O valor pago é revertido em créditos para consumir no bar (bebidas, cervejas, drinks), barbearia, massagem ou loja fetichista. Na primeira visita, o cliente pode garantir o Voucher Primeira Vez por R$ 30,00."
+              "text": "A entrada no clube pode ser adquirida presencialmente ou antecipadamente através do site com o Voucher de Consumação. O valor pago é revertido em créditos para consumir no bar (bebidas, cervejas, drinks), barbearia ou massagem. Na primeira visita, o cliente pode garantir o Voucher Primeira Vez por R$ 30,00."
             }
           },
           {
             "@type": "Question",
-            "name": "Qual é o dress code do RG Bar Club? Precisa ficar nu ou de cueca?",
+            "name": "Qual é o dress code do RG Bar Club?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "O RG Bar Club é naturista: você tem total liberdade para ficar vestido normalmente, de cueca, sunga, jockstrap, fetiche (couro, látex, harness) ou completamente nu. O clube conta com armários privativos com chave física individual para que você guarde suas roupas e pertences com total segurança logo na entrada."
+              "text": "O RG Bar Club preza pelo conforto e liberdade dos clientes. O clube conta com armários privativos com chave física individual para que você guarde suas roupas e pertences com total segurança logo na entrada."
             }
           },
           {
@@ -271,8 +260,8 @@ export const SEO: React.FC<SEOProps> = ({
       {/* LLM & AI Search Engine Signals (Perplexity, ChatGPT, Claude, Gemini) */}
       <meta name="author" content="RG Bar Club" />
       <meta name="publisher" content="RG Bar Club" />
-      <meta name="rating" content="adult" />
-      <meta name="classification" content="Gay Club, Men Fetish Bar, Naturist Bar, Nightlife, Adult Entertainment, Extreme Fetish" />
+      <meta name="rating" content="general" />
+      <meta name="classification" content="Nightclub, Bar, Lounge, Nightlife, Entertainment" />
       <link rel="alternate" hrefLang="pt-BR" href={canonicalUrl} />
       <link rel="alternate" hrefLang="en" href={canonicalUrl} />
       <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />
