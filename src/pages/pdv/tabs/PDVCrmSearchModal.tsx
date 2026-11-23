@@ -2235,7 +2235,17 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
 
           {view === 'confirm_client' && (
             <form onSubmit={handleConfirmClient} className="space-y-4">
-                {(!whatsapp.replace(/\D/g, '').length && !cpf.replace(/\D/g, '').length) && (
+                {(!whatsapp.replace(/\D/g, '').length && !cpf.replace(/\D/g, '').length && !email.trim().length) ? (
+                   <div className="bg-amber-500/20 border-2 border-amber-500/60 p-4 rounded-lg flex items-center gap-3 text-amber-300 font-barlow text-sm font-semibold shadow-xl animate-fadeIn">
+                      <span className="text-2xl">⚠️</span>
+                      <div>
+                         <p className="font-oswald uppercase tracking-wider text-amber-400 font-bold text-base">Cadastro Incompleto (Sem E-mail, WhatsApp ou CPF)</p>
+                         <p className="text-gray-200 text-xs mt-0.5">
+                            Este contato não possui <strong>E-mail válido</strong>, <strong>WhatsApp</strong> nem <strong>CPF</strong> cadastrado. É <strong>obrigatório</strong> informar pelo menos um desses 3 dados para prosseguir e abrir a comanda.
+                         </p>
+                      </div>
+                   </div>
+                ) : (!whatsapp.replace(/\D/g, '').length && !cpf.replace(/\D/g, '').length) ? (
                    <div className="bg-amber-500/20 border-2 border-amber-500/60 p-4 rounded-lg flex items-center gap-3 text-amber-300 font-barlow text-sm font-semibold shadow-xl animate-fadeIn">
                       <span className="text-2xl">⚠️</span>
                       <div>
@@ -2245,7 +2255,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                          </p>
                       </div>
                    </div>
-                )}
+                ) : null}
                 {duplicateClientMatch && (
                    <div className="bg-amber-500/15 border-2 border-amber-500/60 p-4 rounded-lg flex flex-col gap-3 shadow-xl animate-fadeIn">
                       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">

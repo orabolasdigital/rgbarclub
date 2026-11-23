@@ -6415,7 +6415,10 @@ const SERVER_BLOCKED_EMAILS = [
   'victorlamotta@hotmail.com',
   'simplyeidi@yahoo.com',
   'simplyeidi@gmail.com',
-  'marcos@multimaxmkt.com.br'
+  'marcos@multimaxmkt.com.br',
+  'ssmdlca@gmail.com',
+  'klebercol@gmail.com',
+  'roberthol@gmail.com'
 ];
 
 const SERVER_BLOCKED_PHONES = [
