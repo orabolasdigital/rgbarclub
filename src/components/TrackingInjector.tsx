@@ -88,71 +88,14 @@ export function TrackingInjector() {
     }
   }, [tracking, shouldRenderPixels]);
 
-  // Controle Seletivo e Blindagem do Meta Pixel (apenas rotas institucionais neutras)
+  // Meta Pixel desativado no domínio rgbarclub.com devido ao bloqueio de conteúdo adulto da Meta.
+  // A persistência do envio de dados a partir de um domínio em lista de bloqueio gera advertências e risco à conta de anúncios.
+  // A estratégia padrão de mercado para casas noturnas e fetiche é anunciar com destino direto para o WhatsApp (Click-to-WhatsApp)
+  // ou utilizar uma Landing Page institucional limpa em subdomínio/domínio separado.
   useEffect(() => {
-    if (!shouldRenderPixels) return;
-
-    const pixelId = tracking?.metaPixel || '1398750418829354';
-    if (!pixelId) return;
-
-    const isAllowed = isNeutralInstitutionalRoute(location.pathname);
-
-    // Se estiver em rota adulta/pesada/restrita (ex: /toys, /loja, /evento/*, /agenda, /galeria, /guias, /pdv, /admin), não inicializar nem rastrear
-    if (!isAllowed) {
-      return;
-    }
-
-    // Inicialização do Meta Pixel sob demanda apenas em rota permitida
-    if (typeof window !== 'undefined') {
-      const w = window as any;
-      if (!w.fbq) {
-        (function(f: any, b: any, e: any, v: any, n?: any, t?: any, s?: any) {
-          if (f.fbq) return;
-          n = f.fbq = function() {
-            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-          };
-          if (!f._fbq) f._fbq = n;
-          n.push = n;
-          n.loaded = !0;
-          n.version = '2.0';
-          n.queue = [];
-          t = b.createElement(e);
-          t.async = !0;
-          t.src = v;
-          s = b.getElementsByTagName(e)[0];
-          s.parentNode.insertBefore(t, s);
-        })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
-      }
-
-      if (w.fbq) {
-        if (!metaPixelInitializedRef.current) {
-          // autoConfig: false desliga o crawler e scraping automático de campos de formulário pela Meta
-          // Desabilita rastreamento automático de campos e botões que aciona alarmes de privacidade na Meta
-          try {
-            w.fbq('set', 'autoConfig', false, pixelId);
-          } catch (e) {}
-          w.fbq('init', pixelId, {}, {
-            autoConfig: false,
-            allow_automatic_matching: false
-          });
-          metaPixelInitializedRef.current = true;
-        }
-
-        // Higienização de Metadados: envia apenas título e rota institucionais limpos
-        const cleanPath = location.pathname.toLowerCase().replace(/\/$/, '') || '/';
-        let cleanTitle = 'RG Bar Club - Bar e Espaço Cultural';
-        if (cleanPath === '/cardapio') cleanTitle = 'Cardápio de Bebidas e Bar | RG Bar Club';
-        else if (cleanPath === '/sobre') cleanTitle = 'Sobre o Espaço | RG Bar Club';
-        else if (cleanPath === '/regras' || cleanPath === '/politicas') cleanTitle = 'Regras e Políticas | RG Bar Club';
-        else if (cleanPath === '/privacidade' || cleanPath === '/termos') cleanTitle = 'Privacidade e Termos | RG Bar Club';
-
-        w.fbq('track', 'PageView', {
-          page_title: cleanTitle,
-          page_location: window.location.origin + cleanPath
-        });
-      }
-    }
-  }, [location.pathname, tracking, shouldRenderPixels]);
+    // Meta Pixel intencionalmente inativo no domínio principal
+    return;
+  }, []);
 
   if (!tracking || !shouldRenderPixels) return null;
 
