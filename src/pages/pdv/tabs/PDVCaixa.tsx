@@ -441,7 +441,7 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
         const deduplicated = [
            { id: '1', name: 'Anderson' },
            { id: '3', name: 'Marcelo' },
-           { id: '4', name: 'Freela' }
+           { id: '4', name: 'Suporte' }
         ];
         
         setFuncionarios(deduplicated);

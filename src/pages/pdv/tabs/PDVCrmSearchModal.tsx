@@ -1901,7 +1901,7 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                 validadoNoPDV: true,
                 dataUso: new Date().toISOString()
               };
-             if (hasConsumoVoucherFromSite) {
+             if (isPrimeiroCadastroSite) {
                compUpdates.voucherConsumacaoUsado = true;
                compUpdates.dataUsoVoucherConsumacao = new Date().toISOString();
              }

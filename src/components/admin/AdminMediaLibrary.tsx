@@ -1,496 +1,946 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { storage, db } from '../../lib/firebase';
-import { ref as storageRef, uploadString, getDownloadURL, deleteObject } from 'firebase/storage';
-import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc, query, orderBy } from 'firebase/firestore';
+import React, { useState, useEffect, useMemo } from 'react';
 import { AdminHeader } from './ui/AdminHeader';
+import { adminSave, adminDelete, isDemoReadOnlyUser } from '../../utils/adminApi';
 
-interface MediaFile {
+interface ProjectMediaItem {
   id: string;
   name: string;
   url: string;
-  storagePath: string;
-  createdAt: number;
-  folder?: string;
+  type: 'image' | 'video' | 'media';
+  folder: string;
+  usedIn: string[];
+  status: 'in_use' | 'manual_link' | 'unused' | 'other_project';
+  source?: string;
+  createdAt?: any;
+  isDriveDoc?: boolean;
+}
+
+interface ScanStats {
+  totalInUse: number;
+  totalImages: number;
+  totalVideos: number;
+  totalDriveLinks: number;
+  unusedOrForeignCount: number;
+}
+
+const SYSTEM_FOLDERS = [
+  'Início',
+  'Sobre',
+  'Eventos',
+  'Galeria',
+  'Blog',
+  'Loja',
+  'Bar',
+  'Barbearia',
+  'Massagens',
+  'Locações',
+  'Interativos e DJs',
+  'Banners',
+  'Combos',
+  'Sistema',
+  'Raiz'
+];
+
+type ViewTab = 'in_use' | 'images' | 'videos' | 'drive' | 'cleanup';
+
+function detectTypeFromUrl(url: string): 'image' | 'video' | 'media' {
+  const lower = url.toLowerCase();
+  if (
+    /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i.test(lower) ||
+    lower.includes('video.wixstatic.com') ||
+    lower.includes('youtube.com') ||
+    lower.includes('youtu.be') ||
+    lower.includes('vimeo.com')
+  ) {
+    return 'video';
+  }
+  if (
+    /\.(webp|png|jpe?g|gif|svg|avif)(\?.*)?$/i.test(lower) ||
+    lower.includes('wixstatic.com/media') ||
+    lower.includes('firebasestorage') ||
+    lower.includes('res.cloudinary.com')
+  ) {
+    return 'image';
+  }
+  return 'media';
+}
+
+function isEmbedVideoUrl(url: string): boolean {
+  const lower = url.toLowerCase();
+  return lower.includes('youtube.com') || lower.includes('youtu.be') || lower.includes('vimeo.com');
+}
+
+function deriveNameFromUrl(url: string): string {
+  try {
+    const clean = url.split('?')[0].split('/').filter(Boolean).pop() || 'midia';
+    return decodeURIComponent(clean).replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Link de Mídia';
+  } catch {
+    return 'Link de Mídia';
+  }
+}
+
+function isValidMediaUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.length < 4) return false;
+  return (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('/images/') ||
+    trimmed.startsWith('/media/') ||
+    trimmed.startsWith('/drive/') ||
+    trimmed.startsWith('/products/')
+  );
 }
 
 export function AdminMediaLibrary({ onBack }: { onBack: () => void }) {
-  const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([]);
+  const [projectMedia, setProjectMedia] = useState<ProjectMediaItem[]>([]);
+  const [driveLinks, setDriveLinks] = useState<ProjectMediaItem[]>([]);
+  const [stats, setStats] = useState<ScanStats>({
+    totalInUse: 0,
+    totalImages: 0,
+    totalVideos: 0,
+    totalDriveLinks: 0,
+    unusedOrForeignCount: 0
+  });
+
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const SYSTEM_FOLDERS = ['Raiz', 'Início', 'Sobre', 'Agenda', 'Galeria', 'Blog', 'Política', 'Termos', 'Regras', 'Membros', 'Eventos', 'Loja', 'Bar', 'Barbearia', 'Massagens', 'Combos', 'Toys'];
-  const [currentFolder, setCurrentFolder] = useState<string>('Raiz');
-  const [allFolders, setAllFolders] = useState<string[]>(SYSTEM_FOLDERS);
-  
-  const [replacingId, setReplacingId] = useState<string | null>(null);
-  const replaceFileInputRef = useRef<HTMLInputElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
 
-  useEffect(() => {
-    fetchMedia();
-  }, []);
+  const [activeTab, setActiveTab] = useState<ViewTab>('in_use');
+  const [selectedFolder, setSelectedFolder] = useState<string>('Todas');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const fetchMedia = async () => {
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(null);
+
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newUrlInput, setNewUrlInput] = useState('');
+  const [newNameInput, setNewNameInput] = useState('');
+  const [newFolderInput, setNewFolderInput] = useState('Início');
+  const [newTypeInput, setNewTypeInput] = useState<'auto' | 'image' | 'video' | 'media'>('auto');
+
+  const [editingItem, setEditingItem] = useState<ProjectMediaItem | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editUrl, setEditUrl] = useState('');
+  const [editFolder, setEditFolder] = useState('Raiz');
+  const [editType, setEditType] = useState<'image' | 'video' | 'media'>('image');
+
+  const [confirmCleanupOpen, setConfirmCleanupOpen] = useState(false);
+  const [confirmDeleteItem, setConfirmDeleteItem] = useState<ProjectMediaItem | null>(null);
+
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+
+  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setFeedback({ type, message });
+    setTimeout(() => {
+      setFeedback((prev) => (prev?.message === message ? null : prev));
+    }, 4000);
+  };
+
+  const fetchMediaScan = async () => {
     setLoading(true);
     try {
-      const q = query(collection(db, 'drive_files'), orderBy('createdAt', 'desc'));
-      const snapshot = await getDocs(q);
-      const media: MediaFile[] = [];
-      const folders = new Set<string>(SYSTEM_FOLDERS);
-
-      snapshot.forEach(doc => {
-        const d = doc.data() as any;
-        const fname = d.folder || 'Raiz';
-        folders.add(fname);
-        media.push({ id: doc.id, ...d, storagePath: d.url, folder: fname } as MediaFile & { folder: string });
-      });
-      setMediaFiles(media);
-      setAllFolders(Array.from(folders));
-    } catch (e) {
-      console.error(e);
-      alert("Erro ao buscar mídia.");
-    }
-    setLoading(false);
-  };
-
-  const handleRecoverLocalImages = async () => {
-    if (!confirm("Deseja verificar imagens locais pendentes e importar para o Drive?")) return;
-    setUploading(true);
-    try {
-      // Create endpoint in server.ts to list public/media
-      const res = await fetch('/api/local-media-files');
-      if (!res.ok) throw new Error("Erro ao listar mídia");
+      const res = await fetch('/api/admin/drive/scan-project-media');
       const data = await res.json();
-      const files: string[] = data.files || [];
-      
-      let count = 0;
-      for (const fileName of files) {
-          if (!fileName.startsWith('wix_')) continue; // only recover the wix downloaded ones
-          try {
-             // import them via the proxy
-             const host = window.location.origin;
-             const url = `${host}/media/${fileName}`;
-             
-             // Check if it already exists in Drive by name to avoid dupes 
-             if (mediaFiles.some(m => m.name === fileName)) continue;
-
-             const imgRes = await fetch(`/api/proxy-image?url=${encodeURIComponent(url)}`);
-             if (!imgRes.ok) continue;
-             const blob = await imgRes.blob();
-             const file = new File([blob], fileName, { type: blob.type });
-             const webpBase64 = await convertToWebP(file);
-             
-             const storagePath = `media/${Date.now()}_${Math.random().toString(36).substring(7)}.webp`;
-             const sRef = storageRef(storage, storagePath);
-             await uploadString(sRef, webpBase64, 'data_url');
-             const downloadUrl = await getDownloadURL(sRef);
-             
-             await addDoc(collection(db, 'drive_files'), {
-                name: fileName,
-                url: downloadUrl,
-                type: 'image',
-                size: Math.round(webpBase64.length * 0.75),
-                createdAt: new Date(),
-                folder: 'Início' // Default fallback
-             });
-             count++;
-          } catch(err) {
-             console.error("Failed to recover", fileName, err);
-          }
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Erro ao escanear mídias do projeto.');
       }
-      alert(`Recuperadas ${count} imagens locais para o Drive!`);
-      fetchMedia();
-    } catch(err) {
-      console.error(err);
-      alert("Erro na recuperação: " + (err as Error).message);
-    }
-    setUploading(false);
-  };
 
-  const convertToWebP = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          let width = img.width;
-          let height = img.height;
-          const MAX_SIZE = 1920;
-          if (width > MAX_SIZE || height > MAX_SIZE) {
-              if (width > height) {
-                  height = Math.round((height * MAX_SIZE) / width);
-                  width = MAX_SIZE;
-              } else {
-                  width = Math.round((width * MAX_SIZE) / height);
-                  height = MAX_SIZE;
-              }
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return reject(new Error('Erro no Canvas'));
-          ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL('image/webp', 0.8));
-        };
-        img.onerror = () => reject(new Error('Erro ao carregar imagem no canvas'));
-        img.src = e.target?.result as string;
-      };
-      reader.onerror = () => reject(new Error('Erro ao ler arquivo'));
-      reader.readAsDataURL(file);
-    });
-  };
+      const proj: ProjectMediaItem[] = (data.projectMedia || []).map((item: any) => ({
+        ...item,
+        isDriveDoc: false
+      }));
+      const drv: ProjectMediaItem[] = (data.driveLinks || []).map((item: any) => ({
+        ...item,
+        isDriveDoc: true
+      }));
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
-
-    setUploading(true);
-    let successCount = 0;
-    
-    for (let i = 0; i < files.length; i++) {
-       const file = files[i];
-       try {
-         const webpBase64 = await convertToWebP(file);
-         
-         const storagePath = `media/${Date.now()}_${Math.random().toString(36).substring(7)}.webp`;
-         const sRef = storageRef(storage, storagePath);
-         
-         await uploadString(sRef, webpBase64, 'data_url');
-         const downloadUrl = await getDownloadURL(sRef);
-         
-         const originalName = file.name.split('.')[0] || 'Imagem Sem Nome';
-         await addDoc(collection(db, 'drive_files'), {
-           name: originalName,
-           url: downloadUrl,
-           type: 'image',
-           size: Math.round(webpBase64.length * 0.75),
-           createdAt: new Date(),
-           folder: currentFolder
-         });
-         successCount++;
-       } catch (e) {
-         console.error("Error on file:", file.name, e);
-       }
-    }
-    
-    if (successCount > 0) {
-      alert(`${successCount} arquivos enviados com sucesso!`);
-      fetchMedia();
-    } else {
-      alert("Erro ao fazer upload dos arquivos.");
-    }
-
-    setUploading(false);
-    if (event.target) event.target.value = '';
-  };
-
-  const triggerReplace = (id: string) => {
-     setReplacingId(id);
-     if (replaceFileInputRef.current) {
-        replaceFileInputRef.current.value = '';
-        replaceFileInputRef.current.click();
-     }
-  };
-
-  const handleReplaceUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !replacingId) return;
-    
-    const imgToReplace = mediaFiles.find(m => m.id === replacingId);
-    
-    try {
-        setUploading(true);
-        const webpBase64 = await convertToWebP(file);
-        
-        const newStoragePath = `media/${Date.now()}_${Math.random().toString(36).substring(7)}.webp`;
-        const sRef = storageRef(storage, newStoragePath);
-        
-        await uploadString(sRef, webpBase64, 'data_url');
-        const newDownloadUrl = await getDownloadURL(sRef);
-        
-        await updateDoc(doc(db, 'drive_files', replacingId), {
-           url: newDownloadUrl,
-           size: Math.round(webpBase64.length * 0.75),
-           updatedAt: new Date()
-        });
-        
-        if (imgToReplace && imgToReplace.url?.startsWith('https://firebasestorage')) {
-            const oldRef = storageRef(storage, imgToReplace.url);
-            try { await deleteObject(oldRef); } catch (e) {}
+      setProjectMedia(proj);
+      setDriveLinks(drv);
+      setStats(
+        data.stats || {
+          totalInUse: proj.length,
+          totalImages: proj.filter((i) => i.type === 'image').length,
+          totalVideos: proj.filter((i) => i.type === 'video').length,
+          totalDriveLinks: drv.length,
+          unusedOrForeignCount: drv.filter((i) => i.status === 'unused' || i.status === 'other_project').length
         }
-        
-        fetchMedia();
-        alert("Imagem substituída com sucesso.");
-    } catch (error) {
-       console.error("Replacement failed", error);
-       alert("Erro ao substituir a imagem.");
+      );
+    } catch (err: any) {
+      console.error('Erro ao carregar Drive:', err);
+      showToast(err?.message || 'Erro ao carregar links do projeto.', 'error');
     } finally {
-       setUploading(false);
-       setReplacingId(null);
-       if (event.target) event.target.value = '';
+      setLoading(false);
     }
   };
 
-  const handleDelete = async (id: string, storagePath: string) => {
-    if (!confirm("Tem certeza que deseja apagar esta imagem permanentemente?")) return;
-    
-    try {
-      if (storagePath?.startsWith('https://firebasestorage')) {
-        const sRef = storageRef(storage, storagePath);
-        try {
-          await deleteObject(sRef);
-        } catch (err) {
-          console.warn("Objeto não encontrado no storage ou sem permissão", err);
-        }
+  useEffect(() => {
+    fetchMediaScan();
+  }, []);
+
+  const activeCombinedLinks = useMemo(() => {
+    const map = new Map<string, ProjectMediaItem>();
+    projectMedia.forEach((item) => {
+      const key = item.url.trim().toLowerCase();
+      map.set(key, item);
+    });
+    driveLinks.forEach((d) => {
+      if (d.status === 'unused' || d.status === 'other_project') return;
+      const key = d.url.trim().toLowerCase();
+      if (map.has(key)) {
+        const existing = map.get(key)!;
+        map.set(key, {
+          ...existing,
+          id: d.id,
+          name: d.name || existing.name,
+          folder: d.folder || existing.folder,
+          isDriveDoc: true,
+          source: d.source
+        });
+      } else {
+        map.set(key, d);
       }
-      
-      await deleteDoc(doc(db, 'drive_files', id));
-      
-      setMediaFiles(mediaFiles.filter(m => m.id !== id));
-    } catch (e) {
-      console.error(e);
-      alert("Erro ao excluir imagem.");
+    });
+    return Array.from(map.values());
+  }, [projectMedia, driveLinks]);
+
+  const unusedOrForeignLinks = useMemo(
+    () => driveLinks.filter((d) => d.status === 'unused' || d.status === 'other_project'),
+    [driveLinks]
+  );
+
+  const activeDriveLinks = useMemo(
+    () => driveLinks.filter((d) => d.status === 'in_use' || d.status === 'manual_link'),
+    [driveLinks]
+  );
+
+  const baseListForTab = useMemo(() => {
+    if (activeTab === 'in_use') return activeCombinedLinks;
+    if (activeTab === 'images') return activeCombinedLinks.filter((i) => i.type === 'image');
+    if (activeTab === 'videos') return activeCombinedLinks.filter((i) => i.type === 'video');
+    if (activeTab === 'drive') return activeDriveLinks;
+    return unusedOrForeignLinks;
+  }, [activeTab, activeCombinedLinks, activeDriveLinks, unusedOrForeignLinks]);
+
+  const availableFolders = useMemo(() => {
+    const set = new Set<string>();
+    baseListForTab.forEach((item) => {
+      if (item.folder) set.add(item.folder);
+    });
+    return ['Todas', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
+  }, [baseListForTab]);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return baseListForTab.filter((item) => {
+      if (selectedFolder !== 'Todas' && item.folder !== selectedFolder) return false;
+      if (!q) return true;
+      const inName = (item.name || '').toLowerCase().includes(q);
+      const inUrl = (item.url || '').toLowerCase().includes(q);
+      const inFolder = (item.folder || '').toLowerCase().includes(q);
+      const inUsed = (item.usedIn || []).some((u) => u.toLowerCase().includes(q));
+      return inName || inUrl || inFolder || inUsed;
+    });
+  }, [baseListForTab, selectedFolder, searchQuery]);
+
+  const handleCopyUrl = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Link copiado para a área de transferência!', 'success');
+    } catch {
+      showToast('Não foi possível copiar automaticamente. Selecione o link manualmente.', 'info');
     }
   };
 
-  const handleBulkDelete = async () => {
-    if (!selectedIds.length) return;
-    if (!confirm(`Deseja deletar ${selectedIds.length} imagem(ns) permanentemente?`)) return;
+  const handleAddLinks = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isDemoReadOnlyUser()) {
+      window.dispatchEvent(new CustomEvent('adminDemoBlockedAction'));
+      return;
+    }
 
+    const lines = newUrlInput
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    if (lines.length === 0) {
+      showToast('Informe ao menos um link de imagem, vídeo ou mídia.', 'error');
+      return;
+    }
+
+    const validUrls = lines.filter(isValidMediaUrl);
+    if (validUrls.length === 0) {
+      showToast('Formato de link inválido. Use URLs começando com https://, http:// ou /images/.', 'error');
+      return;
+    }
+
+    setSaving(true);
+    let savedCount = 0;
     try {
-      for (const id of selectedIds) {
-        const file = mediaFiles.find(m => m.id === id);
-        if (file) {
-          if (file.url?.startsWith('https://firebasestorage')) {
-            const sRef = storageRef(storage, file.url);
-            try { await deleteObject(sRef); } catch (e) {} 
-          }
-          await deleteDoc(doc(db, 'drive_files', id));
-        }
+      for (let i = 0; i < validUrls.length; i++) {
+        const url = validUrls[i];
+        const resolvedType = newTypeInput === 'auto' ? detectTypeFromUrl(url) : newTypeInput;
+        const resolvedName =
+          validUrls.length === 1 && newNameInput.trim()
+            ? newNameInput.trim()
+            : deriveNameFromUrl(url);
+
+        const res = await adminSave('drive_files', null, {
+          name: resolvedName,
+          url,
+          type: resolvedType,
+          folder: newFolderInput || 'Raiz',
+          source: 'manual_link',
+          createdAt: new Date().toISOString()
+        });
+        if (res.success) savedCount++;
       }
-      setSelectedIds([]);
-      fetchMedia();
-    } catch(e) {
-      alert("Erro ao excluir arquivos na nuvem.");
-    }
-  };
 
-  const handleBulkFolderMove = async () => {
-    if (!selectedIds.length) return;
-    const dest = prompt("Digite o nome da pasta destino (ex: Raiz, Eventos, Home):", currentFolder);
-    if (dest === null) return;
-    const targetFolder = dest.trim() || 'Raiz';
-
-    try {
-      for (const id of selectedIds) {
-        await updateDoc(doc(db, 'drive_files', id), { folder: targetFolder });
+      if (savedCount > 0) {
+        showToast(`${savedCount} link(s) adicionado(s) ao Drive com sucesso!`, 'success');
+        setShowAddModal(false);
+        setNewUrlInput('');
+        setNewNameInput('');
+        setNewTypeInput('auto');
+        await fetchMediaScan();
+      } else {
+        showToast('Não foi possível salvar os links.', 'error');
       }
-      setSelectedIds([]);
-      fetchMedia();
-    } catch(e) {
-      alert("Erro ao mover para a pasta.");
+    } catch (err: any) {
+      showToast(err?.message || 'Erro ao salvar link.', 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleRename = async (id: string, oldName: string) => {
-    const newName = prompt("Digite o novo nome para esta imagem:", oldName);
-    if (!newName || newName === oldName) return;
+  const openEditModal = (item: ProjectMediaItem) => {
+    setEditingItem(item);
+    setEditName(item.name || '');
+    setEditUrl(item.url || '');
+    setEditFolder(item.folder || 'Raiz');
+    setEditType(item.type || 'image');
+  };
 
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    if (isDemoReadOnlyUser()) {
+      window.dispatchEvent(new CustomEvent('adminDemoBlockedAction'));
+      return;
+    }
+    if (!isValidMediaUrl(editUrl)) {
+      showToast('Informe um link válido (https://, http:// ou /images/...).', 'error');
+      return;
+    }
+
+    setSaving(true);
     try {
-      await updateDoc(doc(db, 'drive_files', id), { name: newName });
-      setMediaFiles(mediaFiles.map(m => m.id === id ? { ...m, name: newName } : m));
-    } catch (e) {
-      console.error(e);
-      alert("Erro ao renomear imagem.");
+      const res = await adminSave('drive_files', editingItem.isDriveDoc ? editingItem.id : null, {
+        name: editName.trim() || deriveNameFromUrl(editUrl),
+        url: editUrl.trim(),
+        folder: editFolder,
+        type: editType,
+        source: 'manual_link',
+        updatedAt: new Date().toISOString()
+      });
+      if (!res.success) {
+        showToast(res.error || 'Erro ao atualizar link.', 'error');
+      } else {
+        showToast('Link atualizado no Drive!', 'success');
+        setEditingItem(null);
+        await fetchMediaScan();
+      }
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleCopyUrl = (url: string) => {
-    navigator.clipboard.writeText(url);
-    alert("URL copiada para a área de transferência!");
+  const handleDeleteDriveLink = async (item: ProjectMediaItem) => {
+    if (isDemoReadOnlyUser()) {
+      window.dispatchEvent(new CustomEvent('adminDemoBlockedAction'));
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await adminDelete('drive_files', item.id);
+      if (!res.success) {
+        showToast(res.error || 'Erro ao remover link.', 'error');
+      } else {
+        showToast('Link removido do Drive.', 'success');
+        setConfirmDeleteItem(null);
+        await fetchMediaScan();
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const viewFolders = allFolders.filter(f => f !== 'Raiz');
-  const visibleImages = mediaFiles.filter(f => (f.folder || 'Raiz') === currentFolder);
+  const handleCleanUnusedAndForeign = async () => {
+    if (isDemoReadOnlyUser()) {
+      window.dispatchEvent(new CustomEvent('adminDemoBlockedAction'));
+      setConfirmCleanupOpen(false);
+      return;
+    }
+    const ids = unusedOrForeignLinks.map((i) => i.id);
+    if (ids.length === 0) {
+      setConfirmCleanupOpen(false);
+      return;
+    }
+
+    setCleaning(true);
+    try {
+      const adminUsername = sessionStorage.getItem('adminUsername') || '';
+      const res = await fetch('/api/admin/drive/clean-unused', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-username': adminUsername
+        },
+        body: JSON.stringify({ ids, adminUsername })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Falha ao limpar links não usados.');
+      }
+      showToast(`${data.removedCount || ids.length} link(s) não usado(s) ou de outros projetos foram limpos!`, 'success');
+      setConfirmCleanupOpen(false);
+      await fetchMediaScan();
+    } catch (err: any) {
+      showToast(err?.message || 'Erro ao limpar links.', 'error');
+    } finally {
+      setCleaning(false);
+    }
+  };
 
   return (
     <div className="bg-[#0A0A0A] border border-white/10 p-6 md:p-8 relative">
-      <AdminHeader title="Drive de Mídias" onBack={onBack}>
-         <div className="flex gap-4 items-center flex-wrap">
-           <button 
-              onClick={() => {
-                 const f = prompt("Adicionar Nova Pasta:");
-                 if (f && f.trim() !== '') {
-                    if (!allFolders.includes(f.trim())) {
-                       setAllFolders(prev => [...prev, f.trim()]);
-                    }
-                    setCurrentFolder(f.trim());
-                 }
-              }}
-              className="bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/30 text-white px-4 py-2 text-sm uppercase font-oswald flex items-center gap-2 transition-colors rounded-none"
-              title="Nova Pasta"
-           >
-             <i className="ph ph-folder-plus text-lg"></i> Nova Pasta
-           </button>
-           
-           {selectedIds.length > 0 && (
-             <>
-               <button onClick={handleBulkFolderMove} className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 text-sm uppercase font-oswald flex items-center gap-2 transition-colors border border-white/20 rounded-none">
-                 <i className="ph ph-folder"></i> Mover ({selectedIds.length})
-               </button>
-               <button onClick={handleBulkDelete} className="bg-red-500/20 hover:bg-red-500 text-white px-4 py-2 text-sm uppercase font-oswald flex items-center gap-2 transition-colors border border-red-500/20 rounded-none">
-                 <i className="ph ph-trash"></i> Apagar ({selectedIds.length})
-               </button>
-             </>
-           )}
+      <AdminHeader title="Drive de Links & Mídias do Projeto" onBack={onBack}>
+        <div className="flex gap-3 items-center flex-wrap">
+          <button
+            onClick={fetchMediaScan}
+            disabled={loading}
+            className="bg-white/5 border border-white/15 hover:bg-white/10 hover:border-white/30 text-white px-4 py-2 text-xs md:text-sm uppercase font-oswald tracking-wider flex items-center gap-2 transition-colors rounded-none"
+          >
+            <i className={`ph ph-arrows-clockwise text-base ${loading ? 'animate-spin' : ''}`}></i>
+            Reescanear Projeto
+          </button>
 
-           <button 
-              onClick={handleRecoverLocalImages}
-              disabled={uploading}
-              className="bg-[#594aa1]/20 border border-[#594aa1]/50 hover:bg-[#594aa1] hover:text-white text-[#594aa1] px-4 py-2 text-sm uppercase font-oswald flex items-center gap-2 transition-colors rounded-none"
-           >
-             <i className="ph ph-database"></i> Recuperar Locais
-           </button>
+          {unusedOrForeignLinks.length > 0 && (
+            <button
+              onClick={() => setConfirmCleanupOpen(true)}
+              disabled={cleaning}
+              className="bg-red-600/20 border border-red-500/50 hover:bg-red-600 hover:text-white text-red-400 px-4 py-2 text-xs md:text-sm uppercase font-oswald tracking-wider flex items-center gap-2 transition-colors rounded-none"
+            >
+              <i className="ph ph-broom text-base"></i>
+              Limpar Não Usados ({unusedOrForeignLinks.length})
+            </button>
+          )}
 
-           <input 
-             type="file" 
-             accept="image/*" 
-             id="media-upload" 
-             multiple
-             className="hidden" 
-             onChange={handleFileUpload} 
-             disabled={uploading} 
-           />
-           <input 
-             type="file" 
-             accept="image/*" 
-             ref={replaceFileInputRef}
-             className="hidden" 
-             onChange={handleReplaceUpload} 
-             disabled={uploading} 
-           />
-
-           <label 
-             htmlFor="media-upload" 
-             className="bg-[#ff4d00] text-black px-6 py-2 pb-1.5 font-oswald uppercase tracking-widest hover:bg-white transition-colors cursor-pointer inline-flex items-center gap-2 rounded-none disabled:bg-gray-700 disabled:cursor-not-allowed"
-           >
-             {uploading ? (
-               <><i className="ph ph-spinner animate-spin"></i> CARREGANDO...</>
-             ) : (
-               <><i className="ph ph-upload-simple text-lg"></i> Upload Arquivo</>
-             )}
-           </label>
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="bg-[#ff4d00] text-black px-5 py-2 font-oswald uppercase tracking-widest font-bold text-xs md:text-sm hover:bg-white transition-colors inline-flex items-center gap-2 rounded-none"
+          >
+            <i className="ph ph-link-simple-horizontal text-lg"></i>
+            Adicionar Link de Mídia
+          </button>
         </div>
       </AdminHeader>
 
+      <div className="mb-6 bg-[#111] border border-[#ff4d00]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <i className="ph-fill ph-link text-[#ff4d00] text-xl mt-0.5 shrink-0"></i>
+          <div>
+            <p className="font-oswald uppercase tracking-wider text-sm text-white">
+              Drive Reformulado — Central de Links de Imagens, Vídeos e Mídias
+            </p>
+            <p className="font-barlow text-gray-400 text-sm">
+              Neste módulo você gerencia e cadastra apenas <strong className="text-white">links (URLs)</strong> das mídias do RG Bar Club, visualiza todas as fotos e vídeos ativos no projeto e remove links que não estão em uso ou pertencem a outros projetos.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          className={`mb-6 px-4 py-3 border font-barlow text-sm flex items-center justify-between gap-3 ${
+            feedback.type === 'error'
+              ? 'bg-red-950/50 border-red-500/50 text-red-300'
+              : feedback.type === 'info'
+              ? 'bg-blue-950/50 border-blue-500/50 text-blue-300'
+              : 'bg-green-950/50 border-green-500/50 text-green-300'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <i
+              className={`ph-fill ${
+                feedback.type === 'error'
+                  ? 'ph-warning-circle'
+                  : feedback.type === 'info'
+                  ? 'ph-info'
+                  : 'ph-check-circle'
+              } text-lg`}
+            ></i>
+            {feedback.message}
+          </span>
+          <button onClick={() => setFeedback(null)} className="text-white/60 hover:text-white">
+            <i className="ph ph-x"></i>
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+        <div className="bg-[#111] border border-white/10 p-4">
+          <span className="text-[11px] font-oswald uppercase tracking-widest text-gray-400 block">Em Uso no Projeto</span>
+          <span className="text-2xl font-oswald text-white font-bold">{stats.totalInUse}</span>
+        </div>
+        <div className="bg-[#111] border border-white/10 p-4">
+          <span className="text-[11px] font-oswald uppercase tracking-widest text-gray-400 block">Fotos / Imagens</span>
+          <span className="text-2xl font-oswald text-[#ff4d00] font-bold">{stats.totalImages}</span>
+        </div>
+        <div className="bg-[#111] border border-white/10 p-4">
+          <span className="text-[11px] font-oswald uppercase tracking-widest text-gray-400 block">Vídeos Ativos</span>
+          <span className="text-2xl font-oswald text-sky-400 font-bold">{stats.totalVideos}</span>
+        </div>
+        <div className="bg-[#111] border border-white/10 p-4">
+          <span className="text-[11px] font-oswald uppercase tracking-widest text-gray-400 block">Salvos no Drive</span>
+          <span className="text-2xl font-oswald text-emerald-400 font-bold">{activeDriveLinks.length}</span>
+        </div>
+        <div
+          onClick={() => setActiveTab('cleanup')}
+          className={`border p-4 cursor-pointer transition-colors ${
+            unusedOrForeignLinks.length > 0
+              ? 'bg-red-950/20 border-red-500/40 hover:border-red-500'
+              : 'bg-[#111] border-white/10'
+          }`}
+        >
+          <span className="text-[11px] font-oswald uppercase tracking-widest text-gray-400 block">Não Usados / Outros</span>
+          <span className={`text-2xl font-oswald font-bold ${unusedOrForeignLinks.length > 0 ? 'text-red-400' : 'text-gray-500'}`}>
+            {unusedOrForeignLinks.length}
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4 mb-5">
+        {[
+          { id: 'in_use', label: `Todos em Uso (${activeCombinedLinks.length})`, icon: 'ph-globe' },
+          { id: 'images', label: `Imagens (${activeCombinedLinks.filter((i) => i.type === 'image').length})`, icon: 'ph-image' },
+          { id: 'videos', label: `Vídeos (${activeCombinedLinks.filter((i) => i.type === 'video').length})`, icon: 'ph-video-camera' },
+          { id: 'drive', label: `Salvos no Drive (${activeDriveLinks.length})`, icon: 'ph-link' },
+          {
+            id: 'cleanup',
+            label: `Limpeza / Outros Projetos (${unusedOrForeignLinks.length})`,
+            icon: 'ph-broom',
+            danger: unusedOrForeignLinks.length > 0
+          }
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => {
+              setActiveTab(tab.id as ViewTab);
+              setSelectedFolder('Todas');
+            }}
+            className={`px-4 py-2 font-oswald text-xs uppercase tracking-widest border transition-colors flex items-center gap-2 ${
+              activeTab === tab.id
+                ? tab.danger
+                  ? 'bg-red-600 text-white border-red-500'
+                  : 'bg-[#ff4d00] text-black border-[#ff4d00] font-bold'
+                : tab.danger
+                ? 'bg-red-950/30 text-red-300 border-red-500/40 hover:bg-red-900/40'
+                : 'bg-[#111] text-gray-300 border-white/10 hover:border-white/30 hover:text-white'
+            }`}
+          >
+            <i className={`ph ${tab.icon} text-sm`}></i>
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex flex-col md:flex-row gap-3 mb-6">
+        <div className="relative flex-1">
+          <i className="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"></i>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Buscar por nome, link (URL), página ou onde está em uso..."
+            className="w-full bg-black border border-white/15 pl-10 pr-4 py-2.5 text-sm text-white font-barlow focus:outline-none focus:border-[#ff4d00]"
+          />
+        </div>
+        <select
+          value={selectedFolder}
+          onChange={(e) => setSelectedFolder(e.target.value)}
+          className="bg-black border border-white/15 px-4 py-2.5 text-sm text-white font-oswald uppercase tracking-wider focus:outline-none focus:border-[#ff4d00] min-w-[200px]"
+        >
+          {availableFolders.map((folder) => (
+            <option key={folder} value={folder}>
+              Pasta: {folder}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {activeTab === 'cleanup' && (
+        <div className="mb-6 bg-red-950/20 border border-red-500/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h4 className="font-oswald uppercase tracking-wider text-red-400 text-sm mb-1">
+              Auditoria de Links Não Usados ou de Outros Projetos
+            </h4>
+            <p className="font-barlow text-gray-300 text-sm">
+              Os itens listados abaixo estão salvos na coleção do Drive, mas não são referenciados em nenhuma página/coleção ativa do RG Bar Club ou pertencem a outros projetos/templates.
+            </p>
+          </div>
+          {unusedOrForeignLinks.length > 0 && (
+            <button
+              onClick={() => setConfirmCleanupOpen(true)}
+              className="shrink-0 bg-red-600 hover:bg-red-500 text-white font-oswald uppercase tracking-widest text-xs px-5 py-3 transition-colors flex items-center gap-2"
+            >
+              <i className="ph ph-trash"></i>
+              Limpar Todos ({unusedOrForeignLinks.length})
+            </button>
+          )}
+        </div>
+      )}
+
       {loading ? (
-        <div className="text-center py-12 text-[#ff4d00] font-oswald tracking-widest uppercase animate-pulse">Carregando...</div>
+        <div className="text-center py-16 text-[#ff4d00] font-oswald tracking-widest uppercase animate-pulse">
+          Escaneando todos os links de fotos, vídeos e mídias do projeto...
+        </div>
+      ) : filteredItems.length === 0 ? (
+        <div className="text-center py-16 border border-white/10 bg-black/50">
+          <i className="ph ph-link-break text-4xl text-gray-600 mb-3 block"></i>
+          <p className="font-oswald text-gray-400 uppercase tracking-widest text-sm">
+            {activeTab === 'cleanup'
+              ? 'Nenhum link não usado ou de outro projeto encontrado. Seu Drive está limpo!'
+              : 'Nenhum link encontrado com os filtros atuais.'}
+          </p>
+        </div>
       ) : (
-        <>
-          {currentFolder === 'Raiz' && viewFolders.length > 0 && (
-             <div className="mb-10">
-               <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4 flex items-center gap-2">
-                 <i className="ph ph-folders"></i> Pastas do Sistema
-               </h3>
-               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                  {viewFolders.map(folder => (
-                     <div 
-                       key={folder}
-                       onClick={() => setCurrentFolder(folder)}
-                       className="bg-[#111] border border-white/10 p-6 rounded-lg hover:bg-white/5 hover:border-[#ff4d00]/50 transition-all cursor-pointer flex flex-col items-center justify-center group shadow-lg"
-                     >
-                       <i className="ph ph-folder text-5xl text-[#ff4d00] group-hover:scale-110 transition-transform mb-3 opacity-90 group-hover:opacity-100"></i>
-                       <span className="font-oswald uppercase tracking-wider text-white text-sm text-center truncate w-full">{folder}</span>
-                       <span className="text-xs text-gray-500 font-barlow mt-1">
-                          {mediaFiles.filter(m => (m.folder || 'Raiz') === folder).length} item(s)
-                       </span>
-                     </div>
-                  ))}
-               </div>
-             </div>
-          )}
-
-          {currentFolder !== 'Raiz' && (
-            <div className="flex items-center gap-4 mb-6 pb-2 border-b border-white/5">
-              <button 
-                onClick={() => { setCurrentFolder('Raiz'); setSelectedIds([]); }} 
-                className="flex items-center justify-center w-10 h-10 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          {filteredItems.map((item) => {
+            const isBroken = brokenImages[item.url];
+            return (
+              <div
+                key={`${item.id}_${item.url}`}
+                className={`border bg-[#050505] flex flex-col overflow-hidden transition-colors ${
+                  item.status === 'other_project'
+                    ? 'border-red-500/50'
+                    : item.status === 'unused'
+                    ? 'border-amber-500/40'
+                    : 'border-white/10 hover:border-[#ff4d00]/50'
+                }`}
               >
-                 <i className="ph ph-arrow-left text-xl"></i>
-              </button>
-              <h3 className="font-oswald text-2xl uppercase tracking-widest text-[#ff4d00] flex items-center gap-2">
-                 <i className="ph ph-folder-open text-[#ff4d00]"></i> {currentFolder}
-              </h3>
-              <span className="text-sm font-barlow text-gray-500 hidden sm:inline-block">/ {visibleImages.length} itens</span>
-            </div>
-          )}
+                <div className="h-44 w-full bg-[#111] relative flex items-center justify-center p-2 overflow-hidden">
+                  {item.type === 'video' ? (
+                    isEmbedVideoUrl(item.url) ? (
+                      <div className="flex flex-col items-center justify-center text-center p-4">
+                        <i className="ph-fill ph-play-circle text-5xl text-[#ff4d00] mb-2"></i>
+                        <span className="font-oswald text-xs uppercase tracking-widest text-gray-300">Vídeo Externo</span>
+                      </div>
+                    ) : (
+                      <video src={item.url} className="max-w-full max-h-full object-contain" controls preload="metadata" />
+                    )
+                  ) : item.type === 'image' && !isBroken ? (
+                    <img
+                      src={item.url}
+                      alt={item.name}
+                      loading="lazy"
+                      onError={() => setBrokenImages((prev) => ({ ...prev, [item.url]: true }))}
+                      className="max-w-full max-h-full object-contain"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-center p-4">
+                      <i className="ph ph-file-text text-4xl text-gray-500 mb-2"></i>
+                      <span className="font-oswald text-[11px] uppercase tracking-widest text-gray-500">
+                        {isBroken ? 'Prévia indisponível' : 'Link de Mídia'}
+                      </span>
+                    </div>
+                  )}
 
-          <h3 className="font-oswald text-xl uppercase tracking-widest text-white mb-4">
-            {currentFolder === 'Raiz' ? 'Imagens (Raiz)' : 'Arquivos da Pasta'}
-          </h3>
-
-          {visibleImages.length === 0 ? (
-            <div className="text-center py-12 border border-white/5 bg-black/50 rounded-lg">
-              <i className="ph ph-image text-4xl text-gray-600 mb-2"></i>
-              <p className="font-oswald text-gray-500 uppercase tracking-widest">Nenhum arquivo nesta pasta.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-              {visibleImages.map(file => (
-                <div 
-                  key={file.id} 
-                  className={`border bg-[#050505] rounded-lg group relative overflow-hidden flex flex-col transition-all cursor-pointer ${selectedIds.includes(file.id) ? 'border-[#ff4d00] ring-2 ring-[#ff4d00]/30 glow-orange' : 'border-white/10 hover:border-white/30 hover:shadow-xl'}`}
-                  onClick={() => setSelectedIds(prev => prev.includes(file.id) ? prev.filter(i => i !== file.id) : [...prev, file.id])}
-                >
-                  <div className="h-44 w-full bg-[#111] relative flex items-center justify-center p-2">
-                     {file.url.includes('.mp4') || file.url.includes('.mov') ? (
-                        <video src={file.url} className="max-w-full max-h-full object-contain" controls />
-                     ) : (
-                        <img src={file.url} alt={file.name} className="max-w-full max-h-full object-contain rounded-sm" />
-                     )}
-                     
-                     <div className="absolute inset-0 bg-black/85 opacity-0 group-hover:opacity-100 transition-opacity flex flex-wrap content-center justify-center gap-3 backdrop-blur-md z-10"
-                          onClick={(e) => e.stopPropagation()}
-                     >
-                        <button onClick={() => handleCopyUrl(file.url)} title="Copiar Link" className="w-10 h-10 bg-white/10 hover:bg-[#ff4d00] text-white rounded flex items-center justify-center transition-colors">
-                          <i className="ph ph-link text-lg"></i>
-                        </button>
-                        <a href={file.url} target="_blank" rel="noopener noreferrer" download title="Ver / Download" className="w-10 h-10 bg-white/10 hover:bg-white hover:text-black text-white rounded flex items-center justify-center transition-colors">
-                          <i className="ph ph-eye text-lg"></i>
-                        </a>
-                        <button onClick={() => triggerReplace(file.id)} title="Substituir Imagem (Mantendo ID/Pasta)" className="w-10 h-10 bg-white/10 hover:bg-blue-500 text-white rounded flex items-center justify-center transition-colors">
-                          <i className="ph ph-arrows-clockwise text-lg"></i>
-                        </button>
-                        <button onClick={() => handleDelete(file.id, file.url)} title="Excluir" className="w-10 h-10 bg-white/10 hover:bg-red-500 text-white rounded flex items-center justify-center transition-colors">
-                          <i className="ph ph-trash text-lg"></i>
-                        </button>
-                     </div>
+                  <div className="absolute top-2 left-2 flex gap-1.5">
+                    <span
+                      className={`px-2 py-0.5 text-[10px] font-oswald uppercase tracking-wider ${
+                        item.type === 'video'
+                          ? 'bg-sky-600 text-white'
+                          : item.type === 'image'
+                          ? 'bg-[#ff4d00] text-black font-bold'
+                          : 'bg-gray-700 text-white'
+                      }`}
+                    >
+                      {item.type === 'video' ? 'VÍDEO' : item.type === 'image' ? 'FOTO' : 'MÍDIA'}
+                    </span>
                   </div>
-                  <div className="p-3 border-t border-white/5 flex flex-col flex-1 bg-[#0a0a0a]">
-                     <div className="flex items-start gap-2 mb-1">
-                       <div className={`mt-0.5 shrink-0 w-4 h-4 border rounded-sm flex items-center justify-center transition-colors ${selectedIds.includes(file.id) ? 'bg-[#ff4d00] border-[#ff4d00]' : 'border-gray-500'}`}>
-                          {selectedIds.includes(file.id) && <i className="ph ph-check text-black text-[10px] font-bold"></i>}
-                       </div>
-                       <h4 className="font-oswald uppercase tracking-widest text-xs text-gray-300 truncate" title={file.name}>{file.name}</h4>
-                     </div>
-                     
-                     <div className="text-[10px] text-gray-500 font-barlow mt-auto mb-2 pl-6">
-                       {file.createdAt ? (typeof file.createdAt === 'number' ? new Date(file.createdAt).toLocaleDateString() : (file.createdAt as any).toDate ? (file.createdAt as any).toDate().toLocaleDateString() : new Date(file.createdAt).toLocaleDateString()) : 'Desconhecida'}
-                     </div>
-                     
-                     <div className="flex justify-between pl-6" onClick={(e) => e.stopPropagation()}>
-                       <button onClick={() => handleRename(file.id, file.name)} className="text-[10px] font-oswald uppercase tracking-widest text-gray-400 hover:text-white transition-colors">
-                         <i className="ph ph-pencil-simple mr-1"></i> Renomear
-                       </button>
-                     </div>
+
+                  <div className="absolute top-2 right-2">
+                    <span
+                      className={`px-2 py-0.5 text-[10px] font-oswald uppercase tracking-wider ${
+                        item.status === 'other_project'
+                          ? 'bg-red-600 text-white'
+                          : item.status === 'unused'
+                          ? 'bg-amber-500 text-black font-bold'
+                          : item.status === 'manual_link'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-black/80 text-emerald-400 border border-emerald-500/40'
+                      }`}
+                    >
+                      {item.status === 'other_project'
+                        ? 'OUTRO PROJETO'
+                        : item.status === 'unused'
+                        ? 'NÃO USADO'
+                        : item.status === 'manual_link'
+                        ? 'LINK DRIVE'
+                        : 'EM USO'}
+                    </span>
                   </div>
                 </div>
-              ))}
+
+                <div className="p-3.5 border-t border-white/10 flex flex-col flex-1 bg-[#0a0a0a]">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <h4 className="font-oswald uppercase tracking-wider text-xs text-white truncate" title={item.name}>
+                      {item.name}
+                    </h4>
+                    <span className="text-[10px] font-oswald uppercase tracking-wider text-gray-400 bg-white/5 px-1.5 py-0.5 shrink-0">
+                      {item.folder}
+                    </span>
+                  </div>
+
+                  <div className="bg-black border border-white/10 px-2 py-1.5 text-[11px] font-mono text-gray-400 truncate mb-2.5 select-all" title={item.url}>
+                    {item.url}
+                  </div>
+
+                  {item.usedIn && item.usedIn.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mb-3">
+                      {item.usedIn.slice(0, 3).map((src, idx) => (
+                        <span
+                          key={idx}
+                          className="text-[10px] font-barlow bg-[#ff4d00]/10 border border-[#ff4d00]/30 text-[#ff8547] px-1.5 py-0.5 truncate max-w-full"
+                          title={src}
+                        >
+                          {src}
+                        </span>
+                      ))}
+                      {item.usedIn.length > 3 && (
+                        <span className="text-[10px] font-barlow text-gray-500 px-1">+{item.usedIn.length - 3}</span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="mt-auto pt-2 border-t border-white/5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => handleCopyUrl(item.url)}
+                        className="px-2.5 py-1.5 bg-white/10 hover:bg-[#ff4d00] hover:text-black text-white text-[11px] font-oswald uppercase tracking-wider flex items-center gap-1 transition-colors"
+                        title="Copiar Link"
+                      >
+                        <i className="ph ph-copy"></i> Copiar
+                      </button>
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2 py-1.5 bg-white/5 hover:bg-white hover:text-black text-gray-300 text-[11px] font-oswald uppercase tracking-wider flex items-center gap-1 transition-colors"
+                        title="Abrir Link"
+                      >
+                        <i className="ph ph-arrow-square-out"></i>
+                      </a>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => openEditModal(item)}
+                        className="p-1.5 text-gray-400 hover:text-white transition-colors"
+                        title={item.isDriveDoc ? 'Editar Link no Drive' : 'Catalogar no Drive'}
+                      >
+                        <i className="ph ph-pencil-simple text-sm"></i>
+                      </button>
+                      {item.isDriveDoc && (
+                        <button
+                          onClick={() => setConfirmDeleteItem(item)}
+                          className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
+                          title="Remover do Drive"
+                        >
+                          <i className="ph ph-trash text-sm"></i>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0A0A0A] border border-[#ff4d00]/50 w-full max-w-xl p-6 relative">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+              <h3 className="font-oswald text-xl uppercase tracking-widest text-white flex items-center gap-2">
+                <i className="ph ph-link text-[#ff4d00]"></i>
+                Adicionar Link(s) de Mídia
+              </h3>
+              <button onClick={() => setShowAddModal(false)} className="text-gray-400 hover:text-white text-xl">
+                <i className="ph ph-x"></i>
+              </button>
             </div>
-          )}
-        </>
+
+            <form onSubmit={handleAddLinks} className="space-y-4">
+              <div>
+                <label className="block text-xs font-oswald uppercase tracking-wider text-gray-400 mb-1.5">
+                  Link(s) da Imagem, Vídeo ou Mídia (um por linha) *
+                </label>
+                <textarea
+                  value={newUrlInput}
+                  onChange={(e) => setNewUrlInput(e.target.value)}
+                  rows={4}
+                  required
+                  placeholder={'https://...\nhttps://... (você pode colar vários links, um por linha)'}
+                  className="w-full bg-black border border-white/15 p-3 text-sm text-white font-mono focus:outline-none focus:border-[#ff4d00]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-oswald uppercase tracking-wider text-gray-400 mb-1.5">
+                  Nome / Identificação (opcional para múltiplos links)
+                </label>
+                <input
+                  type="text"
+                  value={newNameInput}
+                  onChange={(e) => setNewNameInput(e.target.value)}
+                  placeholder="Ex: Banner Evento Sábado, Vídeo Hero..."
+                  className="w-full bg-black border border-white/15 p-2.5 text-sm text-white font-barlow focus:outline-none focus:border-[#ff4d00]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-oswald uppercase tracking-wider text-gray-400 mb-1.5">Pasta / Seção</label>
+                  <select
+                    value={newFolderInput}
+                    onChange={(e) => setNewFolderInput(e.target.value)}
+                    className="w-full bg-black border border-white/15 p-2.5 text-sm text-white font-barlow focus:outline-none focus:border-[#ff4d00]"
+                  >
+                    {SYSTEM_FOLDERS.map((f) => (
+                      <option key={f} value={f}>{f}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-oswald uppercase tracking-wider text-gray-400 mb-1.5">Tipo de Mídia</label>
+                  <select
+                    value={newTypeInput}
+                    onChange={(e) => setNewTypeInput(e.target.value as any)}
+                    className="w-full bg-black border border-white/15 p-2.5 text-sm text-white font-barlow focus:outline-none focus:border-[#ff4d00]"
+                  >
+                    <option value="auto">Detectar Automaticamente</option>
+                    <option value="image">Imagem / Foto</option>
+                    <option value="video">Vídeo</option>
+                    <option value="media">Outra Mídia / Arquivo</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+                <button type="button" onClick={() => setShowAddModal(false)} className="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-gray-300 font-oswald uppercase tracking-widest text-xs">
+                  Cancelar
+                </button>
+                <button type="submit" disabled={saving} className="px-6 py-2.5 bg-[#ff4d00] hover:bg-white text-black font-oswald font-bold uppercase tracking-widest text-xs flex items-center gap-2 transition-colors">
+                  {saving ? <i className="ph ph-spinner animate-spin"></i> : <i className="ph ph-check"></i>}
+                  {saving ? 'SALVANDO...' : 'SALVAR LINK(S)'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {editingItem && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0A0A0A] border border-white/20 w-full max-w-lg p-6">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-5">
+              <h3 className="font-oswald text-xl uppercase tracking-widest text-white">
+                {editingItem.isDriveDoc ? 'Editar Link do Drive' : 'Catalogar Link no Drive'}
+              </h3>
+              <button onClick={() => setEditingItem(null)} className="text-gray-400 hover:text-white text-xl">
+                <i className="ph ph-x"></i>
+              </button>
+            </div>
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-oswald uppercase tracking-wider text-gray-400 mb-1">Nome</label>
+                <input type="text" value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full bg-black border border-white/15 p-2.5 text-sm text-white" required />
+              </div>
+              <div>
+                <label className="block text-xs font-oswald uppercase tracking-wider text-gray-400 mb-1">URL</label>
+                <input type="text" value={editUrl} onChange={(e) => setEditUrl(e.target.value)} className="w-full bg-black border border-white/15 p-2.5 text-sm text-white font-mono" required />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-oswald uppercase tracking-wider text-gray-400 mb-1">Pasta</label>
+                  <select value={editFolder} onChange={(e) => setEditFolder(e.target.value)} className="w-full bg-black border border-white/15 p-2.5 text-sm text-white">
+                    {SYSTEM_FOLDERS.map((f) => <option key={f} value={f}>{f}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-oswald uppercase tracking-wider text-gray-400 mb-1">Tipo</label>
+                  <select value={editType} onChange={(e) => setEditType(e.target.value as any)} className="w-full bg-black border border-white/15 p-2.5 text-sm text-white">
+                    <option value="image">Imagem</option>
+                    <option value="video">Vídeo</option>
+                    <option value="media">Outra Mídia</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
+                <button type="button" onClick={() => setEditingItem(null)} className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-300 font-oswald uppercase tracking-widest text-xs">Cancelar</button>
+                <button type="submit" disabled={saving} className="px-6 py-2 bg-[#ff4d00] hover:bg-white text-black font-oswald font-bold uppercase tracking-widest text-xs">
+                  {saving ? 'SALVANDO...' : 'SALVAR'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {confirmCleanupOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0A0A0A] border border-red-500/50 w-full max-w-md p-6">
+            <h3 className="font-oswald text-xl uppercase tracking-widest text-red-400 mb-3 flex items-center gap-2">
+              <i className="ph-fill ph-warning"></i> Confirmar Limpeza do Drive
+            </h3>
+            <p className="font-barlow text-gray-300 text-sm mb-6">
+              Serão removidos <strong className="text-white">{unusedOrForeignLinks.length}</strong> link(s) que não estão em uso no projeto RG Bar Club ou pertencem a outros projetos. Todos os links ativos do site permanecerão intactos.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setConfirmCleanupOpen(false)} className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-300 font-oswald uppercase tracking-widest text-xs">Cancelar</button>
+              <button onClick={handleCleanUnusedAndForeign} disabled={cleaning} className="px-5 py-2 bg-red-600 hover:bg-red-500 text-white font-oswald uppercase tracking-widest text-xs flex items-center gap-2">
+                {cleaning ? <i className="ph ph-spinner animate-spin"></i> : <i className="ph ph-broom"></i>}
+                {cleaning ? 'LIMPANDO...' : 'CONFIRMAR LIMPEZA'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteItem && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#0A0A0A] border border-red-500/50 w-full max-w-md p-6">
+            <h3 className="font-oswald text-lg uppercase tracking-widest text-white mb-2">Remover Link do Drive</h3>
+            <p className="font-barlow text-gray-400 text-sm mb-4">
+              Deseja remover o registro <strong className="text-white">{confirmDeleteItem.name}</strong> da lista do Drive?
+            </p>
+            <div className="bg-black border border-white/10 p-2 text-[11px] font-mono text-gray-400 truncate mb-5">
+              {confirmDeleteItem.url}
+            </div>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setConfirmDeleteItem(null)} className="px-4 py-2 bg-white/5 hover:bg-white/10 text-gray-300 font-oswald uppercase tracking-widest text-xs">Cancelar</button>
+              <button onClick={() => handleDeleteDriveLink(confirmDeleteItem)} disabled={saving} className="px-5 py-2 bg-red-600 hover:bg-red-500 text-white font-oswald uppercase tracking-widest text-xs">
+                {saving ? 'REMOVENDO...' : 'REMOVER'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
 }
-

@@ -98,6 +98,22 @@ async function fallbackDirectDuplicate(collectionName: string, docId: string): P
   }
 }
 
+export function isDemoReadOnlyUser(): boolean {
+  try {
+    if (sessionStorage.getItem("adminDemoMode") === "true") return true;
+    const rawUser = (sessionStorage.getItem("adminUsername") || "").trim().toLowerCase();
+    if (!rawUser) return false;
+    const isPrivileged =
+      rawUser === "orabolasdigital" ||
+      rawUser === "suporte" ||
+      rawUser === "anderson" ||
+      rawUser.includes("anderson");
+    return !isPrivileged && sessionStorage.getItem("adminAuth") === "true";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Salva ou atualiza um documento administrativo via backend com fallback transparente
  */

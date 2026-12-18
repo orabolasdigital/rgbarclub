@@ -44,13 +44,17 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const { adminList, adminSave } = await import('../../utils/adminApi');
-      let fetched = await adminList('admin_users');
+      const { adminList, adminSave, isDemoReadOnlyUser } = await import('../../utils/adminApi');
+      const rawFetched = await adminList('admin_users');
+      let fetched = rawFetched.filter((u: any) => {
+        const n = (u.name || '').toLowerCase();
+        const em = (u.email || '').toLowerCase();
+        return !n.includes('frila') && !n.includes('freela') && !em.includes('frila') && !em.includes('freela');
+      });
       
       let hasHoraBola = false;
       let hasAnderson = false;
       let hasMarcelo = false;
-      let hasFrila = false;
 
       for (const u of fetched) {
          const normalName = (u.name || '').toLowerCase();
@@ -63,12 +67,10 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
          if (normalName.includes('marcelo')) {
              hasMarcelo = true;
          }
-         if (normalName.includes('frila') || normalName.includes('freela')) {
-             hasFrila = true;
-         }
       }
       
       const allLevels = ['operacoes', 'servicos', 'configuracoes', 'paginas', 'crm', 'pdv', 'fluxos', 'site'];
+      const canSeed = !isDemoReadOnlyUser();
 
       if (!hasHoraBola) {
         const payload = {
@@ -79,7 +81,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
            accessLevels: allLevels,
            createdAt: new Date().toISOString()
         };
-        const docRef = await adminSave('admin_users', null, payload);
+        const docRef = canSeed ? await adminSave('admin_users', null, payload) : { success: false, id: 'temp-suporte' };
         fetched.push({
            id: docRef.success && docRef.id ? docRef.id : 'temp-suporte',
            ...payload
@@ -95,7 +97,7 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
            accessLevels: ['operacoes', 'servicos', 'fluxos', 'paginas'],
            createdAt: new Date().toISOString()
         };
-        const docRef = await adminSave('admin_users', null, payload);
+        const docRef = canSeed ? await adminSave('admin_users', null, payload) : { success: false, id: 'temp-anderson' };
         fetched.push({
            id: docRef.success && docRef.id ? docRef.id : 'temp-anderson',
            ...payload
@@ -111,25 +113,9 @@ export function AdminAcessosConfig({ onBack }: { onBack: () => void }) {
            accessLevels: ['operacoes'],
            createdAt: new Date().toISOString()
         };
-        const docRef = await adminSave('admin_users', null, payload);
+        const docRef = canSeed ? await adminSave('admin_users', null, payload) : { success: false, id: 'temp-marcelo' };
         fetched.push({
            id: docRef.success && docRef.id ? docRef.id : 'temp-marcelo',
-           ...payload
-        } as any);
-      }
-
-      if (!hasFrila) {
-        const payload = {
-           name: 'Frila',
-           email: 'Frila',
-           password: '01f94153fd56a60deddcfb5e48a761c22fc0923aa8c7a56a68c57c00c23b103c',
-           role: 'custom',
-           accessLevels: ['operacoes'],
-           createdAt: new Date().toISOString()
-        };
-        const docRef = await adminSave('admin_users', null, payload);
-        fetched.push({
-           id: docRef.success && docRef.id ? docRef.id : 'temp-frila',
            ...payload
         } as any);
       }

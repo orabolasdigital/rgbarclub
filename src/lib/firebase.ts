@@ -13,10 +13,13 @@ const isTemplateMode = metaEnv.VITE_APP_MODE === 'template';
 // Se for modo de produção/site oficial do RG Bar Club, priorizamos as credenciais reais do RG Bar Club sobre o arquivo de configuração local do AI Studio
 const isProductionRG = !isTemplateMode;
 
+const rawProjectId = metaEnv.VITE_FIREBASE_PROJECT_ID || (isProductionRG ? "rgbarclub" : (appletConfig as any)?.projectId || "rgbarclub");
+const cleanProjectId = (rawProjectId && (rawProjectId.includes(':') || rawProjectId.startsWith('1:'))) ? "rgbarclub" : (isProductionRG ? "rgbarclub" : rawProjectId);
+
 const firebaseConfig = {
   apiKey: metaEnv.VITE_FIREBASE_API_KEY || (isProductionRG ? "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI" : (appletConfig as any)?.apiKey || "AIzaSyCrzfRygY84DSdz9uGM2OSpgxJYRsDGyrI"),
   authDomain: metaEnv.VITE_FIREBASE_AUTH_DOMAIN || (isProductionRG ? "rgbarclub.firebaseapp.com" : (appletConfig as any)?.authDomain || "rgbarclub.firebaseapp.com"),
-  projectId: metaEnv.VITE_FIREBASE_PROJECT_ID || (isProductionRG ? "rgbarclub" : (appletConfig as any)?.projectId || "rgbarclub"),
+  projectId: cleanProjectId,
   storageBucket: metaEnv.VITE_FIREBASE_STORAGE_BUCKET || (isProductionRG ? "rgbarclub.firebasestorage.app" : (appletConfig as any)?.storageBucket || "rgbarclub.firebasestorage.app"),
   messagingSenderId: metaEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || (isProductionRG ? "714023951034" : (appletConfig as any)?.messagingSenderId || "714023951034"),
   appId: metaEnv.VITE_FIREBASE_APP_ID || (isProductionRG ? "1:94580691752:web:7ccd6621ec048f0bdeb61d" : (appletConfig as any)?.appId || "1:94580691752:web:7ccd6621ec048f0bdeb61d"),

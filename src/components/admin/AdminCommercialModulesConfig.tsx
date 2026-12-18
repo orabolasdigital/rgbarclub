@@ -10,12 +10,9 @@ interface ModuleConfig {
   notes: string;
 }
 
-interface CommercialModules {
-  presenca: ModuleConfig;
-  operacoes: ModuleConfig;
-  retencao: ModuleConfig;
-  expansao: ModuleConfig;
-}
+type CommercialKey = 'presenca' | 'operacoes' | 'retencao' | 'expansao' | 'personalizacao';
+
+type CommercialModules = Record<CommercialKey, ModuleConfig>;
 
 const DEFAULT_MODULES: CommercialModules = {
   presenca: {
@@ -24,7 +21,7 @@ const DEFAULT_MODULES: CommercialModules = {
     activationDate: new Date().toISOString().split('T')[0],
     activatedBy: 'SUPORTE',
     status: 'ativo',
-    notes: 'Módulo de presença comercial habilitado'
+    notes: 'Todos os módulos de Página, Pagamento, Vinculações e Drive.'
   },
   operacoes: {
     active: true,
@@ -32,7 +29,7 @@ const DEFAULT_MODULES: CommercialModules = {
     activationDate: new Date().toISOString().split('T')[0],
     activatedBy: 'SUPORTE',
     status: 'ativo',
-    notes: 'Módulo de operações habilitado'
+    notes: 'Balcão PDV, Eventos, Bar, Tributação e Acessos.'
   },
   retencao: {
     active: true,
@@ -40,7 +37,7 @@ const DEFAULT_MODULES: CommercialModules = {
     activationDate: new Date().toISOString().split('T')[0],
     activatedBy: 'SUPORTE',
     status: 'ativo',
-    notes: 'Módulo de retenção de clientes habilitado'
+    notes: 'Relatórios, Cadastros, Mensagens, Automações e Banners.'
   },
   expansao: {
     active: true,
@@ -48,7 +45,48 @@ const DEFAULT_MODULES: CommercialModules = {
     activationDate: new Date().toISOString().split('T')[0],
     activatedBy: 'SUPORTE',
     status: 'ativo',
-    notes: 'Módulo de expansão do negócio habilitado'
+    notes: 'Interativos e DJs, Barbearia, Massagem, Locações, Loja e Frete.'
+  },
+  personalizacao: {
+    active: true,
+    price: 1500,
+    activationDate: new Date().toISOString().split('T')[0],
+    activatedBy: 'SUPORTE',
+    status: 'ativo',
+    notes: 'Todos os módulos de Personalização e Design System.'
+  }
+};
+
+const MODULE_META: Record<CommercialKey, { label: string; defaultPrice: number; color: string; includes: string[] }> = {
+  presenca: {
+    label: 'Presença',
+    defaultPrice: 2500,
+    color: '#ff4d00',
+    includes: ['Início', 'Sobre', 'Galeria', 'Guias', 'Regras', 'Promoções', 'Política', 'Privacidade', 'Exibição', 'Pagamento', 'Vinculações', 'Drive']
+  },
+  operacoes: {
+    label: 'Operações',
+    defaultPrice: 3000,
+    color: '#3b82f6',
+    includes: ['Balcão PDV', 'Eventos', 'Bar', 'Tributação', 'Acessos']
+  },
+  retencao: {
+    label: 'Retenção',
+    defaultPrice: 2500,
+    color: '#10b981',
+    includes: ['Relatórios', 'Cadastros', 'Mensagens', 'Automações', 'Banners']
+  },
+  expansao: {
+    label: 'Expansão',
+    defaultPrice: 2000,
+    color: '#a855f7',
+    includes: ['Interativos e DJs', 'Barbearia', 'Massagem', 'Locações', 'Loja', 'Frete']
+  },
+  personalizacao: {
+    label: 'Personalização',
+    defaultPrice: 1500,
+    color: '#f59e0b',
+    includes: ['Paleta de Cores', 'Fontes e Títulos', 'Botões', 'Ícones', 'Boxes', 'Fundo', 'Animações', 'Layout Painéis', 'Design System & Relatório']
   }
 };
 
@@ -56,9 +94,10 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
   const [modules, setModules] = useState<CommercialModules>(DEFAULT_MODULES);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [selectedModule, setSelectedModule] = useState<'presenca' | 'operacoes' | 'retencao' | 'expansao'>('presenca');
+  const [selectedModule, setSelectedModule] = useState<CommercialKey>('presenca');
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  const adminUsername = sessionStorage.getItem("adminUsername");
+  const adminUsername = sessionStorage.getItem('adminUsername');
 
   useEffect(() => {
     fetchModules();
@@ -69,10 +108,13 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
       const res = await fetch('/api/public/checkout-config');
       const data = await res.json();
       if (data.commercialModules) {
-        setModules(data.commercialModules);
+        setModules({
+          ...DEFAULT_MODULES,
+          ...data.commercialModules
+        });
       }
     } catch (e) {
-      console.error("Erro ao carregar os módulos comerciais:", e);
+      console.error('Erro ao carregar os módulos comerciais:', e);
     } finally {
       setLoading(false);
     }
@@ -81,6 +123,7 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setSaving(true);
+    setFeedback(null);
     try {
       const res = await fetch('/api/admin/config/commercial-modules', {
         method: 'POST',
@@ -92,21 +135,21 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
       });
 
       if (res.ok) {
-        alert("Configuração dos módulos comerciais salva com sucesso!");
-        window.location.reload(); // Recarregar para atualizar todo o painel com as novas regras de acesso
+        setFeedback({ type: 'success', message: 'Configuração dos 5 módulos comerciais salva com sucesso!' });
+        setTimeout(() => window.location.reload(), 900);
       } else {
-        alert("Erro ao salvar módulos comerciais. Verifique suas permissões.");
+        setFeedback({ type: 'error', message: 'Erro ao salvar módulos comerciais. Verifique suas permissões (Apenas SUPORTE).' });
       }
     } catch (e) {
       console.error(e);
-      alert("Erro de comunicação com o servidor.");
+      setFeedback({ type: 'error', message: 'Erro de comunicação com o servidor.' });
     } finally {
       setSaving(false);
     }
   };
 
-  const handleFieldChange = (moduleKey: 'presenca' | 'operacoes' | 'retencao' | 'expansao', field: keyof ModuleConfig, value: any) => {
-    setModules(prev => ({
+  const handleFieldChange = (moduleKey: CommercialKey, field: keyof ModuleConfig, value: any) => {
+    setModules((prev) => ({
       ...prev,
       [moduleKey]: {
         ...prev[moduleKey],
@@ -123,28 +166,34 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
     );
   }
 
-  const moduleNames = {
-    presenca: { label: 'Presença', defaultPrice: 2500, color: '#ff4d00' },
-    operacoes: { label: 'Operações', defaultPrice: 3000, color: '#3b82f6' },
-    retencao: { label: 'Retenção', defaultPrice: 2500, color: '#10b981' },
-    expansao: { label: 'Expansão', defaultPrice: 2000, color: '#a855f7' }
-  };
-
-  const totalValue = Object.values(modules).reduce((acc, curr) => acc + (curr.active ? Number(curr.price) : 0), 0);
+  const orderedKeys: CommercialKey[] = ['presenca', 'operacoes', 'retencao', 'expansao', 'personalizacao'];
+  const totalValue = orderedKeys.reduce((acc, k) => acc + (modules[k]?.active ? Number(modules[k]?.price || 0) : 0), 0);
+  const potentialTotal = orderedKeys.reduce((acc, k) => acc + Number(modules[k]?.price || MODULE_META[k].defaultPrice), 0);
 
   return (
     <div className="w-full relative">
       {!embedded && onBack && (
-        <AdminHeader 
-          title="Módulos Comerciais" 
-          onBack={onBack} 
-          onSave={handleSave} 
-          saving={saving} 
+        <AdminHeader
+          title="Módulos Comerciais"
+          onBack={onBack}
+          onSave={handleSave}
+          saving={saving}
         />
       )}
 
+      {feedback && (
+        <div
+          className={`mt-4 px-4 py-3 border text-sm font-barlow ${
+            feedback.type === 'error'
+              ? 'bg-red-950/50 border-red-500/50 text-red-300'
+              : 'bg-green-950/50 border-green-500/50 text-green-300'
+          }`}
+        >
+          {feedback.message}
+        </div>
+      )}
+
       <div className={`grid grid-cols-1 lg:grid-cols-3 gap-8 ${embedded ? '' : 'mt-6'}`}>
-        
         {/* Lado Esquerdo - Lista de Módulos */}
         <div className="space-y-4">
           <div className="bg-[#0A0A0A] border border-white/10 p-6 rounded-lg">
@@ -159,16 +208,16 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
                 </span>
               </div>
               <div className="flex justify-between text-xs text-gray-500">
-                <span>Potencial Total (4 Módulos):</span>
-                <span>R$ 10.000,00</span>
+                <span>Potencial Total (5 Combos):</span>
+                <span>R$ {potentialTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            {(Object.keys(modules) as Array<keyof CommercialModules>).map((key) => {
-              const info = moduleNames[key];
-              const config = modules[key];
+            {orderedKeys.map((key) => {
+              const info = MODULE_META[key];
+              const config = modules[key] || DEFAULT_MODULES[key];
               const isSelected = selectedModule === key;
 
               return (
@@ -176,14 +225,14 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
                   key={key}
                   onClick={() => setSelectedModule(key)}
                   className={`border p-4 rounded-lg cursor-pointer transition-all ${
-                    isSelected 
-                      ? 'bg-[#ff4d00]/5 border-[#ff4d00]' 
+                    isSelected
+                      ? 'bg-[#ff4d00]/5 border-[#ff4d00]'
                       : 'bg-black border-white/10 hover:border-white/30'
                   }`}
                 >
                   <div className="flex justify-between items-center">
                     <div className="flex items-center gap-3">
-                      <div 
+                      <div
                         className={`w-3 h-3 rounded-full ${config.active ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-gray-600'}`}
                       />
                       <span className="font-oswald text-base text-white uppercase tracking-wider">
@@ -195,7 +244,7 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
                     </span>
                   </div>
                   <p className="text-xs text-gray-500 mt-2 line-clamp-1">
-                    {config.notes || 'Sem observações'}
+                    {info.includes.join(' • ')}
                   </p>
                 </div>
               );
@@ -209,17 +258,16 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
             <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-4">
               <div>
                 <span className="text-xs text-[#ff4d00] uppercase font-oswald tracking-widest">
-                  Editando Módulo
+                  Editando Combo Comercial
                 </span>
                 <h2 className="font-oswald text-2xl text-white uppercase tracking-widest">
-                  {moduleNames[selectedModule].label}
+                  {MODULE_META[selectedModule].label}
                 </h2>
               </div>
 
-              {/* Toggle Habilitado */}
               <div className="flex items-center gap-3">
                 <span className="text-sm font-oswald text-gray-400 uppercase tracking-wider">
-                  {modules[selectedModule].active ? 'ATIVO' : 'INATIVO'}
+                  {modules[selectedModule].active ? 'ATIVO' : 'BLOQUEADO'}
                 </span>
                 <button
                   type="button"
@@ -228,12 +276,29 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
                     modules[selectedModule].active ? 'bg-green-600' : 'bg-gray-800'
                   }`}
                 >
-                  <div 
+                  <div
                     className={`w-6 h-6 rounded-full bg-white transition-all shadow-[0_2px_4px_rgba(0,0,0,0.3)] ${
                       modules[selectedModule].active ? 'translate-x-6' : 'translate-x-0'
                     }`}
                   />
                 </button>
+              </div>
+            </div>
+
+            {/* Módulos incluídos neste combo */}
+            <div className="mb-6 bg-black/50 border border-white/10 p-4">
+              <span className="block text-[11px] font-oswald uppercase tracking-widest text-gray-400 mb-2">
+                Módulos incluídos em {MODULE_META[selectedModule].label}:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {MODULE_META[selectedModule].includes.map((item) => (
+                  <span
+                    key={item}
+                    className="text-[11px] font-oswald uppercase tracking-wider px-2.5 py-1 bg-white/5 border border-white/10 text-gray-200"
+                  >
+                    {item}
+                  </span>
+                ))}
               </div>
             </div>
 
@@ -319,7 +384,6 @@ export function AdminCommercialModulesConfig({ onBack, embedded = false }: { onB
             </form>
           </div>
         </div>
-
       </div>
     </div>
   );

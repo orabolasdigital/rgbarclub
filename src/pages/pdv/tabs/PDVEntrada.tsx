@@ -829,6 +829,8 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
            }
         }
 
+        const batch = writeBatch(db);
+
         // Se o armário de destino tiver uma reserva e houver armário de realocação:
         if (toArm.status === 'reservado' && displacementLocker) {
            const dispRef = doc(db, 'pdv_armarios', displacementLocker.id);
@@ -857,8 +859,6 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               });
            }
         }
-
-        const batch = writeBatch(db);
 
         const comandaData = fromArm.comandaAtualId ? comandasAbertasMap[fromArm.comandaAtualId] : null;
         const tipoIngresso = fromArm.tipoIngresso || comandaData?.ingresso?.tipo || comandaData?.tipoIngresso || null;
@@ -1020,7 +1020,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
       let displacementLocker: any = null;
       if (arm.status === 'reservado') {
          // Encontra o próximo armário livre para realocar a reserva existente (prioriza >= 61)
-         const free61Plus = data.filter((a: any) => 
+         const free61Plus = armarios.filter((a: any) => 
             a.categoria === 'Armário' && 
             a.status === 'livre' && 
             a.id !== transferLockerMode.id && 
@@ -1032,7 +1032,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
          if (free61Plus.length > 0) {
             displacementLocker = free61Plus[0];
          } else {
-            const anyFree = data.filter((a: any) => 
+            const anyFree = armarios.filter((a: any) => 
                a.categoria === 'Armário' && 
                a.status === 'livre' && 
                a.id !== transferLockerMode.id && 
