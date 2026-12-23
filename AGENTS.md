@@ -152,3 +152,10 @@ Sempre que o usuário enviar um relatório de fechamento do **DataCaixa (PDF)** 
   * O projeto é editado alternadamente via **Google IDX / Antigravity** e **Google AI Studio**, ambos sincronizados pelo mesmo repositório no **GitHub**, com deploy final na **Vercel**.
   * Nunca introduzir arquivos, configs ou alterações que quebrem a leitura do projeto pelo Google AI Studio.
   * Sempre considerar requisitos da **Vercel** (build Vite/esbuild, serverless functions, chaves/variáveis de ambiente, scripts e segurança) antes de subir.
+
+
+## 16. Papel de Projeto Matriz da Rede de Clubes
+* **RG Bar Club (`rgbarclub`)** é o **Projeto Matriz** oficial para os demais projetos de clubes:
+  * **Atuais:** Upgrade Club, Hunters Club, Soho Club.
+  * **Futuros:** The Mans Club, Champion Club, The Rhinos Club, Olimpo Club.
+* Todas as decisões estruturais, componentes do Painel de Controles, Balcão PDV, Recado/Comunicados, Drive e fluxos validados aqui servem como referência direta para replicação nos projetos derivados (mantendo isolados identidade visual, chaves Firebase/Vercel e dados de cada clube).
