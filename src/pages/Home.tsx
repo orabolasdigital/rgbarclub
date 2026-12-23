@@ -27,6 +27,16 @@ export function Home() {
       return false;
     }
 
+    // Modo por período exato (Data/Hora Início -> Data/Hora Fim) configurado no Balcão PDV (Recado)
+    if (mCfg.mode === 'range') {
+      const nowMs = Date.now();
+      const startMs = mCfg.startAt ? new Date(mCfg.startAt).getTime() : 0;
+      const endMs = mCfg.endAt ? new Date(mCfg.endAt).getTime() : 0;
+      if (startMs && !isNaN(startMs) && nowMs < startMs) return false;
+      if (endMs && !isNaN(endMs) && nowMs > endMs) return false;
+      return Boolean(endMs && !isNaN(endMs));
+    }
+
     // Regra: comunicado por data específica ("dates") respeita toda a lista de datas configuradas;
     // nos demais modos, respeita a duração em horas a partir da ativação (padrão 24h)
     if (mCfg.mode !== 'dates' && mCfg.activatedAt) {
