@@ -159,3 +159,4 @@ Sempre que o usuário enviar um relatório de fechamento do **DataCaixa (PDF)** 
   * **Atuais:** Upgrade Club, Hunters Club, Soho Club.
   * **Futuros:** The Mans Club, Champion Club, The Rhinos Club, Olimpo Club.
 * Todas as decisões estruturais, componentes do Painel de Controles, Balcão PDV, Recado/Comunicados, Drive e fluxos validados aqui servem como referência direta para replicação nos projetos derivados (mantendo isolados identidade visual, chaves Firebase/Vercel e dados de cada clube).
+* **Playbook Vivo Global (`club-network-playbook`):** toda correção ou melhoria validada neste repositório deve ser registrada em `C:\Users\ocris\.gemini\config\skills\club-network-playbook\SKILL.md` para reutilização imediata nos demais projetos de clubes (poupando tokens e esforço de análise).
