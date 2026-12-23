@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { CustomWysiwyg } from './CustomWysiwyg';
 import { ImageInput } from './ImageInput';
 import { AdminHeader } from './ui/AdminHeader';
-import { Plus, Trash, FloppyDisk, CaretUp, CaretDown, CheckSquareOffset } from '@phosphor-icons/react';
+import { Plus, Trash, CaretUp, CaretDown } from '@phosphor-icons/react';
 
 export function AdminDocumentConfig({ 
   onBack, 

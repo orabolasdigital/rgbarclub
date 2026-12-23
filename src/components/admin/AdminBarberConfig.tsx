@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc, collection, query, getDocs, updateDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
-import { Plus, Trash, FloppyDisk, Scissors, Star, CheckCircle, MagnifyingGlass, Funnel } from '@phosphor-icons/react';
+import { Plus, Trash, FloppyDisk, MagnifyingGlass, Funnel } from '@phosphor-icons/react';
 import { AdminHeader } from './ui/AdminHeader';
 import { ImageInput } from './ImageInput';
 

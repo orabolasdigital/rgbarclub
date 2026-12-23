@@ -1,14 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { db } from "../lib/firebase";
-import {
-  doc,
-  getDoc,
-  setDoc,
-  collection,
-  query,
-  getDocs,
-} from "firebase/firestore";
-import { GenericCrud, CrudSchema } from "../components/admin/GenericCrud";
+import { doc, getDoc } from "firebase/firestore";
 import { AdminMercadoPagoConfig } from "../components/admin/AdminMercadoPagoConfig";
 import { AdminMediaLibrary } from "../components/admin/AdminMediaLibrary";
 
@@ -39,201 +31,6 @@ import { AdminTrackingConfig } from "../components/admin/AdminTrackingConfig";
 import { AdminPageBanners } from "../components/admin/AdminPageBanners";
 import { AdminMembersConfig } from "../components/admin/AdminMembersConfig";
 import { AdminGuiasConfig } from "../components/admin/AdminGuiasConfig";
-
-const SCHEMAS: Record<string, CrudSchema> = {
-  events: {
-    collectionName: "events",
-    title: "Página Agenda",
-    fields: [
-      { name: "title", label: "Título da Festa", type: "text", required: true },
-      {
-        name: "category",
-        label: "Categorias",
-        type: "select",
-        options: [
-          { value: "semanal", label: "Semanal" },
-          { value: "mensal", label: "Mensal" },
-          { value: "especial", label: "Especial" },
-          { value: "todos", label: "Todos" },
-          { value: "feriado", label: "Feriado" },
-        ],
-      },
-      {
-        name: "date",
-        label: "Data (YYYY-MM-DD)",
-        type: "date",
-        required: true,
-      },
-      { name: "time", label: "Horário", type: "text" },
-      { name: "theme", label: "Tema Principal", type: "text" },
-      {
-        name: "highlight",
-        label: "Destaque (ex: Troca-troca de cuecas)",
-        type: "text",
-      },
-      { name: "publico", label: "Público Alvo", type: "text" },
-      { name: "desafio", label: "Desafio da Noite", type: "text" },
-      { name: "priceAdvance", label: "Valor Antecipado (R$)", type: "number" },
-      { name: "priceDoor", label: "Valor Portaria (R$)", type: "number" },
-      { name: "promo", label: "Promoção (Opcional)", type: "text" },
-      { name: "dressCode", label: "Dress Code", type: "text" },
-      {
-        name: "imageUrl",
-        label: "Banner da Festa (Transformado em WebP)",
-        type: "image",
-      },
-      { name: "description", label: "Descrição Detalhada", type: "textarea" },
-      { name: "tributacao", label: "Categoria Tributária (ID)", type: "text" },
-    ],
-  },
-  guides: {
-    collectionName: "guides",
-    title: "Página Guias (Blog)",
-    fields: [
-      { name: "title", label: "Título do Guia", type: "text", required: true },
-      { name: "excerpt", label: "Resumo Curto", type: "textarea" },
-      { name: "imageUrl", label: "Imagem de Capa (WebP)", type: "image" },
-      {
-        name: "content",
-        label: "Conteúdo (Visual)",
-        type: "richtext",
-        required: true,
-      },
-    ],
-  },
-  menuItems: {
-    collectionName: "menuItems",
-    title: "Página Cardápio",
-    fields: [
-      { name: "name", label: "Nome do Item", type: "text", required: true },
-      {
-        name: "category",
-        label: "Categoria",
-        type: "select",
-        options: [
-          { value: "drink", label: "Bebida" },
-          { value: "food", label: "Comida" },
-          { value: "combo", label: "Combos" },
-          { value: "autoral", label: "Autorais" },
-        ],
-        required: true,
-      },
-      { name: "price", label: "Preço (R$)", type: "number", required: true },
-      { name: "description", label: "Descrição", type: "textarea" },
-      { name: "imageUrl", label: "Imagem (Opcional)", type: "image" },
-      { name: "tributacao", label: "Categoria Tributária (ID)", type: "text" },
-    ],
-  },
-  accessories: {
-    collectionName: "accessories",
-    title: "Página Toys",
-    fields: [
-      { name: "name", label: "Nome", type: "text", required: true },
-      {
-        name: "category",
-        label: "Categoria",
-        type: "select",
-        options: [
-          { value: "Lingerie", label: "Lingerie" },
-          { value: "Toy", label: "Toys" },
-          { value: "Acessorio", label: "Acessórios" },
-        ],
-        required: true,
-      },
-      { name: "price", label: "Preço (R$)", type: "number", required: true },
-      { name: "description", label: "Descrição", type: "textarea" },
-      { name: "imageUrl", label: "Imagem (WebP)", type: "image" },
-      { name: "tributacao", label: "Categoria Tributária", type: "text" },
-    ],
-  },
-  rules: {
-    collectionName: "rules",
-    title: "Página Regras",
-    fields: [
-      { name: "title", label: "Título da Regra", type: "text", required: true },
-      { name: "order", label: "Ordem de Exibição", type: "number" },
-      { name: "description", label: "Descrição", type: "textarea" },
-    ],
-  },
-
-  crm: {
-    collectionName: "leads",
-    title: "CRM / Cadastros",
-    fields: [
-      { name: "name", label: "Nome", type: "text", required: true },
-      { name: "email", label: "E-mail", type: "text" },
-      { name: "phone", label: "Telefone / WhatsApp", type: "text" },
-      { name: "origin", label: "Origem", type: "text" },
-      { name: "reservationDate", label: "Data Reserva", type: "text" },
-      { name: "reservationTime", label: "Hora Reserva", type: "text" },
-      { name: "notes", label: "Observações", type: "textarea" },
-    ],
-  },
-  compras: {
-    collectionName: "compras",
-    title: "Página Compras e Reservas",
-    fields: [
-      { name: "key", label: "Chave do Texto", type: "text", required: true },
-      { name: "value", label: "Texto", type: "textarea", required: true },
-    ],
-  },
-  termos: {
-    collectionName: "termos",
-    title: "Página Termos e Privacidade",
-    fields: [
-      {
-        name: "key",
-        label: "Identificador do Texto",
-        type: "text",
-        required: true,
-      },
-      { name: "value", label: "Conteúdo", type: "textarea", required: true },
-    ],
-  },
-  tributacao: {
-    collectionName: "tax_categories",
-    title: "Categorias de Tributação",
-    fields: [
-      {
-        name: "name",
-        label: "Nome da Categoria (ex: Bebida Fria, Vestuário)",
-        type: "text",
-        required: true,
-      },
-      {
-        name: "ncm",
-        label: "NCM (Nomenclatura Comum do Mercosul)",
-        type: "text",
-        required: true,
-      },
-      {
-        name: "cfop",
-        label: "CFOP (Código Fiscal de Operações e Prestações)",
-        type: "text",
-        required: true,
-      },
-      { name: "cst", label: "CST", type: "text" },
-      { name: "csosn", label: "CSOSN", type: "text" },
-      { name: "icms", label: "ICMS", type: "text" },
-      {
-        name: "cest",
-        label: "CEST (Código Especificador da Substituição Tributária)",
-        type: "text",
-      },
-      { name: "cst_pis", label: "CST PIS", type: "text" },
-      { name: "pis", label: "PIS", type: "text" },
-      { name: "cst_cofins", label: "CST COFINS", type: "text" },
-      { name: "cofins", label: "COFINS", type: "text" },
-      { name: "cst_ibs_cbs", label: "CST IBS/CBS", type: "text" },
-      { name: "class_trib", label: "Classe Trib.", type: "text" },
-      { name: "cbs", label: "CBS", type: "text" },
-      { name: "ibs_estadual", label: "IBS Estadual", type: "text" },
-      { name: "ibs_municipal", label: "IBS Municipal", type: "text" },
-    ],
-  },
-};
-
-import { PDVProdutosConsolidado } from "./pdv/tabs/PDVProdutosConsolidado";
 import { PDVRelatorios } from "./pdv/tabs/PDVRelatorios";
 import { AdminAcessosConfig } from "../components/admin/AdminAcessosConfig";
 import { AdminPageVisibility } from "../components/admin/AdminPageVisibility";
@@ -1079,10 +876,12 @@ export function AdminDashboard() {
             ) : activeTab === "tributacaoConfig" ? (
               <AdminTributacaoConfig onBack={() => setActiveTab(null)} />
             ) : (
-              <GenericCrud
-                schema={SCHEMAS[activeTab]}
-                onBack={() => setActiveTab(null)}
-              />
+              <div className="flex flex-col items-center justify-center p-12 text-center border border-white/10 bg-[#0A0A0A] rounded-lg mt-8">
+                <p className="font-barlow text-gray-400 mb-4">Módulo não encontrado.</p>
+                <button onClick={() => setActiveTab(null)} className="btn-admin-secondary">
+                  RETORNAR AO PAINEL
+                </button>
+              </div>
             )}
           </div>
         ) : (

@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Button } from '../ui/Button';
 import { Tabs } from '../ui/Tabs';
 import { AdminHeader } from './ui/AdminHeader';
-import { FloppyDisk, Plus, Trash, Copy, Pencil } from '@phosphor-icons/react';
+import { Plus, Trash, Copy, Pencil } from '@phosphor-icons/react';
 
 const INITIAL_RATES = [
   { id: '5km', name: 'Até 5 km', ruleType: 'Distância', statusActive: true, pacActive: true, pacValue: 11, pacTime: '2 a 3 dias', sedexActive: true, sedexValue: 13, sedexTime: '1 dia', sedex10Active: true, sedex10Value: 20, sedex10Time: 'até 10h' },

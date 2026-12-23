@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { db } from '../../lib/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { AdminHeader } from './ui/AdminHeader';
-import { Tabs } from '../ui/Tabs';
 import { AdminPageAnalytics } from './dashboard/AdminPageAnalytics';
 
 const DEFAULT_VISIBILITY = {

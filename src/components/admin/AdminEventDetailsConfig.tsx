@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
-import { Button } from '../ui/Button';
 import { ImageInput } from './ImageInput';
 
 export function AdminEventDetailsConfig({ 

@@ -1,10 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { db } from '../../lib/firebase';
-import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
 import { Table, Thead, Tbody, Tr, Th, Td } from '../ui/Table';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
-import { Input } from '../ui/Input';
 import { AdminHeader } from './ui/AdminHeader';
 import { Pencil, Copy, Trash, Plus, Shield, User, Key, Envelope } from '@phosphor-icons/react';
 

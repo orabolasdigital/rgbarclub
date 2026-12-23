@@ -27,8 +27,9 @@ export function Home() {
       return false;
     }
 
-    // Regra: comunicado permanece ativo por 24 horas a partir da ativação
-    if (mCfg.activatedAt) {
+    // Regra: comunicado por data específica ("dates") respeita toda a lista de datas configuradas;
+    // nos demais modos, respeita a duração em horas a partir da ativação (padrão 24h)
+    if (mCfg.mode !== 'dates' && mCfg.activatedAt) {
       const actTime = new Date(mCfg.activatedAt).getTime();
       const durationMs = (Number(mCfg.durationHours) || 24) * 60 * 60 * 1000;
       if (!isNaN(actTime) && Date.now() - actTime > durationMs) {
@@ -99,7 +100,7 @@ export function Home() {
 
     return {
       theme: mCfg.theme || 'amber',
-      badgeDate: `COMUNICADO • ${spDay}`,
+      badgeDate: mCfg.badgeDate || `COMUNICADO • ${spDay}`,
       badgeStatus: mCfg.badgeStatus !== undefined ? mCfg.badgeStatus : 'AVISO ESPECIAL',
       title: mCfg.title || 'COMUNICADO',
       subtitle: mCfg.subtitle || '',
