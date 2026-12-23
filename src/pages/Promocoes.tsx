@@ -83,7 +83,7 @@ export function Promocoes() {
           key: 'first_time',
           nome: 'First Time',
           tag: '⚡ ENTRADA R$ 45',
-          descricao: 'Chegue mais cedo e comece a noite com economia: entrada promocional de R$ 45 às quartas (18h às 19h) e domingos (16h às 17h). Por ser ingresso promocional reduzido, anula automaticamente o voucher de consumação e outras promoções cumulativas.',
+          descricao: 'Chegue mais cedo e comece a noite com economia: entrada promocional de R$ 45 às quartas e domingos (18h às 19h). Por ser ingresso promocional reduzido, anula automaticamente o voucher de consumação e outras promoções cumulativas.',
           icon: 'lightning',
           color: '#F59E0B',
           buttonText: 'Consultar promoção',

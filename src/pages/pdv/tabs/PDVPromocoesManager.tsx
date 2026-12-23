@@ -37,7 +37,7 @@ export function PDVPromocoesManager() {
         {
           id: 'promo_first_time',
           nome: 'FIRST TIME',
-          descricao: 'Entrada promocional de R$ 45 às quartas (18h-19h) e domingos (16h-17h).',
+          descricao: 'Entrada promocional de R$ 45 às quartas e domingos (18h-19h).',
           status: 'Ativa',
           tipo: 'Balcao',
           valor: 45,
@@ -48,7 +48,7 @@ export function PDVPromocoesManager() {
           horarioFim: '19:00',
           itensAutomaticos: [],
           tipoDesconto: 'ValorFixo',
-          observacoes: 'Válida apenas nas quartas (18h às 19h) e domingos (16h às 17h).',
+          observacoes: 'Válida apenas nas quartas e domingos (18h às 19h).',
           updatedAt: new Date().toISOString()
         },
         {

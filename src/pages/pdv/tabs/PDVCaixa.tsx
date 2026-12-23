@@ -2850,7 +2850,14 @@ export function PDVCaixa({ caixaAberto, onFecharCaixa, onAbrirCaixa, horaAbertur
                                        comandaAtualId: '',
                                        horaEntrada: null,
                                        eventDate: null,
-                                       reservadoEm: null
+                                       eventoNome: '',
+                                       reservadoEm: null,
+                                       isAntecipado: false,
+                                       primeiroCadastro: false,
+                                       voucherConsumacao: 0,
+                                       creditoVoucher: 0,
+                                       codigoConsumacao: null,
+                                       codigoVoucherAplicado: null
                                     });
                                  }
                               }

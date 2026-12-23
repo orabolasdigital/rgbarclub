@@ -540,7 +540,14 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
         comandaAtualId: '',
         horaEntrada: null,
         eventDate: null,
-        reservadoEm: null
+        eventoNome: '',
+        reservadoEm: null,
+        isAntecipado: false,
+        primeiroCadastro: false,
+        voucherConsumacao: 0,
+        creditoVoucher: 0,
+        codigoConsumacao: null,
+        codigoVoucherAplicado: null
       });
 
       if (code) {
@@ -1466,20 +1473,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
             const isWed = dayOfWeek === 3 || eventoCaixa?.date?.includes('Quarta');
             const isSun = dayOfWeek === 0 || eventoCaixa?.date?.includes('Domingo');
 
-            if (isWed) {
-              if (curHour !== 18) {
-                alert('Promoção First Time de Quarta-feira válida apenas das 18h às 19h.');
-                return;
-              }
-            } else if (isSun) {
-              if (curHour !== 16) {
-                alert('Promoção First Time de Domingo válida apenas das 16h às 17h.');
-                return;
-              }
-            } else {
-              alert('Promoção First Time disponível apenas nas Quartas (18h-19h) e Domingos (16h-17h).');
-              return;
-            }
+            if (isWed || isSun) {
+               if (curHour !== 18) {
+                 alert('Promoção First Time / 1ª Hora válida apenas das 18h às 19h.');
+                 return;
+               }
+             } else {
+               alert('Promoção First Time / 1ª Hora disponível apenas nas Quartas e Domingos das 18h às 19h.');
+               return;
+             }
          } else if (cleanSub === 'NOVATOS') {
             const isFriday = dayOfWeek === 5 || eventoCaixa?.date?.includes('Sexta');
             const isSpecialEvent = evTitle.includes('hunters') || evTitle.includes('gangbang') || evTitle.includes('novatos');
@@ -1853,11 +1855,17 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
           tipoIngresso: null,
           subTipoIngresso: null,
           codigoSite: null,
+          eventoNome: '',
           isNovoCliente: false,
           isAniversariante: false,
           isVipCortesia: false,
           isAntecipado: false,
-          isPromo: false
+          isPromo: false,
+          primeiroCadastro: false,
+          voucherConsumacao: 0,
+          creditoVoucher: 0,
+          codigoConsumacao: null,
+          codigoVoucherAplicado: null
        });
     }
 
@@ -1880,8 +1888,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                    clienteCpf: '',
                    codigoSite: '',
                    eventDate: null,
+                   eventoNome: '',
                    reservadoEm: null,
-                   comandaAtualId: ''
+                   comandaAtualId: '',
+                   isAntecipado: false,
+                   primeiroCadastro: false,
+                   voucherConsumacao: 0,
+                   creditoVoucher: 0,
+                   codigoConsumacao: null,
+                   codigoVoucherAplicado: null
                 });
              }
           });
@@ -2891,8 +2906,8 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                               id: 'first_time',
                               nome: 'FIRST TIME',
                               valor: 45,
-                              desc: 'R$ 45,00 nas Quartas (18h-19h) e Domingos (16h-17h)',
-                              isAvailable: (todayName === 'Quarta' && currentHour === 18) || (todayName === 'Domingo' && currentHour === 16)
+                              desc: 'R$ 45,00 nas Quartas e Domingos (18h-19h)',
+                              isAvailable: (todayName === 'Quarta' || todayName === 'Domingo') && currentHour === 18
                             },
                             {
                               id: 'novatos',

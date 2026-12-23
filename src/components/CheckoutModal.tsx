@@ -205,6 +205,7 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
   const handleNextStep = async () => {
     if (step === 1) {
       if (validateStep1()) {
+        let resolvedFirstPurchase = false;
         try {
           setValidatingBuyer(true);
           setErrorMsg('');
@@ -245,19 +246,24 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
               setValidatingBuyer(false);
               return;
             }
-            if (data?.isFirstPurchase) {
-              setIsFirstPurchase(true);
-              setBonusEnabled(true);
-            }
+            const serverIsFirst = data?.isFirstPurchase === true;
+            resolvedFirstPurchase = serverIsFirst;
+            setIsFirstPurchase(serverIsFirst);
+            setBonusEnabled(serverIsFirst);
+          } else {
+            setIsFirstPurchase(false);
+            setBonusEnabled(false);
           }
         } catch (e: any) {
           console.warn('[VALIDATE BUYER ERROR]', e);
+          setIsFirstPurchase(false);
+          setBonusEnabled(false);
         } finally {
           setValidatingBuyer(false);
         }
 
         const tagsContato = ['SITE', 'INGRESSOS', 'ATIVO', 'MEMBRO'];
-        if (bonusEnabled || isFirstPurchase) {
+        if (resolvedFirstPurchase) {
           tagsContato.push('PRIMEIRO_CADASTRO', 'VOUCHER_30');
         }
 
@@ -391,9 +397,10 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                     whatsappMsg += '\n\n*Orientações para o cliente:*\n- Apresente esta mensagem na entrada para validação na portaria.\n- O ingresso é pessoal, intransferível e é válido exclusivamente na data do evento.';
                   }
 
-                  const consumoCode = data.codigoConsumacao || (bonusEnabled ? `CONSUMA30-${data.id}` : null);
+                  const serverGrantedBonus = Number(data.voucherConsumacao || 0) > 0 && data.isFirstPurchase === true;
+                  const consumoCode = serverGrantedBonus ? (data.codigoConsumacao || `CONSUMA30-${data.id}`) : null;
 
-                  if (bonusEnabled && consumoCode) {
+                  if (serverGrantedBonus && consumoCode) {
                     whatsappMsg += `\n\n🎁 *BÔNUS DE 1º CADASTRO (CONSUMAÇÃO):*\n- Benefício: *R$ 30,00 de consumação no bar*\n- Código do Voucher de Consumo: *${consumoCode}*\n- Regra: Apresente este código no bar/caixa para utilizar seu saldo de R$ 30 no evento!`;
                   }
 
@@ -417,9 +424,9 @@ export const CheckoutModal = React.memo(function CheckoutModal({ isOpen, onClose
                     paymentId: String(data.id),
                     totalPaid: amount.toFixed(2).replace('.', ','),
                     instructions: "Apresente este código (ou e-mail recebido) na recepção do clube, junto de um documento oficial com foto. Chegue cedo e respeite as regras da casa!",
-                    firstPurchaseVoucher: bonusEnabled ? {
-                      amount: 30,
-                      code: consumoCode || `CONSUMA30-${data.id}`
+                    firstPurchaseVoucher: serverGrantedBonus && consumoCode ? {
+                      amount: Number(data.voucherConsumacao || 30),
+                      code: consumoCode
                     } : undefined
                   });
                   setShowSuccessModal(true);

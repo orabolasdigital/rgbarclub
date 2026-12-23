@@ -38,6 +38,8 @@
   --theme-text-primary: #ffffff;
   --theme-text-secondary: #cccccc;
   --theme-color-lines: #333333;
+  --theme-line-thickness: 1px;
+  --theme-line-style: solid;
   --theme-font-heading: 'Oswald', sans-serif;
   --theme-font-body: 'Barlow Condensed', sans-serif;
   --theme-font-h1: 'Oswald', sans-serif;
@@ -46,6 +48,11 @@
   --theme-box-radius: 8px;
   --theme-box-bg: #0a0a0a;
   --theme-box-border: none;
+  --theme-box-shadow: none;
+  --theme-modal-radius: 12px;
+  --theme-modal-bg: #0c0c0c;
+  --theme-modal-border: 1px solid #333333;
+  --theme-modal-backdrop-opacity: 0.9;
   --theme-btn-primary-radius: 0px;
   --theme-btn-primary-border: none;
   --theme-btn-primary-bg: #ff4d00;
@@ -274,11 +281,13 @@ a[class*="bg-rg-orange"] {
   border-radius: var(--theme-btn-primary-radius, 0px);
 }
 
-/* 11. ESTILO E FORMATO DE BOXES / CARDS */
+/* 11. ESTILO E FORMATO DE BOXES / CARDS / MODAIS */
 .card-consent,
 .popup-content,
 .global-responsive-modal {
-  border-radius: var(--theme-box-radius, 8px) !important;
+  border-radius: var(--theme-modal-radius, var(--theme-box-radius, 8px)) !important;
+  background-color: var(--theme-modal-bg, var(--theme-box-bg, #0a0a0a)) !important;
+  box-shadow: var(--theme-box-shadow, none) !important;
 }
 
 

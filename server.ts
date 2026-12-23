@@ -1459,7 +1459,7 @@ const runReservationsCleanup = async (db: any) => {
       const voucherCode = armData.codigoSite;
       if (!voucherCode) {
         await docObj.ref.update({
-          status: "livre", clienteNome: "", clienteEmail: "", clienteWhatsapp: "", clienteCpf: "", codigoSite: "", reservadoEm: null, eventDate: null
+          status: "livre", clienteNome: "", clienteEmail: "", clienteWhatsapp: "", clienteCpf: "", codigoSite: "", reservadoEm: null, eventDate: null, eventoNome: "", isAntecipado: false, primeiroCadastro: false, voucherConsumacao: 0, creditoVoucher: 0, codigoConsumacao: null, codigoVoucherAplicado: null
         });
         continue;
       }
@@ -1485,7 +1485,7 @@ const runReservationsCleanup = async (db: any) => {
               observacoes: `Cancelado automaticamente por não comparecimento após 7 dias.`
             });
             await docObj.ref.update({
-              status: "livre", clienteNome: "", clienteEmail: "", clienteWhatsapp: "", clienteCpf: "", codigoSite: "", reservadoEm: null, eventDate: null
+              status: "livre", clienteNome: "", clienteEmail: "", clienteWhatsapp: "", clienteCpf: "", codigoSite: "", reservadoEm: null, eventDate: null, eventoNome: "", isAntecipado: false, primeiroCadastro: false, voucherConsumacao: 0, creditoVoucher: 0, codigoConsumacao: null, codigoVoucherAplicado: null
             });
             console.log(`[BOOT RESERVAS] Armário ${armId} liberado e comanda de compra cancelada após 7 dias de no-show.`);
           }
@@ -1513,7 +1513,7 @@ const runReservationsCleanup = async (db: any) => {
                 observacoes: `Cancelado automaticamente por não comparecimento após 7 dias.`
               });
               await docObj.ref.update({
-                status: "livre", clienteNome: "", clienteEmail: "", clienteWhatsapp: "", clienteCpf: "", codigoSite: "", reservadoEm: null, eventDate: null
+                status: "livre", clienteNome: "", clienteEmail: "", clienteWhatsapp: "", clienteCpf: "", codigoSite: "", reservadoEm: null, eventDate: null, eventoNome: "", isAntecipado: false, primeiroCadastro: false, voucherConsumacao: 0, creditoVoucher: 0, codigoConsumacao: null, codigoVoucherAplicado: null
               });
               console.log(`[BOOT RESERVAS] Armário ${armId} liberado e pedido cancelado após 7 dias de no-show.`);
             }
@@ -1865,7 +1865,14 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
                 comandaAtualId: "",
                 horaEntrada: null,
                 eventDate: null,
-                reservadoEm: null
+                eventoNome: "",
+                reservadoEm: null,
+                isAntecipado: false,
+                primeiroCadastro: false,
+                voucherConsumacao: 0,
+                creditoVoucher: 0,
+                codigoConsumacao: null,
+                codigoVoucherAplicado: null
               });
               lingeringArm++;
             }
@@ -2008,7 +2015,14 @@ const runAutoCloseCaixaRoutine = async (db: any) => {
             comandaAtualId: "",
             horaEntrada: null,
             eventDate: null,
-            reservadoEm: null
+            eventoNome: "",
+            reservadoEm: null,
+            isAntecipado: false,
+            primeiroCadastro: false,
+            voucherConsumacao: 0,
+            creditoVoucher: 0,
+            codigoConsumacao: null,
+            codigoVoucherAplicado: null
           });
           liberados++;
         }
@@ -6418,7 +6432,9 @@ const SERVER_BLOCKED_EMAILS = [
   'marcos@multimaxmkt.com.br',
   'ssmdlca@gmail.com',
   'klebercol@gmail.com',
-  'roberthol@gmail.com'
+  'roberthol@gmail.com',
+  'nemyviz@gmail.com',
+  'ivanamericanch@gmail.com'
 ];
 
 const SERVER_BLOCKED_PHONES = [
@@ -9465,8 +9481,14 @@ async function reserveLockerForApprovedTicket(
             clienteCpf: "",
             codigoSite: "",
             eventDate: null,
+            eventoNome: "",
             reservadoEm: null,
-            isAntecipado: false
+            isAntecipado: false,
+            primeiroCadastro: false,
+            voucherConsumacao: 0,
+            creditoVoucher: 0,
+            codigoConsumacao: null,
+            codigoVoucherAplicado: null
           });
         }
       }
@@ -9503,15 +9525,17 @@ async function reserveLockerForApprovedTicket(
     let candidates = lockerQuery.docs.filter((d: any) => {
       const data = d.data();
       const num = parseInt(data.numero || d.id);
-      return num >= 30 && num <= 70 && (!data.categoria || data.categoria === "Armário");
-    });
+      return num >= 61 && num <= 100 && (!data.categoria || data.categoria === "Armário");
+    }).sort((a: any, b: any) => parseInt(a.data().numero || a.id) - parseInt(b.data().numero || b.id));
 
     if (candidates.length > 0) {
       const lockerDoc = candidates[0];
       const lockerNum = lockerDoc.data().numero || lockerDoc.id;
-      const vConsuma = Number(compSnap.docs[0]?.data()?.voucherConsumacao || compSnap.docs[0]?.data()?.creditoVoucher || (compSnap.docs[0]?.data()?.primeiroCadastro ? 30 : 0) || 0);
-      const codConsuma = compSnap.docs[0]?.data()?.codigoConsumacao || (vConsuma > 0 ? `CONSUMA30-${cleanCode}` : '');
-      const isPrimeiro = !!compSnap.docs[0]?.data()?.primeiroCadastro;
+      const compData = compSnap.docs[0]?.data() || {};
+      const isPrimeiro = compData.primeiroCadastro === true;
+      const vConsuma = isPrimeiro ? Number(compData.voucherConsumacao || compData.creditoVoucher || 30) : Number(compData.voucherConsumacao || compData.creditoVoucher || 0);
+      const codConsuma = vConsuma > 0 ? (compData.codigoConsumacao || `CONSUMA30-${cleanCode}`) : null;
+      const evNome = compData.eventoId || compData.ingresso?.eventoNome || "Ingresso Antecipado";
 
       await lockerDoc.ref.update({
         status: "reservado",
@@ -9521,6 +9545,7 @@ async function reserveLockerForApprovedTicket(
         clienteCpf: customerDetails.document,
         codigoSite: cleanCode,
         eventDate: finalEventDate || null,
+        eventoNome: evNome,
         reservadoEm: new Date().toISOString(),
         isAntecipado: true,
         voucherConsumacao: vConsuma,
@@ -9529,7 +9554,7 @@ async function reserveLockerForApprovedTicket(
         primeiroCadastro: isPrimeiro
       });
       await syncLockerToOrderAndCompra(db, cleanCode, lockerNum);
-      console.log(`[LOCKER RESERVATION] Armário #${lockerNum} (30-70) reservado com sucesso para ${fullName}`);
+      console.log(`[LOCKER RESERVATION] Armário #${lockerNum} (61-100) reservado com sucesso para ${fullName}`);
     } else {
       console.log("[LOCKER RESERVATION] Nenhum armário livre na faixa 30-70 foi localizado para reservar.");
     }
@@ -9774,7 +9799,9 @@ const BLOCKED_INVALID_EMAILS = new Set([
   'tgoncalves2__@gmail.com',
   'thiago.tavares.silva98@gmail.com',
   'vitor.neri93@icloud.com.br',
-  'yousaf@gamil.com'
+  'yousaf@gamil.com',
+  'nemyviz@gmail.com',
+  'ivanamericanch@gmail.com'
 ]);
 
 // Provedores e domínios permitidos em todos os cadastros e formulários do sistema:
@@ -10042,82 +10069,184 @@ async function checkIfFirstTimeBuyer(
     const cleanPhone = (params.phone || "").replace(/\D/g, "");
     const cleanDoc = (params.document || "").replace(/\D/g, "");
 
+    const formatCpfBr = (d: string) =>
+      d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9, 11)}` : d;
+    const formatPhoneBr = (p: string) => {
+      const local = p.length === 13 && p.startsWith("55") ? p.slice(2) : p;
+      if (local.length === 11) return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+      if (local.length === 10) return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+      return p;
+    };
+
+    const docVariants = Array.from(new Set([
+      cleanDoc,
+      formatCpfBr(cleanDoc),
+      String(params.document || "").trim()
+    ].filter(v => v && v.length >= 6)));
+
+    const localPhone = cleanPhone.length === 13 && cleanPhone.startsWith("55") ? cleanPhone.slice(2) : cleanPhone;
+    const phoneVariants = Array.from(new Set([
+      cleanPhone,
+      localPhone,
+      formatPhoneBr(cleanPhone),
+      localPhone.length >= 10 ? `55${localPhone}` : "",
+      String(params.phone || "").trim()
+    ].filter(v => v && v.replace(/\D/g, "").length >= 8)));
+
+    const isPaidCompra = (d: any) => {
+      const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
+      return !['cancelado', 'cancelled', 'rejected', 'rejeitado', 'pendente', 'pending'].includes(s);
+    };
+
     // 1. Checar compras anteriores efetivadas
     if (cleanEmail) {
-      const snap1 = await db.collection("compras").where("email", "==", cleanEmail).limit(5).get();
-      const hasPaid1 = snap1.docs.some((d: any) => {
-        const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
-        return !['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(s);
-      });
-      if (hasPaid1) return false;
-
-      const snap2 = await db.collection("compras").where("clienteEmail", "==", cleanEmail).limit(5).get();
-      const hasPaid2 = snap2.docs.some((d: any) => {
-        const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
-        return !['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(s);
-      });
-      if (hasPaid2) return false;
+      const [snap1, snap2] = await Promise.all([
+        db.collection("compras").where("email", "==", cleanEmail).limit(10).get(),
+        db.collection("compras").where("clienteEmail", "==", cleanEmail).limit(10).get()
+      ]);
+      if (snap1.docs.some(isPaidCompra) || snap2.docs.some(isPaidCompra)) return false;
     }
-    if (cleanDoc && cleanDoc.length === 11) {
-      const snap = await db.collection("compras").where("clienteCpf", "==", cleanDoc).limit(5).get();
-      const hasPaid = snap.docs.some((d: any) => {
-        const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
-        return !['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(s);
-      });
-      if (hasPaid) return false;
+    for (const dv of docVariants) {
+      const snap = await db.collection("compras").where("clienteCpf", "==", dv).limit(10).get();
+      if (snap.docs.some(isPaidCompra)) return false;
     }
-    if (cleanPhone && cleanPhone.length >= 8) {
-      const snap1 = await db.collection("compras").where("whatsapp", "==", cleanPhone).limit(5).get();
-      const hasPaid1 = snap1.docs.some((d: any) => {
-        const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
-        return !['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(s);
-      });
-      if (hasPaid1) return false;
-
-      const snap2 = await db.collection("compras").where("clienteWhatsapp", "==", cleanPhone).limit(5).get();
-      const hasPaid2 = snap2.docs.some((d: any) => {
-        const s = (d.data()?.statusPagamento || d.data()?.status || "").toLowerCase();
-        return !['cancelado', 'cancelled', 'rejected', 'rejeitado'].includes(s);
-      });
-      if (hasPaid2) return false;
+    for (const pv of phoneVariants) {
+      const [snap1, snap2] = await Promise.all([
+        db.collection("compras").where("whatsapp", "==", pv).limit(10).get(),
+        db.collection("compras").where("clienteWhatsapp", "==", pv).limit(10).get()
+      ]);
+      if (snap1.docs.some(isPaidCompra) || snap2.docs.some(isPaidCompra)) return false;
     }
 
-    // 2. Checar orders (apenas compras concluídas/pagas contam como comprador recorrente)
+    // 2. Checar orders concluídas/pagas
+    const isPaidOrder = (d: any) => ['approved', 'completed', 'pago', 'usado'].includes((d.data()?.status || "").toLowerCase());
     if (cleanEmail) {
-      const snap = await db.collection("orders").where("email", "==", cleanEmail).limit(5).get();
-      const hasPaid = snap.docs.some((d: any) => ['approved', 'completed', 'pago'].includes((d.data()?.status || "").toLowerCase()));
-      if (hasPaid) return false;
-
-      const snapCust = await db.collection("orders").where("customerDetails.email", "==", cleanEmail).limit(5).get();
-      const hasPaidCust = snapCust.docs.some((d: any) => ['approved', 'completed', 'pago'].includes((d.data()?.status || "").toLowerCase()));
-      if (hasPaidCust) return false;
+      const [snap, snapCust] = await Promise.all([
+        db.collection("orders").where("email", "==", cleanEmail).limit(10).get(),
+        db.collection("orders").where("customerDetails.email", "==", cleanEmail).limit(10).get()
+      ]);
+      if (snap.docs.some(isPaidOrder) || snapCust.docs.some(isPaidOrder)) return false;
+    }
+    for (const dv of docVariants) {
+      const snap = await db.collection("orders").where("customerDetails.document", "==", dv).limit(10).get();
+      if (snap.docs.some(isPaidOrder)) return false;
+    }
+    for (const pv of phoneVariants) {
+      const snap = await db.collection("orders").where("customerDetails.phone", "==", pv).limit(10).get();
+      if (snap.docs.some(isPaidOrder)) return false;
     }
 
-    // 3. Checar crm_contatos:
-    // Se o contato existir no CRM APENAS por cadastro de voucher ou cadastro inicial sem nenhuma compra de ingresso paga ou visita presencial anterior,
-    // ele continua sendo considerado comprador de primeira vez (isFirstPurchase: true)!
-    const isContactOldCustomer = (docSnap: any) => {
-      const d = docSnap.data();
-      const totalCompras = Number(d.totalCompras || d.compras || 0);
-      const totalGasto = Number(d.totalGasto || 0);
-      const totalVisitas = Number(d.totalVisitas || d.visitas || 0);
-      const hasPurchases = totalCompras > 0 || totalGasto > 0 || (Array.isArray(d.historicoCompras) && d.historicoCompras.length > 0);
-      if (hasPurchases || totalVisitas > 0) {
-        return true; // É cliente antigo
+    // 3. Checar comandas anteriores no Balcão PDV (qualquer visita presencial já torna cliente recorrente)
+    if (cleanEmail) {
+      const snap = await db.collection("comandas").where("clienteEmail", "==", cleanEmail).limit(5).get();
+      if (!snap.empty) return false;
+    }
+    for (const dv of docVariants) {
+      const snap = await db.collection("comandas").where("clienteCpf", "==", dv).limit(5).get();
+      if (!snap.empty) return false;
+    }
+    for (const pv of phoneVariants) {
+      const snap = await db.collection("comandas").where("clienteWhatsapp", "==", pv).limit(5).get();
+      if (!snap.empty) return false;
+    }
+
+    // 4. Checar leads (cadastros prévios no site ou balcão PDV)
+    const nowMs = Date.now();
+    const parseTsMs = (val: any): number | null => {
+      if (!val) return null;
+      if (typeof val === "object" && typeof val.seconds === "number") return val.seconds * 1000;
+      if (typeof val === "object" && typeof val._seconds === "number") return val._seconds * 1000;
+      if (typeof val === "string") {
+        if (/^\d{2}\/\d{2}\/\d{4}/.test(val)) {
+          const [dd, mm, yyyy] = val.split("/");
+          const dt = new Date(`${yyyy}-${mm}-${dd}T00:00:00Z`).getTime();
+          return isNaN(dt) ? null : dt;
+        }
+        const dt = new Date(val).getTime();
+        return isNaN(dt) ? null : dt;
       }
-      return false; // É novo (apenas emitiu voucher ou cadastrou-se recentemente)
+      return null;
+    };
+
+    const isOldLead = (docSnap: any) => {
+      const d = docSnap.data();
+      const createdMs = parseTsMs(d.createdAt);
+      if (createdMs && nowMs - createdMs > 2 * 60 * 60 * 1000) return true;
+      const src = String(d.source || "").toLowerCase();
+      if (src.includes("pdv") || src.includes("balc") || src.includes("site") || src.includes("membro")) return true;
+      return false;
     };
 
     if (cleanEmail) {
-      const snap = await db.collection("crm_contatos").where("email", "==", cleanEmail).limit(5).get();
+      const snap = await db.collection("leads").where("email", "==", cleanEmail).limit(5).get();
+      if (!snap.empty && snap.docs.some(isOldLead)) return false;
+    }
+    for (const dv of docVariants) {
+      const [s1, s2] = await Promise.all([
+        db.collection("leads").where("cpf", "==", dv).limit(5).get(),
+        db.collection("leads").where("documento", "==", dv).limit(5).get()
+      ]);
+      if ((!s1.empty && s1.docs.some(isOldLead)) || (!s2.empty && s2.docs.some(isOldLead))) return false;
+    }
+    for (const pv of phoneVariants) {
+      const snap = await db.collection("leads").where("whatsapp", "==", pv).limit(5).get();
+      if (!snap.empty && snap.docs.some(isOldLead)) return false;
+    }
+
+    // 5. Checar crm_contatos:
+    // Qualquer cadastro prévio (importado, site/membros, balcão PDV, compra anterior ou cadastro com mais de 24h)
+    // torna o cliente RECORRENTE (sem direito ao voucher de R$ 30).
+    // Só continua elegível se o registro em crm_contatos acabou de ser criado nesta sessão de checkout (< 2h de interesse)
+    // ou gerou voucher de 1º cadastro nas últimas 24h sem nunca ter comprado ou visitado.
+    const isContactOldCustomer = (docSnap: any) => {
+      const d = docSnap.data();
+      const totalCompras = Number(d.totalCompras || d.compras || 0);
+      const totalGasto = Number(d.valorTotalGasto || d.totalGasto || 0);
+      const totalVisitas = Number(d.totalVisitas || d.visitas || 0);
+      if (totalCompras > 0 || totalGasto > 0 || totalVisitas > 0 || d.voucherConsumacaoUsado === true) {
+        return true;
+      }
+      if (Array.isArray(d.historicoCompras) && d.historicoCompras.length > 0) {
+        return true;
+      }
+      if (d.sourceType === "ImportacaoMassa") {
+        return true;
+      }
+      const canais = Array.isArray(d.canais) ? d.canais.map((c: any) => String(c || "").toLowerCase()) : [];
+      if (canais.some((c: string) => c.includes("pdv") || c.includes("balc") || c === "site" || c.includes("membro"))) {
+        return true;
+      }
+      const createdMs = parseTsMs(d.dataCadastro) || parseTsMs(d.createdAt);
+      if (createdMs && nowMs - createdMs > 24 * 60 * 60 * 1000) {
+        return true;
+      }
+      if (Array.isArray(d.historico) && d.historico.length > 0) {
+        const hasPriorActivity = d.historico.some((h: any) => {
+          const desc = String(h.description || "").toLowerCase();
+          const hMs = parseTsMs(h.date);
+          const isRecentCheckoutStart = desc.includes("interesse/cadastro iniciado") && (!hMs || nowMs - hMs <= 2 * 60 * 60 * 1000);
+          const isRecentFirstVoucher = desc.includes("voucher") && desc.includes("gerado") && (!hMs || nowMs - hMs <= 24 * 60 * 60 * 1000);
+          const isCurrentPending = desc.includes("ingresso pendente") && (!hMs || nowMs - hMs <= 2 * 60 * 60 * 1000);
+          return !isRecentCheckoutStart && !isRecentFirstVoucher && !isCurrentPending;
+        });
+        if (hasPriorActivity) return true;
+      }
+      return false;
+    };
+
+    if (cleanEmail) {
+      const snap = await db.collection("crm_contatos").where("email", "==", cleanEmail).limit(10).get();
       if (!snap.empty && snap.docs.some(isContactOldCustomer)) return false;
     }
-    if (cleanDoc && cleanDoc.length === 11) {
-      const snap = await db.collection("crm_contatos").where("documento", "==", cleanDoc).limit(5).get();
-      if (!snap.empty && snap.docs.some(isContactOldCustomer)) return false;
+    for (const dv of docVariants) {
+      const [s1, s2] = await Promise.all([
+        db.collection("crm_contatos").where("documento", "==", dv).limit(10).get(),
+        db.collection("crm_contatos").where("cpf", "==", dv).limit(10).get()
+      ]);
+      if ((!s1.empty && s1.docs.some(isContactOldCustomer)) || (!s2.empty && s2.docs.some(isContactOldCustomer))) return false;
     }
-    if (cleanPhone && cleanPhone.length >= 8) {
-      const snap = await db.collection("crm_contatos").where("whatsapp", "==", cleanPhone).limit(5).get();
+    for (const pv of phoneVariants) {
+      const snap = await db.collection("crm_contatos").where("whatsapp", "==", pv).limit(10).get();
       if (!snap.empty && snap.docs.some(isContactOldCustomer)) return false;
     }
 
@@ -10476,7 +10605,7 @@ app.post("/api/mercadopago/create-payment", async (req, res) => {
         const orderRef = db.collection("orders").doc();
         external_reference = orderRef.id;
 
-        isFirstPurchase = payerConfig.firstPurchaseBonus === true || (await checkIfFirstTimeBuyer(db, { email, phone: cleanPhone, document: documentStr }));
+        isFirstPurchase = await checkIfFirstTimeBuyer(db, { email, phone: cleanPhone, document: documentStr });
         bonusConsumacaoAmount = isFirstPurchase ? 30 : 0;
         codigoConsumacao = isFirstPurchase ? `CONSUMA30-${generatedVoucherCode}` : null;
 

@@ -344,7 +344,14 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             comandaAtualId: '',
             horaEntrada: null,
             eventDate: null,
-            reservadoEm: null
+            eventoNome: '',
+            reservadoEm: null,
+            isAntecipado: false,
+            primeiroCadastro: false,
+            voucherConsumacao: 0,
+            creditoVoucher: 0,
+            codigoConsumacao: null,
+            codigoVoucherAplicado: null
           }).catch((err) => console.error(`[PDVEntrada] Erro ao liberar armário órfão #${a.numero}:`, err));
           a.status = 'livre';
           a.clienteNome = '';
@@ -457,12 +464,21 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
           clienteCpf: '',
           codigoSite: '',
           eventDate: null,
-          reservadoEm: null
+          eventoNome: '',
+          reservadoEm: null,
+          isAntecipado: false,
+          primeiroCadastro: false,
+          voucherConsumacao: 0,
+          creditoVoucher: 0,
+          codigoConsumacao: null,
+          codigoVoucherAplicado: null
         };
         updateDoc(doc(db, 'pdv_armarios', oldArm.id), freeData).catch(e => console.error(e));
 
         const targetArm = freeArmarios61Plus.pop();
         if (targetArm) {
+          const vConsumaOld = Number(oldArm.voucherConsumacao || oldArm.creditoVoucher || 0);
+          const isPrimOld = oldArm.primeiroCadastro === true && vConsumaOld > 0;
           const reservedData = {
             status: 'reservado',
             clienteNome: oldArm.clienteNome || '',
@@ -471,7 +487,14 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             clienteCpf: oldArm.clienteCpf || '',
             codigoSite: oldArm.codigoSite || '',
             eventDate: oldArm.eventDate || null,
-            reservadoEm: oldArm.reservadoEm || new Date().toISOString()
+            eventoNome: oldArm.eventoNome || 'Ingresso Antecipado',
+            reservadoEm: oldArm.reservadoEm || new Date().toISOString(),
+            isAntecipado: true,
+            primeiroCadastro: isPrimOld,
+            voucherConsumacao: isPrimOld ? vConsumaOld : 0,
+            creditoVoucher: isPrimOld ? vConsumaOld : 0,
+            codigoConsumacao: isPrimOld ? (oldArm.codigoConsumacao || null) : null,
+            codigoVoucherAplicado: null
           };
           updateDoc(doc(db, 'pdv_armarios', targetArm.id), reservedData).catch(e => console.error(e));
 
@@ -517,8 +540,14 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             clienteCpf: '',
             codigoSite: '',
             eventDate: null,
+            eventoNome: '',
             reservadoEm: null,
-            isAntecipado: false
+            isAntecipado: false,
+            primeiroCadastro: false,
+            voucherConsumacao: 0,
+            creditoVoucher: 0,
+            codigoConsumacao: null,
+            codigoVoucherAplicado: null
           };
           updateDoc(doc(db, 'pdv_armarios', dupLocker.id), freeData).catch(err => console.error("Erro ao liberar duplicado:", err));
           const idx = data.findIndex((x: any) => x.id === dupLocker.id);
@@ -715,7 +744,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
               console.log(`[NORMALIZATION] Freeing invalid/used locker #${arm.id} for ${arm.clienteNome} (Already Used: ${isAlreadyUsed}, Another Occupied: ${hasAnotherOccupied}, Date Valid: ${isValid})`);
               
               // Free in database as well to correct bad data
-              updateDoc(doc(db, 'pdv_armarios', arm.id), {
+              const clearedFields = {
                 status: 'livre',
                 clienteNome: '',
                 clienteEmail: '',
@@ -723,21 +752,40 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
                 clienteCpf: '',
                 codigoSite: '',
                 eventDate: null,
+                eventoNome: '',
                 reservadoEm: null,
-                comandaAtualId: ''
-              }).catch(e => console.error(e));
+                comandaAtualId: '',
+                isAntecipado: false,
+                primeiroCadastro: false,
+                voucherConsumacao: 0,
+                creditoVoucher: 0,
+                codigoConsumacao: null,
+                codigoVoucherAplicado: null
+              };
+              updateDoc(doc(db, 'pdv_armarios', arm.id), clearedFields).catch(e => console.error(e));
 
               return {
                 ...arm,
-                status: 'livre',
-                clienteNome: '',
-                clienteEmail: '',
-                clienteWhatsapp: '',
-                clienteCpf: '',
-                codigoSite: '',
-                eventDate: null,
-                reservadoEm: null,
-                comandaAtualId: ''
+                ...clearedFields
+              };
+            }
+
+            // Sincronizar status de voucher R$ 30 com a compra oficial (remove resíduo de armário antigo)
+            const officialPrim = docData.primeiroCadastro === true;
+            const officialVConsuma = officialPrim ? Number(docData.voucherConsumacao || docData.creditoVoucher || 0) : 0;
+            const officialCodConsuma = officialVConsuma > 0 ? (docData.codigoConsumacao || null) : null;
+            const armVConsuma = Number(arm.voucherConsumacao || arm.creditoVoucher || 0);
+            if (Boolean(arm.primeiroCadastro) !== officialPrim || armVConsuma !== officialVConsuma) {
+              const syncVoucherFields = {
+                primeiroCadastro: officialPrim,
+                voucherConsumacao: officialVConsuma,
+                creditoVoucher: officialVConsuma,
+                codigoConsumacao: officialCodConsuma
+              };
+              updateDoc(doc(db, 'pdv_armarios', arm.id), syncVoucherFields).catch(e => console.error(e));
+              return {
+                ...arm,
+                ...syncVoucherFields
               };
             }
           }
@@ -922,6 +970,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
            codigoVoucherAplicado: null,
            creditoVoucher: 0,
            voucherConsumacao: 0,
+           primeiroCadastro: false,
            reservadoEm: null,
            clienteNome: '',
            clienteWhatsapp: '',
@@ -1151,7 +1200,12 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         eventDate: null,
         eventoNome: '',
         reservadoEm: null,
-        isAntecipado: false
+        isAntecipado: false,
+        primeiroCadastro: false,
+        voucherConsumacao: 0,
+        creditoVoucher: 0,
+        codigoConsumacao: null,
+        codigoVoucherAplicado: null
       });
 
       try {
@@ -1245,7 +1299,12 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
             eventDate: null,
             eventoNome: '',
             reservadoEm: null,
-            isAntecipado: false
+            isAntecipado: false,
+            primeiroCadastro: false,
+            voucherConsumacao: 0,
+            creditoVoucher: 0,
+            codigoConsumacao: null,
+            codigoVoucherAplicado: null
           });
         } catch (eArm) {
           console.error(`Erro ao liberar armário ${arm.id}:`, eArm);
@@ -1353,7 +1412,7 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
         };
       }
 
-      const hasConsumo = Number(arm.voucherConsumacao || arm.creditoVoucher || 0) > 0 || arm.primeiroCadastro;
+      const hasConsumo = Number(arm.voucherConsumacao || arm.creditoVoucher || 0) > 0;
       return { 
         label: hasConsumo ? 'ANTECIPADO • $30' : 'ANTECIPADO', 
         bgClass: isLight 

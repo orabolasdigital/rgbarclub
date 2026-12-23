@@ -126,3 +126,29 @@ e solicitar a confirmação antes de prosseguir.
 * **JAMAIS** reintroduzir scripts, rotinas de boot ou código no backend (`server.ts`) ou frontend que forcem o fechamento, override ou reset automático do documento `admin_config/pdv_caixa_atual` durante a inicialização do servidor.
 * O estado do caixa (aberto/fechado, evento ativo, valor inicial e operador) no documento `admin_config/pdv_caixa_atual` é a fonte da verdade em tempo real compartilhada entre todos os computadores e deve ser alterado EXCLUSIVAMENTE pelas ações manuais do operador no painel do PDV.
 * Ao clonar ou atualizar código de repositórios/commits antigos, verificar e remover imediatamente qualquer trecho de código no servidor que force o reset do documento do caixa no boot.
+
+## 14. CRUZAMENTO E RECONCILIAÇÃO DE RELATÓRIOS DATACAIXA ↔ BALCÃO PDV
+Sempre que o usuário enviar um relatório de fechamento do **DataCaixa (PDF)** para cruzar, mesclar ou lançar retroativamente no **Balcão PDV**, ler e seguir obrigatoriamente o procedimento completo em `docs/REGRAS_CRUZAMENTO_DATACAIXA_PDV.md`:
+* **Fonte da verdade:** Os clientes, valores e quantidades do DataCaixa são os dados reais da noite. Identificar o evento pela **data de abertura** (atenção à virada da madrugada).
+* **Proteção do caixa ativo:** NUNCA alterar `admin_config/pdv_caixa_atual` se ele pertencer a outro evento/data; atualizar o doc existente em `caixas_fechados` (mesmo ID, inclusive se `autoFechado: true`) ou criar caixa retroativo se não existir.
+* **Cruzamento de clientes e entradas:**
+  1. Bater nomes exatos/similares (ignorando tags como `PIG`, `FRQ`, `ZAP`, `BKP`, `SCAT`) com comandas já existentes na noite, e depois com `crm_contatos`/`leads` (priorizando mais recente ou mais frequente).
+  2. Entradas `SITE` / `Antecipado`: validar obrigatoriamente contra `compras` da data do evento e vincular o código do ingresso.
+  3. Entradas `Balcão` e `Promocional (First Time)`: usar evidências do PDV/rateio quando existirem; na ausência, distribuir aleatoriamente entre os clientes registrados (não-site e não-VIP) batendo os totais exatos.
+  4. Consumo de bar: preservar itens corretos já lançados no PDV, usar rateio de desconto do DataCaixa quando aplicável e distribuir os produtos restantes de forma que cada cliente e o total de cada produto batam 100% ao centavo.
+* **Validação estrita e atualização OBRIGATÓRIA de estoque:** Validar toda a matemática (por comanda e totais por forma de pagamento) ANTES de gravar no Firestore; **SEMPRE atualizar o estoque em `pdv_produtos` (`estoqueAtual` e `estoque`)** em todo fechamento/cruzamento do DataCaixa aplicando o **delta líquido** (sem duplicar baixas de itens já deduzidos pelo PDV) e informar a tabela Antes → Depois no relatório final.
+* **Fechamento do caixa aberto e e-mails:** Quando o relatório DataCaixa corresponder ao caixa atualmente aberto em `admin_config/pdv_caixa_atual`, encerrá-lo (`aberto: false`, `fechamentoEmAndamento: false`) e disparar os e-mails oficiais (`/api/pdv/enviar-fechamento-email` + fluxos `pdv_fatura` e `pdv_estoque`). Jamais encerrar ou alterar `pdv_caixa_atual` se pertencer a outro evento/data.
+* **Schema seguro (evitar React #31):** Em `caixas_fechados`, `evento` DEVE ser `string` (nunca objeto; detalhes vão em `eventoDetalhes`), `comandas` DEVE ser `number` (lista em `comandasDetalhes`), e `totalDinheiroSistema` contém apenas vendas em dinheiro (sem fundo de abertura). Sempre atualizar `pdv_metricas/historico_faturamento`.
+
+
+## 15. Fluxo Obrigatório de Execução, GitHub, Google AI Studio e Vercel
+* **Fluxo obrigatório em toda solicitação:**
+  1. Analisar o projeto inteiro, o bloco exato a alterar e todas as interligações/dependências que podem ser afetadas.
+  2. Enviar um resumo curto em tópicos do plano e aguardar o **OK** do usuário (ou acréscimos) antes de executar.
+  3. Executar imediatamente após aprovação e validar o build.
+  4. Fazer **commit e push automático no GitHub** ao final de toda execução (mantendo o repositório limpo, sem arquivos temporários).
+  5. Entregar um relatório final curto e objetivo em tópicos.
+* **Compatibilidade Google IDX / Antigravity + Google AI Studio + Vercel:**
+  * O projeto é editado alternadamente via **Google IDX / Antigravity** e **Google AI Studio**, ambos sincronizados pelo mesmo repositório no **GitHub**, com deploy final na **Vercel**.
+  * Nunca introduzir arquivos, configs ou alterações que quebrem a leitura do projeto pelo Google AI Studio.
+  * Sempre considerar requisitos da **Vercel** (build Vite/esbuild, serverless functions, chaves/variáveis de ambiente, scripts e segurança) antes de subir.
