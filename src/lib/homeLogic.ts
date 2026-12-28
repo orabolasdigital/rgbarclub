@@ -199,13 +199,17 @@ export function initHomeLogic() {
   };
 
   w.updateRadarUI = function() {
-      // REGRA: Quando houver comunicado especial na seção Evento do Dia, o radar fica 100% oculto e nenhuma mensagem é exibida
-      if (w.HOME_CONFIG?.maintenanceNotice?.enabled) {
+      // REGRA: O radar só fica oculto nos dias/horários em que o comunicado especial está efetivamente ativo
+      if (w.IS_MAINTENANCE_NOTICE_ACTIVE === true) {
           const radarSec = document.getElementById('radar-section');
           if (radarSec) radarSec.style.display = 'none';
           const main = document.getElementById('main-content-radar');
           if (main) main.innerHTML = '';
           return;
+      }
+      const radarSecVisible = document.getElementById('radar-section');
+      if (radarSecVisible && radarSecVisible.style.display === 'none') {
+          radarSecVisible.style.display = '';
       }
 
       const parseTimeString = (tString: string) => {

@@ -250,11 +250,14 @@ export function runHomeLogic() {
     }
 
     const runTimerLogic = () => {
-        if (w.HOME_CONFIG?.maintenanceNotice?.enabled) {
+        if (w.IS_MAINTENANCE_NOTICE_ACTIVE === true) {
             const radarSec = document.getElementById('radar-section');
             if (radarSec) radarSec.style.display = 'none';
             const main = document.getElementById('main-content-radar');
             if (main) main.innerHTML = '';
+        } else {
+            const radarSec = document.getElementById('radar-section');
+            if (radarSec && radarSec.style.display === 'none') radarSec.style.display = '';
         }
 
         if(!w.carouselEventsData) return;

@@ -91,6 +91,17 @@ export function Home() {
     return false;
   }, [config]);
 
+  useEffect(() => {
+    (window as any).IS_MAINTENANCE_NOTICE_ACTIVE = isMaintenanceDay;
+    if (!isMaintenanceDay) {
+      const radarSec = document.getElementById('radar-section');
+      if (radarSec) radarSec.style.display = '';
+      if ((window as any).updateRadarUI) {
+        (window as any).updateRadarUI();
+      }
+    }
+  }, [isMaintenanceDay]);
+
   const maintenanceProps = useMemo(() => {
     const mCfg = config?.maintenanceNotice || {};
     const now = new Date();
