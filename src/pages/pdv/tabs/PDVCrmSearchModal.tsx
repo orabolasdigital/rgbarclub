@@ -1470,6 +1470,10 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
          const curHour = new Date().getHours();
 
          if (cleanSub === 'FIRST TIME' || cleanSub === '1ª HORA' || cleanSub === '1A_HORA' || cleanSub === 'FIDELIDADE') {
+            if (eventoCaixa?.disableFirstTime === true || evTitle.includes('vale tudo')) {
+               alert('Este evento especial não possui promoção First Time / 1ª Hora. Utilize entrada Antecipada ou Portaria.');
+               return;
+            }
             const isWed = dayOfWeek === 3 || eventoCaixa?.date?.includes('Quarta');
             const isSun = dayOfWeek === 0 || eventoCaixa?.date?.includes('Domingo');
 
@@ -2901,13 +2905,15 @@ export function PDVCrmSearchModal({ armario, onClose, onSuccess, eventoCaixa }: 
                          const dayNames = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
                          const todayName = dayNames[dayIndex];
 
+                         const isFirstTimeBlocked = eventoCaixa?.disableFirstTime === true || eventTitle.includes('VALE TUDO');
+
                          const promoCandidates = [
                             {
                               id: 'first_time',
                               nome: 'FIRST TIME',
                               valor: 45,
                               desc: 'R$ 45,00 nas Quartas e Domingos (18h-19h)',
-                              isAvailable: (todayName === 'Quarta' || todayName === 'Domingo') && currentHour === 18
+                              isAvailable: !isFirstTimeBlocked && (todayName === 'Quarta' || todayName === 'Domingo') && currentHour === 18
                             },
                             {
                               id: 'novatos',
