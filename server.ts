@@ -6434,7 +6434,16 @@ const SERVER_BLOCKED_EMAILS = [
   'klebercol@gmail.com',
   'roberthol@gmail.com',
   'nemyviz@gmail.com',
-  'ivanamericanch@gmail.com'
+  'ivanamericanch@gmail.com',
+  // E-mails com bounce/inexistentes adicionados em 28/12:
+  'mbpacheco2005@gmail.co',
+  'carloslimar@yahoo.com',
+  'nilsonrojr@gmail.com',
+  'mateusfutada@gmai.com',
+  'elaf198216@gmail.com',
+  'dennysroldao@gmail.com',
+  'sandrosantosdacunha@gmail.com',
+  'jefinhodelacqua77@gmail.com'
 ];
 
 const SERVER_BLOCKED_PHONES = [
