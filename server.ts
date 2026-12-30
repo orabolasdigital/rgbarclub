@@ -9540,11 +9540,23 @@ async function reserveLockerForApprovedTicket(
     }
 
     let lockerQuery = await db.collection("pdv_armarios").where("status", "==", "livre").get();
-    let candidates = lockerQuery.docs.filter((d: any) => {
-      const data = d.data();
-      const num = parseInt(data.numero || d.id);
-      return num >= 61 && num <= 100 && (!data.categoria || data.categoria === "Armário");
-    }).sort((a: any, b: any) => parseInt(a.data().numero || a.id) - parseInt(b.data().numero || b.id));
+    // Preenche sequencialmente 061 -> 070 -> 071..090 (Grande) -> 091..100 (Extra), com fallback para 011..060
+    const freeDocs = lockerQuery.docs.map((d: any) => ({
+      doc: d,
+      num: parseInt(d.data().numero || d.id, 10)
+    })).filter((x: any) => !isNaN(x.num));
+
+    let candidates = freeDocs
+      .filter((x: any) => x.num >= 61 && x.num <= 100)
+      .sort((a: any, b: any) => a.num - b.num)
+      .map((x: any) => x.doc);
+
+    if (candidates.length === 0) {
+      candidates = freeDocs
+        .filter((x: any) => x.num >= 11 && x.num <= 60)
+        .sort((a: any, b: any) => a.num - b.num)
+        .map((x: any) => x.doc);
+    }
 
     if (candidates.length > 0) {
       const lockerDoc = candidates[0];

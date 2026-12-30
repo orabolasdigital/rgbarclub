@@ -449,7 +449,6 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     const misplaced = data.filter((a: any) => a.status === 'reservado' && parseInt(a.numero) < 61);
     if (misplaced.length > 0) {
       const freeArmarios61Plus = data.filter((a: any) => 
-        a.categoria === 'Armário' && 
         a.status === 'livre' && 
         parseInt(a.numero) >= 61 && 
         parseInt(a.numero) <= 100
@@ -568,12 +567,20 @@ export function PDVEntrada({ setActiveTab, setActiveComandaId, eventoCaixa, caix
     }) : null);
 
     try {
-      const armariosDisponiveis = data.filter((a: any) => 
-        a.categoria === 'Armário' && 
+      const armarios61to100 = data.filter((a: any) => 
         a.status === 'livre' && 
         parseInt(a.numero) >= 61 && 
         parseInt(a.numero) <= 100
       ).sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
+
+      const armarios11to60 = data.filter((a: any) => 
+        a.status === 'livre' && 
+        parseInt(a.numero) >= 11 && 
+        parseInt(a.numero) <= 60
+      ).sort((a: any, b: any) => parseInt(a.numero) - parseInt(b.numero));
+
+      // Preenche 061->070->071..100 em ordem crescente e usa 011..060 apenas se 061..100 lotarem
+      const armariosDisponiveis = [...armarios61to100, ...armarios11to60];
 
       if (armariosDisponiveis.length > 0) {
         const snapCompras = await getDocs(collection(db, 'compras'));
