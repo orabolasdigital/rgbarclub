@@ -6443,7 +6443,16 @@ const SERVER_BLOCKED_EMAILS = [
   'elaf198216@gmail.com',
   'dennysroldao@gmail.com',
   'sandrosantosdacunha@gmail.com',
-  'jefinhodelacqua77@gmail.com'
+  'jefinhodelacqua77@gmail.com',
+  // E-mails com bounce/inexistentes adicionados em 30/12:
+  'tiojocca@gmail.com',
+  'leandro_asantos@yahoo.com.br',
+  'aldairparanhos@gmail.com',
+  'yamreisdacruiz@gmail.com',
+  'anderson08.sat@gmail.com',
+  'edeath_2004@hotmail.com',
+  'phelipe.lecter@yahoo.com',
+  'g_briel1977@gmail.com'
 ];
 
 const SERVER_BLOCKED_PHONES = [
