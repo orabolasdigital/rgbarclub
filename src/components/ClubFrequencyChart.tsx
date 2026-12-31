@@ -120,7 +120,7 @@ const EVENTOS_INFO: Record<string, DayEventInfo> = {
     aberto: false
   },
   "quarta": {
-    nome: "HOT ROUND (O Refúgio After-Work dos Executivos e Discretos)",
+    nome: "OPEN DOOR (O Refúgio After-Work dos Executivos e Discretos)",
     horario: "18:00 às 23:00 (Entrada até 22:00)",
     pico: "Auge entre 19h30 e 21h30 (30% de lotação)",
     descricao: "Encontro clássico após o expediente para homens que buscam alívio rápido, seguro e discreto.",
@@ -137,7 +137,7 @@ const EVENTOS_INFO: Record<string, DayEventInfo> = {
     nome: "NOITES TEMÁTICAS ROTATIVAS DE SEXTA",
     horario: "18:00 às 23:00 (Entrada até 22:00)",
     pico: "Auge entre 20h00 e 22h00 (30% de lotação)",
-    descricao: "Full Fisters (1ª), Blind Control (2ª), Leather Code (3ª), Big Bears (4ª) e The Hunters (5ª).",
+    descricao: "Full Fisters (1ª), Blind Control (2ª), Leather Zone (3ª), Big Bears (4ª) e The Hunters (5ª).",
     aberto: true
   },
   "sábado": {
@@ -388,7 +388,7 @@ export function ClubFrequencyChart() {
                   {eventInfo.descricao}
                 </span>
                 <div className="mt-3 px-3 py-1 rounded bg-[#ff4d00]/20 border border-[#ff4d00]/40 text-[#ff4d00] font-oswald text-xs uppercase font-bold tracking-widest">
-                  Reabertura: Quarta-Feira às 18:00 com o Hot Round
+                  Reabertura: Quarta-Feira às 18:00 com o Open Door
                 </div>
               </div>
             )}

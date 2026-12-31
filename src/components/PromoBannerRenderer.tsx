@@ -37,7 +37,7 @@ export function PromoBannerRenderer({ page, position }: PromoBannerRendererProps
           config = {
             enabled: true,
             title: 'Tradicional Bazar Leather',
-            text: 'Venda, troca e garimpo de peças exclusivas, vestuários fetiche e acessórios de couro em nosso clube. Ocorre toda 3ª sexta-feira do mês no evento All Leather.',
+            text: 'Venda, troca e garimpo de peças exclusivas, vestuários fetiche e acessórios de couro em nosso clube. Ocorre toda 3ª sexta-feira do mês no evento Leather Zone.',
             icon: '🖤',
             bgImage: '',
             borderColor: '#ff4d00',

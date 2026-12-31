@@ -471,7 +471,7 @@ export function AdminAuditoriaPane({ contacts, refreshContacts }: AdminAuditoria
         const searchInStr = (str: string) => {
           if (!str) return;
           const s = str.toLowerCase();
-          if (s.includes('hot men') || s.includes('stank gear') || s.includes('outros') || s.includes('red room') || s.includes('red night') || s.includes('novatos')) addTag('FRQ');
+          if (s.includes('hot men') || s.includes('hot round') || s.includes('open door') || s.includes('stank gear') || s.includes('outros') || s.includes('red room') || s.includes('red night') || s.includes('novatos')) addTag('FRQ');
           if (s.includes('full fisters') || s.includes('fisting night')) addTag('FIST');
           if (s.includes('blind control') || s.includes('blind bottom') || s.includes('hard play') || s.includes('play hard')) addTag('BDSM');
           if (s.includes('the hunters') || s.includes('all leather') || s.includes('leather')) addTag('LEATHER');

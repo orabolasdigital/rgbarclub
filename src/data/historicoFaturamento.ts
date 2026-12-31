@@ -1328,8 +1328,8 @@ export const TOP_10_EVENTOS_OFICIAIS: EventoTopHistorico[] = [
     ticketMedio: 86.79
   },
   {
-    name: 'Matinê Ursos & Amigos (Day Party)',
-    diaSemana: 'Domingo',
+    name: 'Big Bears',
+    diaSemana: 'Sexta-feira / Domingo',
     total: 33892.40,
     edicoes: 20,
     mediaTotal: 1694.62,
@@ -1348,7 +1348,7 @@ export const TOP_10_EVENTOS_OFICIAIS: EventoTopHistorico[] = [
     ticketMedio: 84.06
   },
   {
-    name: 'Hot Men',
+    name: 'Open Door',
     diaSemana: 'Quarta-feira',
     total: 24317.00,
     edicoes: 43,
@@ -1358,7 +1358,7 @@ export const TOP_10_EVENTOS_OFICIAIS: EventoTopHistorico[] = [
     ticketMedio: 77.84
   },
   {
-    name: 'All Leather',
+    name: 'Leather Zone',
     diaSemana: 'Sexta-feira',
     total: 22840.00,
     edicoes: 14,

@@ -427,12 +427,12 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
             else if (evLower.includes('fisting') || evLower.includes('fist night')) eventName = 'Fisting Night';
             else if (evLower.includes('piss party')) eventName = 'Piss Party';
             else if (evLower.includes('stank gear')) eventName = 'Stank Gear';
-            else if (evLower.includes('hot men')) eventName = 'Hot Men';
+            else if (evLower.includes('hot men') || evLower.includes('hot round') || evLower.includes('open door')) eventName = 'Open Door';
             else if (evLower.includes('hard play')) eventName = 'Hard Play';
-            else if (evLower.includes('all leather')) eventName = 'All Leather';
+            else if (evLower.includes('all leather') || evLower.includes('leather code') || evLower.includes('leather zone')) eventName = 'Leather Zone';
             else if (evLower.includes('the hunters')) eventName = 'The Hunters';
             else if (evLower.includes('pig rush')) eventName = 'Pig Rush';
-            else if (evLower.includes('matinê') || evLower.includes('ursos') || evLower.includes('day party')) eventName = 'Matinê Ursos & Amigos (Day Party)';
+            else if (evLower.includes('matinê') || evLower.includes('matine') || evLower.includes('ursos') || evLower.includes('day party') || evLower.includes('bear') || evLower.includes('beer')) eventName = 'Big Bears';
             if (!eventsStats[eventName]) {
                eventsStats[eventName] = { name: eventName, clientes: 0, entrada: 0, consumo: 0, total: 0, edicoesBase: 0, edicoes: new Set<string>() };
             }
@@ -639,12 +639,12 @@ export function useDashboardData(caixaAberto: boolean, horaAbertura: Date | null
          else if (compEvLower.includes('fisting') || compEvLower.includes('fist night')) evName = 'Fisting Night';
          else if (compEvLower.includes('piss party')) evName = 'Piss Party';
          else if (compEvLower.includes('stank gear')) evName = 'Stank Gear';
-         else if (compEvLower.includes('hot men')) evName = 'Hot Men';
+         else if (compEvLower.includes('hot men') || compEvLower.includes('hot round') || compEvLower.includes('open door')) evName = 'Open Door';
          else if (compEvLower.includes('hard play')) evName = 'Hard Play';
-         else if (compEvLower.includes('all leather')) evName = 'All Leather';
+         else if (compEvLower.includes('all leather') || compEvLower.includes('leather code') || compEvLower.includes('leather zone')) evName = 'Leather Zone';
          else if (compEvLower.includes('the hunters')) evName = 'The Hunters';
          else if (compEvLower.includes('pig rush')) evName = 'Pig Rush';
-         else if (compEvLower.includes('matinê') || compEvLower.includes('ursos') || compEvLower.includes('day party')) evName = 'Matinê Ursos & Amigos (Day Party)';
+         else if (compEvLower.includes('matinê') || compEvLower.includes('matine') || compEvLower.includes('ursos') || compEvLower.includes('day party') || compEvLower.includes('bear') || compEvLower.includes('beer')) evName = 'Big Bears';
 
          if (cKey && cKey.toLowerCase() !== 'cliente avulso' && cKey.toLowerCase() !== 'avulso' && !isAnderson) {
             if (!clientesAgrupados[cKey]) {

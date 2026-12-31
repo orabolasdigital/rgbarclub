@@ -83,7 +83,7 @@ export function AdminMembersConfig({ onBack }: { onBack?: () => void }) {
        id: '5',
        title: 'Membros LEATHER',
        tag: '🖤 DRESS CODE',
-       description: 'Nos eventos destinados ao couro (All Leather na 3ª sexta e <strong className="text-white">The Hunters</strong> no 1º sábado do mês), se você for com o dress code <strong className="text-[#a855f7]">total de couro</strong> (look completo: jaqueta, calça, cap, luvas, óculos), você não paga a entrada.',
+       description: 'Nos eventos destinados ao couro (Leather Zone na 3ª sexta e <strong className="text-white">The Hunters</strong> no 1º sábado do mês), se você for com o dress code <strong className="text-[#a855f7]">total de couro</strong> (look completo: jaqueta, calça, cap, luvas, óculos), você não paga a entrada.',
        icon: 't-shirt',
        color: '#a855f7',
        buttonText: 'Próximos Encontros',

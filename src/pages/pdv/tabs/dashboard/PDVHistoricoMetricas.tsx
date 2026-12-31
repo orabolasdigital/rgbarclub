@@ -348,7 +348,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                       <Flame size={14} weight="fill" /> Quarta-feira
                     </span>
                     <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-400">
-                      Hot Men
+                      Open Door
                     </span>
                   </div>
                   <div className="font-oswald text-lg font-bold text-[#ff4d00] mt-2">
@@ -967,7 +967,7 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                     </thead>
                     <tbody className="divide-y divide-white/5 font-oswald text-sm">
                       <tr className="hover:bg-white/[0.02]">
-                        <td className="py-2 px-3 font-semibold font-barlow">Quarta-feira (Hot Men)</td>
+                        <td className="py-2 px-3 font-semibold font-barlow">Quarta-feira (Open Door)</td>
                         <td className="py-2 px-3 text-center font-bold text-[#ff4d00]">5</td>
                         <td className="py-2 px-3 text-center text-blue-400">1</td>
                         <td className="py-2 px-3 text-center text-amber-500">2</td>

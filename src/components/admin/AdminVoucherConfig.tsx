@@ -10,10 +10,10 @@ import { AdminVoucherDashboard } from './dashboard/AdminVoucherDashboard';
 const PREDEFINED_TAGS: Record<string, string> = {
   'NEW': 'Aplicada quando a pessoa se cadastra pelo formulário da página Voucher ou primeiro contato via botão WhatsApp.',
   'MEMBROS': 'Aplicada no resgate de voucher VIP ou clientes que entram pelo botão WhatsApp.',
-  'FRQ': 'Aplicada para eventos Hot Men, Stank Gear e Outros eventos (se tiver tag FEET, usar FRQ).',
+  'FRQ': 'Aplicada para eventos Open Door (antigo Hot Men/Hot Round), Stank Gear e Outros eventos (se tiver tag FEET, usar FRQ).',
   'FIST': 'Aplicada para eventos Full Fisters e Fisting Night.',
   'BDSM': 'Aplicada para eventos Blind Control e Hard Play.',
-  'LEATHER': 'Aplicada para eventos All Leather e The Hunters.',
+  'LEATHER': 'Aplicada para eventos Leather Zone (antigo All Leather/Leather Code) e The Hunters.',
   'BEAR': 'Aplicada para eventos Truck & Beer.',
   'PISS': 'Aplicada para eventos Piss Party.',
   'PIG': 'Aplicada para eventos Pig Rush.',
