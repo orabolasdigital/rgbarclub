@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '../../../../lib/firebase';
 import { 
   ChartLineUp, 
   Table, 
@@ -97,6 +99,126 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
   const [anoMeiosPagamento, setAnoMeiosPagamento] = useState<'2026' | '2025' | '2024' | '2023' | '2022' | 'todos'>('todos');
   const [modoVisualizacaoMeios, setModoVisualizacaoMeios] = useState<'resumo' | 'mes_a_mes'>('resumo');
 
+  // Faturamento real em tempo real (Firestore caixas_fechados) para anos >= 2027
+  const [liveRevenueByYearMonth, setLiveRevenueByYearMonth] = useState<Record<number, Record<number, number>>>({});
+
+  useEffect(() => {
+    let active = true;
+    const loadLiveYears = async () => {
+      try {
+        const snap = await getDocs(collection(db, 'caixas_fechados'));
+        const acc: Record<number, Record<number, number>> = {};
+        snap.forEach((d) => {
+          const x = d.data() || {};
+          const rawDate = String(x.dataEvento || x.dataAbertura || x.dataFechamento || '');
+          const m = rawDate.match(/^(\d{4})-(\d{2})/);
+          if (!m) return;
+          const yr = Number(m[1]);
+          const mo = Number(m[2]);
+          if (yr < 2027 || mo < 1 || mo > 12) return;
+          const val = Number(x.totalGeral ?? x.faturamentoTotal ?? x.faturamentoLiquido ?? 0);
+          if (!acc[yr]) acc[yr] = {};
+          acc[yr][mo] = Number(((acc[yr][mo] || 0) + (isNaN(val) ? 0 : val)).toFixed(2));
+        });
+        if (active) setLiveRevenueByYearMonth(acc);
+      } catch (err) {
+        console.warn('[PDVHistoricoMetricas] Aviso ao ler caixas_fechados >= 2027:', err);
+      }
+    };
+    loadLiveYears();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Anos dinâmicos: 2022..max(2027, ano atual) — abre nova coluna/box automaticamente a cada virada de ano
+  const dynamicYears = useMemo(() => {
+    const endYear = Math.max(2027, new Date().getFullYear());
+    const list: number[] = [];
+    for (let y = 2022; y <= endYear; y++) list.push(y);
+    return list;
+  }, []);
+
+  // Matriz consolidada de valores por ano/mês (2022-2026 históricos + 2027+ real ou projeção +20%)
+  const yearlyMatrix = useMemo(() => {
+    const byYear: Record<number, {
+      ano: number;
+      label: string;
+      isProjectionYear: boolean;
+      realizadoTotal: number;
+      projecaoTotal: number;
+      displayTotal: number;
+      crescimentoPercentual: number | null;
+      variacaoValor: number | null;
+      meses: Record<number, { real: number | null; projecao: number }>;
+    }> = {};
+
+    const histTotals: Record<number, number> = {
+      2022: 170610.52,
+      2023: 243317.50,
+      2024: 267152.29,
+      2025: 324587.57,
+      2026: 401731.42,
+    };
+
+    for (const yr of dynamicYears) {
+      if (yr <= 2026) {
+        const histAno = HISTORICO_ANOS.find((a) => String(a.ano).startsWith(String(yr)));
+        const mesesMap: Record<number, { real: number | null; projecao: number }> = {};
+        for (const m of HISTORICO_MESES) {
+          const val =
+            yr === 2022 ? m.faturamento2022 :
+            yr === 2023 ? m.faturamento2023 :
+            yr === 2024 ? m.faturamento2024 :
+            yr === 2025 ? m.faturamento2025 :
+            m.faturamento2026;
+          mesesMap[m.mesNumero] = { real: val, projecao: val || 0 };
+        }
+        byYear[yr] = {
+          ano: yr,
+          label: String(yr),
+          isProjectionYear: false,
+          realizadoTotal: histTotals[yr],
+          projecaoTotal: histTotals[yr],
+          displayTotal: histTotals[yr],
+          crescimentoPercentual: histAno?.crescimentoPercentual ?? null,
+          variacaoValor: histAno?.variacaoValor ?? null,
+          meses: mesesMap,
+        };
+      } else {
+        const prev = byYear[yr - 1];
+        const prevBase = prev ? prev.displayTotal : 401731.42;
+        const projecaoTotal = Number((prevBase * 1.2).toFixed(2));
+        const liveMonths = liveRevenueByYearMonth[yr] || {};
+        const realizadoTotal = Number(
+          Object.values(liveMonths).reduce((acc, v) => acc + v, 0).toFixed(2)
+        );
+        const hasReal = realizadoTotal > 0;
+        const mesesMap: Record<number, { real: number | null; projecao: number }> = {};
+        for (const m of HISTORICO_MESES) {
+          const prevMonthVal = prev?.meses[m.mesNumero]?.real ?? prev?.meses[m.mesNumero]?.projecao ?? 0;
+          const projMes = Number((prevMonthVal * 1.2).toFixed(2));
+          mesesMap[m.mesNumero] = {
+            real: liveMonths[m.mesNumero] !== undefined ? liveMonths[m.mesNumero] : null,
+            projecao: projMes,
+          };
+        }
+        byYear[yr] = {
+          ano: yr,
+          label: hasReal ? String(yr) : `${yr} (PROJEÇÃO +20%)`,
+          isProjectionYear: true,
+          realizadoTotal,
+          projecaoTotal,
+          displayTotal: hasReal ? realizadoTotal : projecaoTotal,
+          crescimentoPercentual: 20.0,
+          variacaoValor: Number((projecaoTotal - prevBase).toFixed(2)),
+          meses: mesesMap,
+        };
+      }
+    }
+    return byYear;
+  }, [dynamicYears, liveRevenueByYearMonth]);
+
   const chartDataMeses = getChartDataMesAMes();
   const chartDataAnos = getChartDataCrescimentoAnual();
   const chartDataEntradasBar = getChartDataEntradasVsBar();
@@ -133,14 +255,11 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
           <div>
             <div className="flex items-center gap-2">
               <h3 className={`font-oswald text-lg md:text-xl uppercase tracking-wider font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                Histórico Faturamento (2022 a 2026)
+                Histórico de Faturamento
               </h3>
-              <span className="text-[10px] font-oswald uppercase tracking-widest px-2 py-0.5 rounded font-bold bg-[#ff4d00] text-white">
-                5 ANOS CONSOLIDADOS
-              </span>
             </div>
             <p className={`text-xs font-barlow mt-0.5 ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
-              Inteligência financeira multianual: comparativo mensal, evolução de caixa, dias da semana, canais de ingresso e metas dinâmicas.
+              Contabilizado de 2022 até o momento atual com os relatórios do DataCaixa fornecidos pelo cliente.
             </p>
           </div>
         </div>
@@ -233,25 +352,27 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
 
       {isExpanded && (
         <div className="p-5 md:p-6 space-y-6">
-          {/* CARDS DE RESUMO ANUAL E METAS */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {HISTORICO_ANOS.map((anoItem) => {
-              const is2026 = String(anoItem.ano).includes('2026');
+          {/* CARDS DE RESUMO ANUAL E PROJEÇÃO (+20% A CADA NOVO ANO) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {dynamicYears.map((yr) => {
+              const anoItem = yearlyMatrix[yr];
+              const isLatestYear = yr === dynamicYears[dynamicYears.length - 1];
+              const hasReal = anoItem.isProjectionYear && anoItem.realizadoTotal > 0;
               return (
                 <div 
-                  key={String(anoItem.ano)} 
+                  key={yr} 
                   className={`p-3.5 rounded-xl border ${borderLight} flex flex-col justify-between transition-all ${
-                    is2026 
+                    isLatestYear 
                       ? 'bg-gradient-to-br from-[#ff4d00]/15 via-transparent to-transparent border-[#ff4d00]/40 shadow-sm' 
                       : isLight ? 'bg-slate-50/70' : 'bg-white/[0.02]'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className={`font-oswald text-xs uppercase tracking-wider ${is2026 ? 'text-[#ff4d00] font-bold' : isLight ? 'text-slate-500' : 'text-gray-400'}`}>
-                      {anoItem.ano}
+                  <div className="flex items-center justify-between gap-1">
+                    <span className={`font-oswald text-xs uppercase tracking-wider ${isLatestYear ? 'text-[#ff4d00] font-bold' : isLight ? 'text-slate-500' : 'text-gray-400'}`}>
+                      {anoItem.label}
                     </span>
                     {anoItem.crescimentoPercentual !== null && (
-                      <span className={`text-[10px] font-barlow font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5 ${
+                      <span className={`text-[10px] font-barlow font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5 shrink-0 ${
                         anoItem.crescimentoPercentual > 0 
                           ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
                           : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
@@ -262,10 +383,14 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
                   </div>
 
                   <div className="mt-2">
-                    <div className={`font-oswald text-lg font-bold ${is2026 ? 'text-[#ff4d00]' : isLight ? 'text-slate-900' : 'text-white'}`}>
-                      {formatarBRL(anoItem.faturamentoTotal)}
+                    <div className={`font-oswald text-lg font-bold ${isLatestYear ? 'text-[#ff4d00]' : isLight ? 'text-slate-900' : 'text-white'}`}>
+                      {formatarBRL(anoItem.displayTotal)}
                     </div>
-                    {anoItem.variacaoValor !== null && (
+                    {hasReal ? (
+                      <div className={`text-[10px] font-barlow mt-0.5 ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
+                        Meta +20%: {formatarBRL(anoItem.projecaoTotal)}
+                      </div>
+                    ) : anoItem.variacaoValor !== null && (
                       <div className={`text-[10px] font-barlow mt-0.5 ${isLight ? 'text-slate-500' : 'text-gray-400'}`}>
                         +{formatarBRL(anoItem.variacaoValor)} vs ano ant.
                       </div>
@@ -276,60 +401,80 @@ export function PDVHistoricoMetricas({ theme = 'light' }: PDVHistoricoMetricasPr
             })}
           </div>
 
-          {/* ABA 1: TABELA COMPARATIVA MÊS A MÊS */}
+          {/* ABA 1: TABELA COMPARATIVA MÊS A MÊS (DINÂMICA POR ANO) */}
           {subTab === 'tabela' && (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs font-barlow border-collapse">
                 <thead>
                   <tr className={`border-b ${borderLight} ${headerBg} font-oswald uppercase text-[11px] tracking-wider`}>
                     <th className="py-2.5 px-3">Mês</th>
-                    <th className="py-2.5 px-3 text-right">2022</th>
-                    <th className="py-2.5 px-3 text-right">2023</th>
-                    <th className="py-2.5 px-3 text-right">2024</th>
-                    <th className="py-2.5 px-3 text-right">2025</th>
-                    <th className="py-2.5 px-3 text-right text-[#ff4d00]">2026 (Ajustado)</th>
+                    {dynamicYears.map((yr) => {
+                      const isLatest = yr === dynamicYears[dynamicYears.length - 1];
+                      return (
+                        <th key={yr} className={`py-2.5 px-3 text-right ${isLatest ? 'text-[#ff4d00]' : ''}`}>
+                          {yr >= 2027 ? `${yr} (+20%)` : yr}
+                        </th>
+                      );
+                    })}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
-                  {HISTORICO_MESES.map((m) => {
-                    const isMelhor2026 = m.faturamento2026 === 43251.45;
-                    return (
-                      <tr 
-                        key={m.mesNumero} 
-                        className="transition-colors hover:bg-white/[0.03]"
-                      >
-                        <td className="py-2.5 px-3 font-semibold font-oswald text-sm">
-                          {m.mesNome}
-                        </td>
-                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-slate-600' : 'text-gray-300'}`}>
-                          {formatarBRL(m.faturamento2022)}
-                        </td>
-                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-slate-600' : 'text-gray-300'}`}>
-                          {formatarBRL(m.faturamento2023)}
-                        </td>
-                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-slate-600' : 'text-gray-300'}`}>
-                          {formatarBRL(m.faturamento2024)}
-                        </td>
-                        <td className={`py-2.5 px-3 text-right ${isLight ? 'text-slate-600' : 'text-gray-300'}`}>
-                          {formatarBRL(m.faturamento2025)}
-                        </td>
-                        <td className={`py-2.5 px-3 text-right font-bold font-oswald text-sm ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                          {formatarBRL(m.faturamento2026)}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {HISTORICO_MESES.map((m) => (
+                    <tr 
+                      key={m.mesNumero} 
+                      className="transition-colors hover:bg-white/[0.03]"
+                    >
+                      <td className="py-2.5 px-3 font-semibold font-oswald text-sm">
+                        {m.mesNome}
+                      </td>
+                      {dynamicYears.map((yr) => {
+                        const cell = yearlyMatrix[yr].meses[m.mesNumero];
+                        const isLatest = yr === dynamicYears[dynamicYears.length - 1];
+                        if (yr <= 2026) {
+                          return (
+                            <td
+                              key={yr}
+                              className={`py-2.5 px-3 text-right ${
+                                yr === 2026
+                                  ? `font-bold font-oswald text-sm ${isLight ? 'text-slate-900' : 'text-white'}`
+                                  : isLight ? 'text-slate-600' : 'text-gray-300'
+                              }`}
+                            >
+                              {formatarBRL(cell?.real ?? null)}
+                            </td>
+                          );
+                        }
+                        const hasRealMonth = cell && cell.real !== null && cell.real > 0;
+                        return (
+                          <td key={yr} className={`py-2.5 px-3 text-right ${isLatest ? 'font-oswald' : ''}`}>
+                            {hasRealMonth ? (
+                              <div>
+                                <div className="font-bold text-sm text-[#ff4d00]">{formatarBRL(cell.real)}</div>
+                                <div className="text-[10px] font-barlow text-gray-500">Meta: {formatarBRL(cell.projecao)}</div>
+                              </div>
+                            ) : (
+                              <span className="text-amber-400/80 font-barlow" title={`Projeção +20% sobre ${yr - 1}`}>
+                                {formatarBRL(cell?.projecao ?? 0)}
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
                 </tbody>
                 <tfoot>
                   <tr className={`border-t-2 ${borderLight} font-oswald uppercase text-xs font-bold ${isLight ? 'bg-slate-100' : 'bg-white/5'}`}>
                     <td className="py-3 px-3">Total Anual</td>
-                    <td className="py-3 px-3 text-right">{formatarBRL(170610.52)}</td>
-                    <td className="py-3 px-3 text-right">{formatarBRL(243317.50)}</td>
-                    <td className="py-3 px-3 text-right">{formatarBRL(267152.29)}</td>
-                    <td className="py-3 px-3 text-right">{formatarBRL(324587.57)}</td>
-                    <td className="py-3 px-3 text-right text-[#ff4d00] text-sm">
-                      {formatarBRL(401731.42)}
-                    </td>
+                    {dynamicYears.map((yr) => {
+                      const anoItem = yearlyMatrix[yr];
+                      const isLatest = yr === dynamicYears[dynamicYears.length - 1];
+                      return (
+                        <td key={yr} className={`py-3 px-3 text-right ${isLatest ? 'text-[#ff4d00] text-sm' : ''}`}>
+                          {formatarBRL(anoItem.displayTotal)}
+                        </td>
+                      );
+                    })}
                   </tr>
                 </tfoot>
               </table>
